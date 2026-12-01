@@ -18,6 +18,10 @@ export const DICT_RUNTIME = {
     en: 'Merged newer changes from another family device.',
     gu: 'અન્ય પરિવાર ઉપકરણના નવા ફેરફારો સિંક કરવામાં આવ્યા.',
   },
+  'toast.syncOffline': {
+    en: 'Server unreachable right now — edits are saved safely on this device.',
+    gu: 'સર્વર હમણાં ઉપલબ્ધ નથી — તમારા ફેરફારો આ ઉપકરણમાં સુરક્ષિત સાચવાયા છે.',
+  },
   'toast.migratedIdb': {
     en: 'Migrated household ledger to IndexedDB storage.',
     gu: 'પરિવાર ખાતાવહી IndexedDB સ્ટોરેજમાં સુરક્ષિત ખસેડાઈ.',

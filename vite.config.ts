@@ -38,6 +38,15 @@ export default defineConfig({
           if (id.includes('node_modules/lucide-react')) {
             return 'vendor-icons';
           }
+          if (id.includes('/src/i18n/dict')) {
+            return 'chunk-i18n';
+          }
+          if (id.includes('/src/data/legalDocuments')) {
+            return 'chunk-legal';
+          }
+          if (id.includes('/src/utils/planners') || id.includes('/src/pages/CalculatorsFireView')) {
+            return 'chunk-calculators';
+          }
         },
       },
     },

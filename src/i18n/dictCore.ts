@@ -228,6 +228,11 @@ export const DICT_CORE = {
     en: 'Category split amounts ({splitTotal}) must equal {total}.',
     gu: 'શ્રેણી વિભાજન રકમ ({splitTotal}) કુલ {total} બરાબર હોવી જોઈએ.',
   },
+  'qa.errReceipt': {
+    en: 'Could not read that receipt file. Try a clear JPG, PNG, WebP image or PDF.',
+    gu: 'રસીદ ફાઇલ વાંચી શકાઈ નથી. કૃપા કરીને JPG, PNG, WebP ફોટો અથવા PDF પસંદ કરો.',
+  },
+  'qa.saving': { en: 'Saving...', gu: 'સાચવી રહ્યું છે...' },
   'qa.amount': { en: 'Amount', gu: 'રકમ' },
   'qa.currency': { en: 'Currency', gu: 'ચલણ' },
   'qa.sourceLabel': { en: 'Income Source / Payer', gu: 'આવકનો સ્ત્રોત / ચુકવનાર' },

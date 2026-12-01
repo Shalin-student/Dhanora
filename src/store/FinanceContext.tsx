@@ -281,7 +281,7 @@ export interface FinanceContextValue {
   syncStatus: SyncStatus;
   syncRevision: number;
   lastSyncedAt: string | null;
-  syncNow: (forcePush?: boolean) => Promise<void>;
+  syncNow: (forcePush?: boolean, notifyOnOffline?: boolean) => Promise<void>;
   getReceiptWithSync: (receiptId: string) => Promise<ReceiptRecord | null>;
   // Modals
   isQuickAddOpen: boolean;
@@ -852,7 +852,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   );
 
   const syncNow = useCallback(
-    async (forcePush = false) => {
+    async (forcePush = false, notifyOnOffline = false) => {
       if (stateRef.current.settings.syncEnabled === false) {
         setSyncStatus('local-only');
         return;
@@ -862,6 +862,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const health = await checkSyncHealth(config);
       if (!health.available) {
         setSyncStatus('offline');
+        if (notifyOnOffline) pushToast(tr('toast.syncOffline'));
         return;
       }
 
@@ -903,6 +904,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
       if (!pushed) {
         setSyncStatus('offline');
+        if (notifyOnOffline) pushToast(tr('toast.syncOffline'));
         return;
       }
 

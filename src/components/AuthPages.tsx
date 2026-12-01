@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Calculator,
   ChevronDown,
@@ -90,6 +90,7 @@ export const AuthPages: React.FC<{
   const { t, roleLabel } = useI18n();
 
   const [mode, setMode] = useState<AuthScreenMode>(initialResetToken ? 'reset' : initialMode);
+  const submittingRef = useRef(false);
   const [name, setName] = useState('');
   const [householdName, setHouseholdName] = useState('');
   const [email, setEmail] = useState('');
@@ -178,6 +179,7 @@ export const AuthPages: React.FC<{
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
     setErrorMsg('');
     setInfoMsg('');
 
@@ -186,15 +188,20 @@ export const AuthPages: React.FC<{
         setErrorMsg(t('auth.errInvalidFields'));
         return;
       }
+      submittingRef.current = true;
       setSubmitting(true);
-      const res = await requestPasswordReset(email.trim(), getAuthSyncConfig());
-      setSubmitting(false);
-      if (res?.ok) {
-        setInfoMsg(
-          res.delivery === 'email_not_configured' ? t('auth.resetNoEmailNote') : t('auth.resetSentMsg')
-        );
-      } else {
-        setInfoMsg(t('auth.resetNoEmailNote'));
+      try {
+        const res = await requestPasswordReset(email.trim(), getAuthSyncConfig());
+        if (res?.ok) {
+          setInfoMsg(
+            res.delivery === 'email_not_configured' ? t('auth.resetNoEmailNote') : t('auth.resetSentMsg')
+          );
+        } else {
+          setInfoMsg(t('auth.resetNoEmailNote'));
+        }
+      } finally {
+        submittingRef.current = false;
+        setSubmitting(false);
       }
       return;
     }
@@ -204,20 +211,25 @@ export const AuthPages: React.FC<{
         setErrorMsg(t('auth.errResetInvalid'));
         return;
       }
+      submittingRef.current = true;
       setSubmitting(true);
-      const res = await confirmPasswordReset(
-        { token: resetToken.trim(), newPassword },
-        getAuthSyncConfig()
-      );
-      setSubmitting(false);
-      if (!res?.ok) {
-        setErrorMsg(t('auth.errResetInvalid'));
-        return;
+      try {
+        const res = await confirmPasswordReset(
+          { token: resetToken.trim(), newPassword },
+          getAuthSyncConfig()
+        );
+        if (!res?.ok) {
+          setErrorMsg(t('auth.errResetInvalid'));
+          return;
+        }
+        setInfoMsg(t('auth.pwUpdatedMsg'));
+        setMode('signin');
+        setPassword('');
+        setNewPassword('');
+      } finally {
+        submittingRef.current = false;
+        setSubmitting(false);
       }
-      setInfoMsg(t('auth.pwUpdatedMsg'));
-      setMode('signin');
-      setPassword('');
-      setNewPassword('');
       return;
     }
 
@@ -227,30 +239,34 @@ export const AuthPages: React.FC<{
     }
 
     const redirectView = intendedUpgrade ? ('pricing' as const) : undefined;
+    submittingRef.current = true;
     setSubmitting(true);
-    if (mode === 'signin') {
-      const res = await signInWithCredentials(email, password, redirectView);
-      setSubmitting(false);
-      if (!res.ok) {
-        setErrorMsg(t((res.errorKey as 'auth.errInvalidCreds') || 'auth.errInvalidCreds'));
+    try {
+      if (mode === 'signin') {
+        const res = await signInWithCredentials(email, password, redirectView);
+        if (!res.ok) {
+          setErrorMsg(t((res.errorKey as 'auth.errInvalidCreds') || 'auth.errInvalidCreds'));
+        }
+        return;
       }
-      return;
-    }
 
-    const res = await signUpWithAccount({
-      name,
-      email,
-      password,
-      role: invitePreview ? invitePreview.role : role,
-      planTier: 'free',
-      householdName,
-      inviteCode: inviteCode.trim() || undefined,
-      baseCurrency,
-      redirectView,
-    });
-    setSubmitting(false);
-    if (!res.ok) {
-      setErrorMsg(t((res.errorKey as 'auth.errInvalidFields') || 'auth.errInvalidFields'));
+      const res = await signUpWithAccount({
+        name,
+        email,
+        password,
+        role: invitePreview ? invitePreview.role : role,
+        planTier: 'free',
+        householdName,
+        inviteCode: inviteCode.trim() || undefined,
+        baseCurrency,
+        redirectView,
+      });
+      if (!res.ok) {
+        setErrorMsg(t((res.errorKey as 'auth.errInvalidFields') || 'auth.errInvalidFields'));
+      }
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
     }
   };
 
@@ -363,9 +379,22 @@ export const AuthPages: React.FC<{
           {errorMsg && (
             <div
               role="alert"
-              className="mb-4 rounded-xl border border-[#ba1a1a]/30 bg-[#ffdad6] px-3.5 py-2.5 text-xs font-semibold text-[#93000a]"
+              aria-live="polite"
+              className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#ba1a1a]/30 bg-[#ffdad6] px-3.5 py-2.5 text-xs font-semibold text-[#93000a]"
             >
-              {errorMsg}
+              <span>{errorMsg}</span>
+              {mode === 'signin' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('forgot');
+                    setErrorMsg('');
+                  }}
+                  className="underline decoration-current/60 underline-offset-2 hover:opacity-80"
+                >
+                  {t('auth.forgotPwLink')}
+                </button>
+              )}
             </div>
           )}
 

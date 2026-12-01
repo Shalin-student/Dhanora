@@ -56,10 +56,24 @@ export const TransactionsView: React.FC = () => {
   const [page, setPage] = useState(1);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectedPresetId, setSelectedPresetId] = useState('');
+  const [isMobileViewport, setIsMobileViewport] = useState(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+    return window.matchMedia('(max-width: 767px)').matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(max-width: 767px)');
+    const onChange = () => setIsMobileViewport(mq.matches);
+    onChange();
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
 
   // CSV Import Modal state
   const [csvRows, setCsvRows] = useState<string[][] | null>(null);
   const [csvImportCount, setCsvImportCount] = useState<string | null>(null);
+  const [csvError, setCsvError] = useState<string | null>(null);
   const [skipDuplicates, setSkipDuplicates] = useState(true);
   const [presetName, setPresetName] = useState('');
   const [mapping, setMapping] = useState({
@@ -223,13 +237,30 @@ export const TransactionsView: React.FC = () => {
   const handleCsvFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const inputEl = e.target;
+    setCsvError(null);
     const reader = new FileReader();
     reader.onload = () => {
-      const parsed = parseCsvText(String(reader.result));
-      if (parsed.length > 1) {
-        setCsvRows(parsed);
-        setCsvImportCount(null);
+      try {
+        const parsed = parseCsvText(String(reader.result ?? ''));
+        if (parsed.length > 1) {
+          setCsvRows(parsed);
+          setCsvImportCount(null);
+        } else {
+          setCsvRows(null);
+          setCsvError(t('tx.errCsvInvalid'));
+        }
+      } catch {
+        setCsvRows(null);
+        setCsvError(t('tx.errCsvInvalid'));
+      } finally {
+        inputEl.value = '';
       }
+    };
+    reader.onerror = () => {
+      setCsvRows(null);
+      setCsvError(t('tx.errCsvInvalid'));
+      inputEl.value = '';
     };
     reader.readAsText(file);
   };
@@ -275,7 +306,7 @@ export const TransactionsView: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#bfc9c3]/70 bg-white px-3 py-2 text-xs font-semibold text-[#131b2e] hover:bg-[#f2f3ff] dark:border-[#2f3b52] dark:bg-[#131b2e] dark:text-[#eef0ff] dark:hover:bg-[#1c2640]">
+          <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#bfc9c3]/70 bg-white px-3 py-2 text-xs font-semibold text-[#131b2e] hover:bg-[#f2f3ff] dark:border-[#2f3b52] dark:bg-[#131b2e] dark:text-[#eef0ff] dark:hover:bg-[#1c2640]">
             <Upload className="h-3.5 w-3.5" />
             {t('tx.importCsv')}
             <input type="file" accept=".csv,text/csv" className="hidden" onChange={handleCsvFile} />
@@ -283,7 +314,7 @@ export const TransactionsView: React.FC = () => {
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#bfc9c3]/70 bg-white px-3 py-2 text-xs font-semibold text-[#131b2e] hover:bg-[#f2f3ff] dark:border-[#2f3b52] dark:bg-[#131b2e] dark:text-[#eef0ff] dark:hover:bg-[#1c2640]"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#bfc9c3]/70 bg-white px-3 py-2 text-xs font-semibold text-[#131b2e] hover:bg-[#f2f3ff] dark:border-[#2f3b52] dark:bg-[#131b2e] dark:text-[#eef0ff] dark:hover:bg-[#1c2640]"
           >
             <Download className="h-3.5 w-3.5" />
             {t('tx.exportCsv')}
@@ -291,13 +322,23 @@ export const TransactionsView: React.FC = () => {
           <button
             type="button"
             onClick={() => openQuickAdd(null)}
-            className="wdw-btn-primary inline-flex min-h-[40px] items-center gap-1.5 px-4 py-2 text-xs font-semibold shadow-sm"
+            className="wdw-btn-primary inline-flex min-h-[44px] items-center gap-1.5 px-4 py-2 text-xs font-semibold shadow-sm"
           >
             <Plus className="h-4 w-4" />
             {t('tx.addEntry')}
           </button>
         </div>
       </div>
+
+      {csvError && (
+        <div
+          role="alert"
+          aria-live="polite"
+          className="rounded-lg border border-[#ba1a1a]/30 bg-[#ffdad6] px-4 py-2.5 text-xs font-semibold text-[#93000a]"
+        >
+          {csvError}
+        </div>
+      )}
 
       {csvImportCount && (
         <div className="rounded-lg border border-[#10B981]/30 bg-[#b0f0d6]/30 px-4 py-2.5 text-xs font-semibold text-[#064E3B] dark:border-[#0F766E] dark:bg-[#064E3B]/40 dark:text-[#b0f0d6]">
@@ -590,8 +631,120 @@ export const TransactionsView: React.FC = () => {
         )}
       </div>
 
-      {/* Ledger Table */}
+      {/* Ledger Table / Zero-Overflow Mobile Card List */}
       <div className="wdw-card overflow-hidden">
+        {isMobileViewport ? (
+          <div className="divide-y divide-[#F1F5F9] dark:divide-[#232f4f]">
+            {paginatedRows.length === 0 ? (
+              <div className="px-4 py-10 text-center text-sm text-[#404944] dark:text-[#bfc9c3]">
+                {t('tx.emptyTable')}
+              </div>
+            ) : (
+              paginatedRows.map((tx) => {
+                const cat = state.categories.find((c) => c.id === tx.categoryId);
+                const mem = state.members.find((m) => m.id === tx.memberId);
+                const acc = state.accounts.find((a) => a.id === tx.accountId);
+                const toAcc = tx.toAccountId
+                  ? state.accounts.find((a) => a.id === tx.toAccountId)
+                  : undefined;
+                const checked = selectedIds.includes(tx.id);
+                return (
+                  <div key={tx.id} className="space-y-3 p-4">
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="flex min-w-0 items-start gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => toggleSelect(tx.id)}
+                          aria-label={t('tx.selectItem', { merchant: tx.merchant })}
+                          className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg hover:bg-[#f2f3ff] dark:hover:bg-[#1c2640]"
+                        >
+                          {checked ? (
+                            <CheckSquare className="h-4 w-4 text-[#064E3B] dark:text-[#b0f0d6]" />
+                          ) : (
+                            <Square className="h-4 w-4 text-[#707974]" />
+                          )}
+                        </button>
+                        <div className="min-w-0 pt-1">
+                          <div className="truncate text-sm font-semibold text-[#131b2e] dark:text-white">
+                            {entityText(tx.merchant)}
+                          </div>
+                          <div className="font-numeric mt-0.5 text-[11px] text-[#404944] dark:text-[#bfc9c3]">
+                            {tx.date} · {accName(acc)}{toAcc ? ` → ${accName(toAcc)}` : ''}
+                          </div>
+                        </div>
+                      </div>
+                      <div
+                        className={`font-numeric shrink-0 pt-1 text-right text-sm font-bold ${
+                          tx.type === 'income'
+                            ? 'text-[#10B981]'
+                            : tx.type === 'transfer'
+                            ? 'text-[#0F766E] dark:text-[#6ac0b6]'
+                            : 'text-[#131b2e] dark:text-white'
+                        }`}
+                      >
+                        {tx.type === 'income' ? '+' : tx.type === 'expense' ? '-' : ''}
+                        {formatMoney(tx.amount, tx.currency, state.settings.privacyMode)}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#064E3B]/8 px-2.5 py-1 font-medium text-[#064E3B] dark:bg-[#064E3B]/45 dark:text-[#b0f0d6]">
+                          {cat?.icon ?? '💳'} {tx.type === 'transfer' ? t('tx.transferBadge') : catName(cat)}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-[#404944] dark:text-[#bfc9c3]">
+                          <MemberRoleAvatar
+                            avatar={mem?.avatar}
+                            role={mem?.role}
+                            name={memName(mem)}
+                            size="xs"
+                          />
+                          <span>{memName(mem)}</span>
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => toggleTransactionStatus(tx.id)}
+                          aria-label={t('tx.toggleStatusAria', { merchant: tx.merchant })}
+                          className={`inline-flex min-h-[44px] items-center gap-1 rounded-full px-3 text-[11px] font-semibold transition ${
+                            tx.status === 'cleared'
+                              ? 'bg-[#b0f0d6]/50 text-[#064E3B] dark:bg-[#064E3B]/50 dark:text-[#b0f0d6]'
+                              : 'bg-[#FEF3C7] text-[#904d00]'
+                          }`}
+                        >
+                          {tx.status === 'cleared' ? (
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                          ) : (
+                            <Clock className="h-3.5 w-3.5" />
+                          )}
+                          {txStatusLabel(tx.status)}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openQuickAdd(tx)}
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#404944] hover:bg-[#f2f3ff] hover:text-[#064E3B] dark:hover:bg-[#1c2640]"
+                          aria-label={t('tx.editItem', { merchant: tx.merchant })}
+                        >
+                          <Edit3 className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteTransactions([tx.id])}
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#404944] hover:bg-[#ffdad6]/50 hover:text-[#ba1a1a] dark:hover:bg-[#1c2640]"
+                          aria-label={t('tx.deleteItem', { merchant: tx.merchant })}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="label-caps border-b border-[#F1F5F9] bg-[#f2f3ff] text-[#404944] dark:border-[#232f4f] dark:bg-[#172036] dark:text-[#bfc9c3]">
@@ -788,6 +941,7 @@ export const TransactionsView: React.FC = () => {
             </tbody>
           </table>
         </div>
+        )}
 
         {totalPages > 1 && (
           <div className="flex items-center justify-between border-t border-[#F1F5F9] px-4 py-3 text-xs dark:border-[#232f4f]">
@@ -799,7 +953,7 @@ export const TransactionsView: React.FC = () => {
                 type="button"
                 disabled={safePage <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#CBD5E1] px-2.5 py-1 font-semibold text-[#131b2e] hover:bg-[#f2f3ff] disabled:opacity-40 dark:border-[#2f3b52] dark:text-[#eef0ff]"
+                className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-[#CBD5E1] px-3 py-1 font-semibold text-[#131b2e] hover:bg-[#f2f3ff] disabled:opacity-40 dark:border-[#2f3b52] dark:text-[#eef0ff]"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 {t('tx.prevPage')}
@@ -808,7 +962,7 @@ export const TransactionsView: React.FC = () => {
                 type="button"
                 disabled={safePage >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#CBD5E1] px-2.5 py-1 font-semibold text-[#131b2e] hover:bg-[#f2f3ff] disabled:opacity-40 dark:border-[#2f3b52] dark:text-[#eef0ff]"
+                className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-[#CBD5E1] px-3 py-1 font-semibold text-[#131b2e] hover:bg-[#f2f3ff] disabled:opacity-40 dark:border-[#2f3b52] dark:text-[#eef0ff]"
               >
                 {t('tx.nextPage')}
                 <ChevronRight className="h-3.5 w-3.5" />

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Plus, Split, Trash2, Upload, Users, X } from 'lucide-react';
 import { useFinance } from '../store/FinanceContext';
 import { useModalA11y } from '../hooks/useModalA11y';
@@ -57,11 +57,15 @@ export const QuickAddModal: React.FC = () => {
   const [matchedRulePattern, setMatchedRulePattern] = useState<string | null>(null);
   const [categoryManuallyChosen, setCategoryManuallyChosen] = useState(false);
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const modalRef = useModalA11y(isQuickAddOpen, closeQuickAdd);
 
   useEffect(() => {
     if (!isQuickAddOpen) return;
     setError('');
+    setSubmitting(false);
+    submittingRef.current = false;
     setMatchedRulePattern(null);
     setCategoryManuallyChosen(Boolean(editingTransaction));
     if (editingTransaction) {
@@ -152,14 +156,22 @@ export const QuickAddModal: React.FC = () => {
   const handleReceiptUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const processed = await processReceiptFile(file);
-    setReceiptName(processed.fileName);
-    setReceiptSizeBytes(processed.sizeBytes);
-    setReceiptDataUrl(processed.dataUrl);
+    try {
+      setError('');
+      const processed = await processReceiptFile(file);
+      setReceiptName(processed.fileName);
+      setReceiptSizeBytes(processed.sizeBytes);
+      setReceiptDataUrl(processed.dataUrl);
+    } catch {
+      setError(t('qa.errReceipt'));
+    } finally {
+      e.target.value = '';
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
     const numericAmount = parseAmountShorthand(amount);
     if (Number.isNaN(numericAmount) || numericAmount <= 0) {
       setError(t('qa.errAmount'));
@@ -187,6 +199,8 @@ export const QuickAddModal: React.FC = () => {
       }
     }
 
+    submittingRef.current = true;
+    setSubmitting(true);
     const payload = {
       type,
       amount: numericAmount,
@@ -248,7 +262,7 @@ export const QuickAddModal: React.FC = () => {
           <button
             type="button"
             onClick={closeQuickAdd}
-            className="rounded-lg p-1.5 text-[#707974] hover:bg-[#f2f3ff] dark:hover:bg-[#1c2640]"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#707974] hover:bg-[#f2f3ff] dark:hover:bg-[#1c2640]"
             aria-label={t('a11y.closeModal')}
           >
             <X className="h-5 w-5" />
@@ -264,7 +278,7 @@ export const QuickAddModal: React.FC = () => {
                 key={txT}
                 type="button"
                 onClick={() => handleTypeChange(txT)}
-                className={`rounded-lg py-2 text-sm font-semibold capitalize transition ${
+                className={`min-h-[44px] rounded-lg py-2 text-sm font-semibold capitalize transition ${
                   active
                     ? txT === 'income'
                       ? 'bg-[#064E3B] text-white shadow-xs'
@@ -281,12 +295,16 @@ export const QuickAddModal: React.FC = () => {
         </div>
 
         {error && (
-          <div className="mb-4 rounded-lg border border-[#ba1a1a]/30 bg-[#ffdad6] px-3 py-2 text-xs font-medium text-[#93000a]">
+          <div
+            role="alert"
+            aria-live="polite"
+            className="mb-4 rounded-lg border border-[#ba1a1a]/30 bg-[#ffdad6] px-3 py-2 text-xs font-medium text-[#93000a]"
+          >
             {error}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form noValidate onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="sm:col-span-2">
               <label className="mb-1 block text-xs font-semibold text-[#404944] dark:text-[#bfc9c3]">
@@ -676,15 +694,16 @@ export const QuickAddModal: React.FC = () => {
             <button
               type="button"
               onClick={closeQuickAdd}
-              className="rounded-lg border border-[#CBD5E1] px-4 py-2 text-sm font-semibold text-[#404944] hover:bg-[#f2f3ff] dark:border-[#2f3b52] dark:text-[#bfc9c3] dark:hover:bg-[#1c2640]"
+              className="min-h-[44px] rounded-lg border border-[#CBD5E1] px-4 py-2 text-sm font-semibold text-[#404944] hover:bg-[#f2f3ff] dark:border-[#2f3b52] dark:text-[#bfc9c3] dark:hover:bg-[#1c2640]"
             >
               {t('layout.cancel')}
             </button>
             <button
               type="submit"
-              className="wdw-btn-primary px-5 py-2 text-sm font-semibold shadow-sm"
+              disabled={submitting}
+              className="wdw-btn-primary min-h-[44px] px-5 py-2 text-sm font-semibold shadow-sm disabled:opacity-60"
             >
-              {editingTransaction ? t('qa.saveChanges') : t('qa.saveTx')}
+              {submitting ? t('qa.saving') : editingTransaction ? t('qa.saveChanges') : t('qa.saveTx')}
             </button>
           </div>
         </form>

@@ -118,6 +118,10 @@ export const DICT_VIEWS = {
     en: ' ({dups} duplicates skipped)',
     gu: ' ({dups} ડુપ્લિકેટ છોડ્યા)',
   },
+  'tx.errCsvInvalid': {
+    en: 'This CSV needs a header row plus at least one transaction row. Fix the file and try importing again.',
+    gu: 'આ CSV ફાઇલમાં હેડર અને ઓછામાં ઓછી એક વ્યવહાર હરોળ જરૂરી છે. ફાઇલ સુધારી ફરી આયાત કરો.',
+  },
   'tx.searchPlaceholder': { en: 'Search merchant, tag, or note...', gu: 'દુકાનદાર, ટેગ કે નોંધ શોધો...' },
   'tx.selectedMonth': { en: 'Selected Month', gu: 'પસંદ કરેલ મહિનો' },
   'tx.allTime': { en: 'All Time', gu: 'તમામ સમય' },
