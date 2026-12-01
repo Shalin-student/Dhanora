@@ -92,7 +92,7 @@ describe('M2 Global Rebrand, BrandWordmark & Logo Routing', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Dhanora \(ધનોરા\)/i }));
     expect(window.location.pathname).toBe('/');
-    expect(screen.getByText('Family finances, sorted in minutes.')).toBeInTheDocument();
+    expect(screen.getByText(/Build, grow, and protect your family/i)).toBeInTheDocument();
     unmount();
 
     // 2. /signup
@@ -101,7 +101,7 @@ describe('M2 Global Rebrand, BrandWordmark & Logo Routing', () => {
     expect(screen.getByText(/Create your household account/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Dhanora \(ધનોરા\)/i }));
     expect(window.location.pathname).toBe('/');
-    expect(screen.getByText('Family finances, sorted in minutes.')).toBeInTheDocument();
+    expect(screen.getByText(/Build, grow, and protect your family/i)).toBeInTheDocument();
     r2.unmount();
 
     // 3. /privacy
@@ -111,7 +111,7 @@ describe('M2 Global Rebrand, BrandWordmark & Logo Routing', () => {
     expect(screen.getByText(/Dhanora \(ધનોરા\) stores no banking logins/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Dhanora \(ધનોરા\)/i }));
     expect(window.location.pathname).toBe('/');
-    expect(screen.getByText('Family finances, sorted in minutes.')).toBeInTheDocument();
+    expect(screen.getByText(/Build, grow, and protect your family/i)).toBeInTheDocument();
     r3.unmount();
 
     // 4. /pricing
@@ -120,7 +120,7 @@ describe('M2 Global Rebrand, BrandWordmark & Logo Routing', () => {
     const logoButtons = screen.getAllByRole('button', { name: /Dhanora \(ધનોરા\)/i });
     fireEvent.click(logoButtons[0]);
     expect(window.location.pathname).toBe('/');
-    expect(screen.getByText('Family finances, sorted in minutes.')).toBeInTheDocument();
+    expect(screen.getByText(/Build, grow, and protect your family/i)).toBeInTheDocument();
     r4.unmount();
   });
 

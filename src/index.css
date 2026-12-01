@@ -64,6 +64,7 @@
     scroll-behavior: smooth;
     background-color: var(--wdw-surface);
     color: var(--wdw-on-surface);
+    overflow-x: clip;
   }
 
   body {
@@ -71,6 +72,7 @@
     background-color: var(--wdw-surface);
     color: var(--wdw-on-surface);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    overflow-x: clip;
   }
 
   h1, h2, h3, h4 {

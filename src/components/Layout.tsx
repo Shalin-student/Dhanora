@@ -135,7 +135,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   };
 
   return (
-    <div className="min-h-screen bg-[#faf8ff] text-[#131b2e] dark:bg-[#0b1120] dark:text-[#eef0ff]">
+    <div className="min-h-screen overflow-x-clip bg-[#faf8ff] text-[#131b2e] dark:bg-[#0b1120] dark:text-[#eef0ff]">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-[#064E3B] focus:px-3 focus:py-2 focus:text-xs focus:font-bold focus:text-white"

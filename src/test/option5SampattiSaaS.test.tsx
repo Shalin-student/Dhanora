@@ -103,7 +103,7 @@ describe('Commercial SaaS Landing, Pricing, Role Sign-Up/Sign-In, Calculators & 
     render(<App />);
 
     // Landing Hero & FAQ
-    expect(screen.getByText('Family finances, sorted in minutes.')).toBeInTheDocument();
+    expect(screen.getByText(/Build, grow, and protect your family/i)).toBeInTheDocument();
     expect(screen.getByText('Everything in one calm family plan')).toBeInTheDocument();
 
     // Embedded Pricing switches currency INR <-> USD

@@ -61,7 +61,7 @@ export const BrandWordmark: React.FC<{
   forceLight = false,
 }) => {
   const titleSize =
-    size === 'sm' ? 'text-sm' : size === 'lg' ? 'text-lg sm:text-xl' : 'text-[15px] sm:text-base';
+    size === 'sm' ? 'text-[13px] sm:text-sm' : size === 'lg' ? 'text-lg sm:text-xl' : 'text-[14px] sm:text-base';
 
   return (
     <span className={`block min-w-0 ${className}`}>

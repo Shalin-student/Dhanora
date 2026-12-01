@@ -159,7 +159,7 @@ describe('Google OAuth 2.0 Core, Dual-Store Parity & HTTP Routes', () => {
       });
 
       const [payloadB64, sigB64] = state.split('.');
-      const tamperedSig = `${sigB64.slice(0, -1)}${sigB64.endsWith('A') ? 'B' : 'A'}`;
+      const tamperedSig = `${sigB64.startsWith('A') ? 'B' : 'A'}${sigB64.slice(1)}`;
       expect(
         await verifyGoogleState({
           secret: OAUTH_ENV.SESSION_HMAC_SECRET,

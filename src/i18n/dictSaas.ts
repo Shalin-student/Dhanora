@@ -13,16 +13,20 @@ export const DICT_SAAS = {
   'pub.signInBtn': { en: 'Sign in', gu: 'સાઇન ઇન' },
   'pub.createAccountBtn': { en: 'Create free account', gu: 'મફત ખાતું બનાવો' },
   'pub.heroBadge': {
-    en: 'Private family financial planner • Ad-free & commission-free',
-    gu: 'ખાનગી પરિવાર આર્થિક આયોજન • જાહેરાત અને કમિશન મુક્ત',
+    en: 'Private family financial planner • Zero netbanking passwords • EN / ગુજ',
+    gu: 'ખાનગી પરિવાર સંપત્તિ આયોજન • બેંક પાસવર્ડ વિના · EN / ગુજ',
   },
   'pub.heroTitle': {
-    en: 'Family finances, sorted in minutes.',
-    gu: 'પરિવારના નાણાંકીય હિસાબ અને આયોજન — માત્ર મિનિટોમાં સરળ.',
+    en: 'Build, grow, and protect your family’s wealth — together.',
+    gu: 'પરિવારની સંપત્તિ બનાવો, વધારો અને સુરક્ષિત રાખો — સાથે મળીને.',
   },
   'pub.heroSub': {
-    en: 'Track income, budgets, bank reconciliations, SIP investments, FIRE retirement, Old vs New Tax Regime, and your family’s emergency nominee pack in one encrypted workspace.',
-    gu: 'આવક, બજેટ, બેંક હિસાબ મેળવણી, SIP રોકાણ, FIRE નિવૃત્તિ, જૂનો/નવો ટેક્સ અને પરિવારના કટોકટી નોમિની દસ્તાવેજો — એક જ સુરક્ષિત જગ્યાએ.',
+    en: 'See every rupee your household earns, invests, and insures in one calm vault — budgets, SIP/FIRE projections, Old vs New Tax, and your family’s nominee pack.',
+    gu: 'તમારા પરિવારની દરેક આવક, બજેટ, SIP/FIRE આયોજન, જૂનો/નવો ટેક્સ અને નોમિની સુરક્ષા પેક — એક જ સુરક્ષિત જગ્યાએ.',
+  },
+  'pub.heroRiskReversal': {
+    en: 'No credit card required · No bank logins or OTPs · Export full CSV/JSON anytime',
+    gu: 'ક્રેડિટ કાર્ડ જરૂરી નથી · બેંક લોગિન કે OTP નહીં · ગમે ત્યારે CSV/JSON નિકાસ',
   },
   'pub.ctaStartFree': { en: 'Start Free 30-Day Trial', gu: 'મફત 30-દિવસ ટ્રાયલ શરૂ કરો' },
   'pub.ctaSampleFamily': {
@@ -30,6 +34,17 @@ export const DICT_SAAS = {
     gu: 'નમૂના પરિવાર જુઓ — સાઇન-અપ વિના',
   },
   'pub.ctaCalculators': { en: 'Try Tax & FIRE Calculators', gu: 'ટેક્સ અને FIRE કેલ્ક્યુલેટર વાપરો' },
+  'pub.bottomCtaTitle': {
+    en: 'Give your family complete financial clarity in under 3 minutes.',
+    gu: '3 મિનિટમાં તમારા પરિવારને સંપૂર્ણ નાણાકીય સ્પષ્ટતા આપો.',
+  },
+  'pub.bottomCtaSub': {
+    en: 'Start free forever or unlock Family Plus at ₹1 intro pricing — zero commissions, zero dark patterns.',
+    gu: 'કાયમ મફત શરૂ કરો અથવા ₹1 પ્રારંભિક કિંમતે પરિવાર પ્લસ અનલૉક કરો — કોઈ કમિશન કે છુપા ચાર્જ નહીં.',
+  },
+  'pub.navMenuAria': { en: 'Toggle navigation menu', gu: 'નેવિગેશન મેનૂ ખોલો' },
+  'pub.mobileCompanionLabel': { en: 'Mobile Synced View', gu: 'મોબાઇલ સિંક દૃશ્ય' },
+  'pub.mobileAllowanceCard': { en: 'Monthly Cashflow Calm', gu: 'માસિક રોકડ સંતુલન' },
   'pub.trust1': { en: 'No bank passwords, ever', gu: 'બેંક પાસવર્ડ ક્યારેય જરૂરી નથી' },
   'pub.trust2': { en: 'Salted crypto + SQLite sync', gu: 'સુરક્ષિત એન્ક્રિપ્શન અને સિંક' },
   'pub.trust3': { en: 'Export JSON/CSV anytime', gu: 'ગમે ત્યારે CSV/JSON નિકાસ' },
@@ -475,7 +490,13 @@ export const DICT_SAAS = {
   'legal.navTerms': { en: 'Terms of Service', gu: 'સેવાની શરતો' },
   'legal.navRefund': { en: 'Refund & Cancellation', gu: 'રિફંડ અને રદ નીતિ' },
   'legal.navContact': { en: 'Support & Contact', gu: 'સપોર્ટ અને સંપર્ક' },
-  'legal.lastUpdated': { en: 'Effective: November 2026', gu: 'અમલી તારીખ: નવેમ્બર 2026' },
+  'legal.lastUpdated': {
+    en: 'Effective date: May 16, 2026 · Last updated: November 2026',
+    gu: 'અમલી તારીખ: 16 મે, 2026 · અદ્યતન: નવેમ્બર 2026',
+  },
+  'legal.badge': { en: 'Dhanora (ધનોરા) Legal & Trust', gu: 'Dhanora (ધનોરા) કાયદાકીય અને વિશ્વાસ' },
+  'legal.tocLabel': { en: 'Jump to section', gu: 'વિભાગ પર જાઓ' },
+  'legal.contactDirectEmail': { en: 'Email Support Desk', gu: 'સપોર્ટ ઇમેઇલ મોકલો' },
   'legal.privacyBody1': {
     en: 'Dhanora (ધનોરા) stores no banking logins, netbanking passwords, PINs, or OTPs. Your family ledger lives locally in IndexedDB and optionally syncs end-to-server into your isolated SQLite household partition protected by HttpOnly sessions and salted SHA-256 credentials.',
     gu: 'Dhanora (ધનોરા) ક્યારેય તમારા બેંક લોગિન, પાસવર્ડ, PIN કે OTP સંગ્રહિત કરતું નથી. તમારો ડેટા સ્થાનિક IndexedDB અને અલગ સુરક્ષિત SQLite પરિવાર ખાતામાં સુરક્ષિત રહે છે.',
