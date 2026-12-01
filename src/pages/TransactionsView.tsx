@@ -749,7 +749,7 @@ export const TransactionsView: React.FC = () => {
           <table className="w-full text-left text-xs">
             <thead className="label-caps border-b border-[#F1F5F9] bg-[#f2f3ff] text-[#404944] dark:border-[#232f4f] dark:bg-[#172036] dark:text-[#bfc9c3]">
               <tr>
-                <th className="w-8 px-3 py-3">
+                <th className="w-8 px-2 py-3 xl:px-3">
                   <button
                     type="button"
                     onClick={toggleSelectAll}
@@ -762,14 +762,14 @@ export const TransactionsView: React.FC = () => {
                     )}
                   </button>
                 </th>
-                <th className="px-3 py-3">{t('tx.thDate')}</th>
-                <th className="px-3 py-3">{t('tx.thMerchant')}</th>
-                <th className="px-3 py-3">{t('tx.thCategory')}</th>
-                <th className="px-3 py-3">{t('tx.thMember')}</th>
-                <th className="px-3 py-3">{t('tx.thAccount')}</th>
-                <th className="px-3 py-3">{t('tx.thStatus')}</th>
-                <th className="px-3 py-3 text-right">{t('tx.thAmount')}</th>
-                <th className="px-3 py-3 text-right">{t('tx.thActions')}</th>
+                <th className="px-2 py-3 xl:px-3">{t('tx.thDate')}</th>
+                <th className="px-2 py-3 xl:px-3">{t('tx.thMerchant')}</th>
+                <th className="px-2 py-3 xl:px-3">{t('tx.thCategory')}</th>
+                <th className="px-2 py-3 xl:px-3">{t('tx.thMember')}</th>
+                <th className="px-2 py-3 xl:px-3">{t('tx.thAccount')}</th>
+                <th className="px-2 py-3 xl:px-3">{t('tx.thStatus')}</th>
+                <th className="px-2 py-3 text-right xl:px-3">{t('tx.thAmount')}</th>
+                <th className="px-2 py-3 text-right xl:px-3">{t('tx.thActions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F1F5F9] dark:divide-[#232f4f]">
@@ -794,7 +794,7 @@ export const TransactionsView: React.FC = () => {
                       key={tx.id}
                       className="transition hover:bg-[#f2f3ff]/60 dark:hover:bg-[#1c2640]/50"
                     >
-                      <td className="px-3 py-3">
+                      <td className="px-2 py-3 xl:px-3">
                         <button
                           type="button"
                           onClick={() => toggleSelect(tx.id)}
@@ -807,10 +807,10 @@ export const TransactionsView: React.FC = () => {
                           )}
                         </button>
                       </td>
-                      <td className="font-numeric whitespace-nowrap px-3 py-3 font-medium text-[#404944] dark:text-[#bfc9c3]">
+                      <td className="font-numeric whitespace-nowrap px-2 py-3 font-medium text-[#404944] xl:px-3 dark:text-[#bfc9c3]">
                         {tx.date}
                       </td>
-                      <td className="max-w-[240px] px-3 py-3">
+                      <td className="max-w-[180px] px-2 py-3 xl:max-w-[230px] xl:px-3">
                         <div className="flex items-center gap-2.5">
                           <span
                             className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-sm ${
@@ -859,18 +859,18 @@ export const TransactionsView: React.FC = () => {
                           </div>
                         </div>
                       </td>
-                      <td className="px-3 py-3">
+                      <td className="px-2 py-3 xl:px-3">
                         {tx.type === 'transfer' ? (
-                          <span className="rounded-full bg-[#0F766E]/10 px-2.5 py-0.5 font-medium text-[#0F766E] dark:text-[#6ac0b6]">
+                          <span className="rounded-full bg-[#0F766E]/10 px-2 py-0.5 font-medium text-[#0F766E] dark:text-[#6ac0b6]">
                             {t('tx.transferBadge')}
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#064E3B]/8 px-2.5 py-0.5 text-[11px] font-medium text-[#064E3B] dark:bg-[#064E3B]/45 dark:text-[#b0f0d6]">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#064E3B]/8 px-2 py-0.5 text-[11px] font-medium text-[#064E3B] dark:bg-[#064E3B]/45 dark:text-[#b0f0d6]">
                             {catName(cat)}
                           </span>
                         )}
                       </td>
-                      <td className="whitespace-nowrap px-3 py-3">
+                      <td className="whitespace-nowrap px-2 py-3 xl:px-3">
                         <span className="inline-flex items-center gap-1.5">
                           <MemberRoleAvatar
                             avatar={mem?.avatar}
@@ -881,16 +881,19 @@ export const TransactionsView: React.FC = () => {
                           <span>{memName(mem)}</span>
                         </span>
                       </td>
-                      <td className="px-3 py-3 text-[#404944] dark:text-[#bfc9c3]">
+                      <td
+                        className="max-w-[130px] truncate px-2 py-3 text-[#404944] xl:max-w-[170px] xl:px-3 dark:text-[#bfc9c3]"
+                        title={`${accName(acc)}${toAcc ? ` → ${accName(toAcc)}` : ''}`}
+                      >
                         {accName(acc)}
                         {toAcc ? ` → ${accName(toAcc)}` : ''}
                       </td>
-                      <td className="whitespace-nowrap px-3 py-3">
+                      <td className="whitespace-nowrap px-2 py-3 xl:px-3">
                         <button
                           type="button"
                           onClick={() => toggleTransactionStatus(tx.id)}
                           aria-label={t('tx.toggleStatusAria', { merchant: tx.merchant })}
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold transition ${
+                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold transition ${
                             tx.status === 'cleared'
                               ? 'bg-[#b0f0d6]/50 text-[#064E3B] hover:bg-[#b0f0d6] dark:bg-[#064E3B]/50 dark:text-[#b0f0d6]'
                               : 'bg-[#FEF3C7] text-[#904d00] hover:bg-[#fde68a]'
@@ -905,7 +908,7 @@ export const TransactionsView: React.FC = () => {
                         </button>
                       </td>
                       <td
-                        className={`font-numeric whitespace-nowrap px-3 py-3 text-right text-sm font-semibold ${
+                        className={`font-numeric whitespace-nowrap px-2 py-3 text-right text-sm font-semibold xl:px-3 ${
                           tx.type === 'income'
                             ? 'text-[#10B981]'
                             : tx.type === 'transfer'
@@ -916,7 +919,7 @@ export const TransactionsView: React.FC = () => {
                         {tx.type === 'income' ? '+' : tx.type === 'expense' ? '-' : ''}
                         {formatMoney(tx.amount, tx.currency, state.settings.privacyMode)}
                       </td>
-                      <td className="whitespace-nowrap px-3 py-3 text-right">
+                      <td className="whitespace-nowrap px-2 py-3 text-right xl:px-3">
                         <button
                           type="button"
                           onClick={() => openQuickAdd(tx)}
