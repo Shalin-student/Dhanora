@@ -59,7 +59,7 @@ export interface TaxRegimeComparison {
 }
 
 function applySlabs(income: number, slabs: Array<[number, number]>): number {
-  let remaining = Math.max(0, income);
+  const remaining = Math.max(0, income);
   let prevCap = 0;
   let tax = 0;
   for (const [cap, rate] of slabs) {

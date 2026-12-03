@@ -42,6 +42,7 @@ export const DICT_CORE = {
   // Navigation Items
   'nav.dashboard': { en: 'Overview', gu: 'મુખ્ય ઝાંખી' },
   'nav.transactions': { en: 'Transactions', gu: 'વ્યવહારો' },
+  'nav.review': { en: 'Monthly Review', gu: 'માસિક સમીક્ષા' },
   'nav.receipts': { en: 'Receipt Vault', gu: 'રસીદ તિજોરી' },
   'nav.budgets': { en: 'Budgets & 50/30/20', gu: 'બજેટ અને 50/30/20' },
   'nav.bills': { en: 'Recurring & Bills', gu: 'નિયમિત બિલ અને પગાર' },
@@ -64,7 +65,7 @@ export const DICT_CORE = {
   'layout.incorrectPin': { en: 'Incorrect PIN', gu: 'ખોટો PIN' },
   'layout.cancel': { en: 'Cancel', gu: 'રદ કરો' },
   'layout.switch': { en: 'Switch', gu: 'બદલો' },
-  'layout.addTransaction': { en: 'Add Transaction', gu: 'વ્યવહાર ઉમેરો' },
+  'layout.addTransaction': { en: 'Add transaction', gu: 'વ્યવહાર ઉમેરો' },
   'layout.addShort': { en: 'Add', gu: 'ઉમેરો' },
   'layout.scopedView': { en: '{avatar} {name} (Scoped View)', gu: '{avatar} {name} (મર્યાદિત દૃશ્ય)' },
   'layout.allMembers': { en: 'All Family Members', gu: 'પરિવારના બધા સભ્યો' },
@@ -99,6 +100,18 @@ export const DICT_CORE = {
   'layout.privacyTitle': {
     en: 'Toggle Privacy Mode (Mask amounts)',
     gu: 'ગોપનીયતા મોડ (રકમ છુપાવો / બતાવો)',
+  },
+  'layout.sampleBadge': {
+    en: 'Sample household',
+    gu: 'નમૂના પરિવાર',
+  },
+  'layout.exitSample': {
+    en: 'Exit sample',
+    gu: 'નમૂનામાંથી બહાર નીકળો',
+  },
+  'layout.createOwnHousehold': {
+    en: 'Create your household',
+    gu: 'તમારું પરિવાર ખાતું બનાવો',
   },
   'layout.themeTitle': { en: 'Toggle light/dark theme', gu: 'લાઇટ / ડાર્ક થીમ બદલો' },
   'layout.lockTitle': { en: 'Lock App', gu: 'એપ લૉક કરો' },
@@ -158,6 +171,10 @@ export const DICT_CORE = {
   'palette.editTxSub': { en: '{date} • Edit transaction', gu: '{date} • વ્યવહાર સુધારો' },
   'palette.viewSub.dashboard': { en: 'KPIs, cashflow & health score', gu: 'મુખ્ય આંકડા, રોકડ પ્રવાહ અને સ્વાસ્થ્ય સ્કોર' },
   'palette.viewSub.transactions': { en: 'Search, splits, CSV import/export', gu: 'શોધ, ભાગલા, CSV આયાત/નિકાસ' },
+  'palette.viewSub.review': {
+    en: 'Month-end check-in, budget outliers & attention items',
+    gu: 'મહિનાના અંતે હિસાબ સમીક્ષા, બજેટ તુલના અને બાકી કામ',
+  },
   'palette.viewSub.receipts': { en: 'Archived receipt images & missing audit', gu: 'રસીદ સંગ્રહ અને બાકી રસીદ તપાસ' },
   'palette.viewSub.budgets': { en: 'Category envelopes & rollovers', gu: 'શ્રેણી બજેટ અને રોલઓવર' },
   'palette.viewSub.bills': { en: 'Scheduled bills & payroll', gu: 'નિયમિત બિલ અને પગાર' },
@@ -262,6 +279,46 @@ export const DICT_CORE = {
   'qa.notesPlaceholder': { en: 'Optional memo or details...', gu: 'વધારાની નોંધ અથવા વિગતો...' },
   'qa.saveChanges': { en: 'Save Changes', gu: 'ફેરફાર સાચવો' },
   'qa.saveTx': { en: 'Save Transaction', gu: 'વ્યવહાર સાચવો' },
+  'qa.moreOptions': {
+    en: 'More details (notes, receipt, splits, tags)',
+    gu: 'વધુ વિગતો (નોંધ, રસીદ, વિભાજન, ટેગ્સ)',
+  },
+  'qa.dateToday': { en: 'Today', gu: 'આજ' },
+  'qa.dateYesterday': { en: 'Yesterday', gu: 'ગઈકાલ' },
+  'qa.dateLastMonth': { en: 'Last month', gu: 'ગયા મહિને' },
+  'qa.activeAccountBar': {
+    en: 'Account: {account} · {currency}',
+    gu: 'ખાતું: {account} · {currency}',
+  },
+  'qa.changeAccount': { en: 'Change', gu: 'બદલો' },
+  'qa.errDate': {
+    en: 'Please pick a valid date (YYYY-MM-DD).',
+    gu: 'કૃપા કરીને માન્ય તારીખ પસંદ કરો.',
+  },
+  'qa.errStorageSave': {
+    en: "Couldn't save on this device. Your entry is still here — try saving again.",
+    gu: 'આ ઉપકરણ પર સાચવી શકાયું નહીં. તમારી વિગતો સુરક્ષિત છે — ફરી સાચવવાનો પ્રયાસ કરો.',
+  },
+  'qa.retrySave': { en: 'Retry Save', gu: 'ફરી સાચવો' },
+  'save.onDevice': { en: 'Saved on this device', gu: 'ઉપકરણ પર સાચવ્યું' },
+  'save.synced': { en: 'Synced', gu: 'સિંક થયું' },
+  'save.couldNotSave': { en: "Couldn't save", gu: 'સાચવી શકાયું નહીં' },
+  'save.recordedLine': {
+    en: 'Recorded {merchant} ({amount}) · {status}',
+    gu: '"{merchant}" ({amount}) સાચવ્યું · {status}',
+  },
+  'save.updatedLine': {
+    en: 'Updated {merchant} ({amount}) · {status}',
+    gu: '"{merchant}" ({amount}) અપડેટ કર્યું · {status}',
+  },
+  'save.addedToOtherMonth': {
+    en: 'Added to {month}',
+    gu: '{month} માં ઉમેરાયું',
+  },
+  'save.openMonth': {
+    en: 'Open {month}',
+    gu: '{month} ખોલો',
+  },
 
   // Receipt Lightbox
   'lightbox.title': { en: 'Receipt: {merchant}', gu: 'રસીદ: {merchant}' },
@@ -276,6 +333,49 @@ export const DICT_CORE = {
   'lightbox.download': { en: 'Download', gu: 'ડાઉનલોડ' },
   'lightbox.replace': { en: 'Replace', gu: 'બદલો' },
   'lightbox.remove': { en: 'Remove Receipt', gu: 'રસીદ દૂર કરો' },
+
+  // Route & Invite Recovery States
+  'route.notFoundEyebrow': { en: '404 · Page not found', gu: '404 · પેજ મળ્યું નથી' },
+  'route.notFoundTitle': {
+    en: 'This page is not in your household account book',
+    gu: 'આ પેજ તમારી પરિવાર ખાતાવહીમાં નથી',
+  },
+  'route.notFoundDesc': {
+    en: 'The link may be outdated or mistyped. Return to Dhanora to inspect your monthly statement or explore a sample month.',
+    gu: 'આ લિંક જૂની અથવા ખોટી હોઈ શકે છે. તમારું માસિક સ્ટેટમેન્ટ જોવા અથવા નમૂના મહિનો તપાસવા પાછા જાઓ.',
+  },
+  'route.restrictedEyebrow': { en: 'Role boundary', gu: 'ભૂમિકા મર્યાદા' },
+  'route.restrictedTitle': {
+    en: 'This section is outside your household role',
+    gu: 'આ વિભાગ તમારી પરિવાર ભૂમિકા માટે ઉપલબ્ધ નથી',
+  },
+  'route.restrictedDesc': {
+    en: 'Your account role limits access to private owner settings or family emergency notes. Return to your permitted overview.',
+    gu: 'તમારી ખાતાની ભૂમિકા માલિકની ખાનગી સેટિંગ્સ અથવા કટોકટી નોંધો સુધી મર્યાદિત છે. તમારી મુખ્ય ઝાંખી પર પાછા જાઓ.',
+  },
+  'route.authReqEyebrow': { en: 'Household workspace', gu: 'પરિવાર વર્કસ્પેસ' },
+  'route.authReqTitle': {
+    en: 'Sign in to open this household page',
+    gu: 'આ પરિવાર પેજ ખોલવા માટે સાઇન ઇન કરો',
+  },
+  'route.authReqDesc': {
+    en: 'Household ledgers stay private to signed-in family members. Sign in to continue, or open the interactive sample month.',
+    gu: 'પરિવારની ખાતાવહી માત્ર સાઇન ઇન કરેલા સભ્યો માટે ખાનગી રહે છે. આગળ વધવા સાઇન ઇન કરો અથવા નમૂના મહિનો તપાસો.',
+  },
+  'route.backToOverview': { en: 'Return to Overview', gu: 'મુખ્ય ઝાંખી પર પાછા જાઓ' },
+  'route.goHome': { en: 'Go to Homepage', gu: 'હોમપેજ પર જાઓ' },
+  'auth.inviteExpiredTitle': {
+    en: 'This family invite link has expired or was already used',
+    gu: 'આ પરિવાર આમંત્રણ લિંકની મુદત પૂરી થઈ ગઈ છે અથવા તે વપરાઈ ગઈ છે',
+  },
+  'auth.inviteExpiredDesc': {
+    en: 'Ask your household owner for a fresh invite link, sign in if you already joined, or start your own household below.',
+    gu: 'તમારા પરિવારના માલિક પાસેથી નવી આમંત્રણ લિંક માંગો, જો તમે પહેલેથી જોડાયા હોવ તો સાઇન ઇન કરો, અથવા તમારું પોતાનું પરિવાર ખાતું બનાવો.',
+  },
+  'auth.createOwnFromExpired': {
+    en: 'Start my own household instead',
+    gu: 'તેને બદલે મારું પોતાનું પરિવાર ખાતું બનાવો',
+  },
 } satisfies Record<string, BilingualEntry>;
 
 export type CoreDictKey = keyof typeof DICT_CORE;

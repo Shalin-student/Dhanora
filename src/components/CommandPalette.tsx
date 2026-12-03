@@ -32,6 +32,7 @@ const VIEW_ENTRIES: Array<{
   subKey: TranslationKey;
 }> = [
   { id: 'dashboard', labelKey: 'nav.dashboard', subKey: 'palette.viewSub.dashboard' },
+  { id: 'review', labelKey: 'nav.review', subKey: 'palette.viewSub.review' },
   { id: 'transactions', labelKey: 'nav.transactions', subKey: 'palette.viewSub.transactions' },
   { id: 'receipts', labelKey: 'nav.receipts', subKey: 'palette.viewSub.receipts' },
   { id: 'budgets', labelKey: 'nav.budgets', subKey: 'palette.viewSub.budgets' },

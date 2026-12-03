@@ -1,5 +1,5 @@
 import React from 'react';
-import { Calendar, Download, Printer } from 'lucide-react';
+import { ArrowUpRight, Calendar, Download, Printer } from 'lucide-react';
 import { useFinance } from '../store/FinanceContext';
 import {
   computeCategorySpending,
@@ -13,7 +13,7 @@ import { NetWorthHistoryChart } from '../components/Charts';
 import { useI18n } from '../i18n/useI18n';
 
 export const ReportsView: React.FC = () => {
-  const { state, selectedMonth, selectedMemberId } = useFinance();
+  const { state, selectedMonth, selectedMemberId, openLedgerForCategory } = useFinance();
   const { baseCurrency, privacyMode } = state.settings;
   const { language, t, formatMonth, catName } = useI18n();
   const netWorthHistory = computeNetWorthHistory(state, selectedMonth, 6, language);
@@ -188,21 +188,36 @@ export const ReportsView: React.FC = () => {
             </div>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <h3 className="text-xs font-bold uppercase text-[#707974]">
               {t('rep.incomeSources')}
             </h3>
             {incCategories
               .filter((c) => c.spent > 0)
               .map((c) => (
-                <div key={c.category.id} className="flex justify-between text-xs">
-                  <span>
-                    {c.category.icon} {catName(c.category)}
+                <button
+                  key={c.category.id}
+                  type="button"
+                  onClick={() =>
+                    openLedgerForCategory(c.category.id, {
+                      view: 'reports',
+                      month: selectedMonth,
+                      memberId: selectedMemberId,
+                      categoryId: c.category.id,
+                      scrollY: typeof window !== 'undefined' ? window.scrollY : 0,
+                    })
+                  }
+                  className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs transition hover:bg-[#f2ede3] dark:hover:bg-[#1b2925]"
+                >
+                  <span className="flex items-center gap-1.5 font-medium text-[#18201d] dark:text-[#eef0ff]">
+                    <span>{c.category.icon}</span>
+                    <span>{catName(c.category)}</span>
                   </span>
-                  <span className="font-bold text-[#10B981]">
+                  <span className="font-numeric inline-flex items-center gap-1 font-bold text-[#10B981]">
                     +{formatMoney(c.spent, baseCurrency, privacyMode)}
+                    <ArrowUpRight className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
                   </span>
-                </div>
+                </button>
               ))}
 
             <h3 className="pt-3 text-xs font-bold uppercase text-[#707974]">
@@ -211,14 +226,29 @@ export const ReportsView: React.FC = () => {
             {expCategories
               .filter((c) => c.spent > 0)
               .map((c) => (
-                <div key={c.category.id} className="flex justify-between text-xs">
-                  <span>
-                    {c.category.icon} {catName(c.category)}
+                <button
+                  key={c.category.id}
+                  type="button"
+                  onClick={() =>
+                    openLedgerForCategory(c.category.id, {
+                      view: 'reports',
+                      month: selectedMonth,
+                      memberId: selectedMemberId,
+                      categoryId: c.category.id,
+                      scrollY: typeof window !== 'undefined' ? window.scrollY : 0,
+                    })
+                  }
+                  className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs transition hover:bg-[#f2ede3] dark:hover:bg-[#1b2925]"
+                >
+                  <span className="flex items-center gap-1.5 font-medium text-[#18201d] dark:text-[#eef0ff]">
+                    <span>{c.category.icon}</span>
+                    <span>{catName(c.category)}</span>
                   </span>
-                  <span className="font-bold">
+                  <span className="font-numeric inline-flex items-center gap-1 font-bold text-[#18201d] dark:text-white">
                     {formatMoney(c.spent, baseCurrency, privacyMode)}
+                    <ArrowUpRight className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
                   </span>
-                </div>
+                </button>
               ))}
           </div>
         </div>

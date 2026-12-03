@@ -24,7 +24,7 @@ import { DEMO_ACCOUNT_PRESETS, evaluatePasswordStrength } from '../utils/auth';
 import {
   buildGoogleOAuthStartUrl,
   confirmPasswordReset,
-  inspectServerInvite,
+  inspectServerInviteDetailed,
   requestPasswordReset,
 } from '../storage/syncClient';
 import { LanguageToggle } from './LanguageToggle';
@@ -109,10 +109,20 @@ export const AuthPages: React.FC<{
     role: AccountRole;
     invitedEmail?: string | null;
   } | null>(null);
+  const [inviteExpired, setInviteExpired] = useState(false);
   const [consentPrivacy, setConsentPrivacy] = useState(true);
   const [consentTerms, setConsentTerms] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<{
+    name?: string;
+    email?: string;
+    password?: string;
+  }>({});
   const [submitting, setSubmitting] = useState(false);
+
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const emailInputRef = useRef<HTMLInputElement>(null);
+  const pwInputRef = useRef<HTMLInputElement>(null);
 
   const intendedUpgrade = initialPlan === 'plus' || initialPlan === 'advisor';
   const intendedPlanName =
@@ -122,14 +132,25 @@ export const AuthPages: React.FC<{
     const clean = inviteCode.trim();
     if (!clean || clean.length < 6) {
       setInvitePreview(null);
+      setInviteExpired(false);
       return;
     }
     let active = true;
-    void inspectServerInvite(clean).then((info) => {
-      if (!active || !info) {
-        if (active) setInvitePreview(null);
+    void inspectServerInviteDetailed(clean).then((res) => {
+      if (!active) return;
+      if (res.status === 'invalid') {
+        setInvitePreview(null);
+        setInviteExpired(true);
+        setShowRoleInviteDrawer(true);
         return;
       }
+      if (res.status !== 'valid') {
+        setInvitePreview(null);
+        setInviteExpired(false);
+        return;
+      }
+      const info = res.invite;
+      setInviteExpired(false);
       setInvitePreview({
         householdName: info.householdName,
         role: info.role,
@@ -145,7 +166,7 @@ export const AuthPages: React.FC<{
     return () => {
       active = false;
     };
-  }, [inviteCode]);
+  }, [inviteCode, email]);
 
   const pwStrength = evaluatePasswordStrength(password);
 
@@ -181,11 +202,14 @@ export const AuthPages: React.FC<{
     e.preventDefault();
     if (submittingRef.current) return;
     setErrorMsg('');
+    setFieldErrors({});
     setInfoMsg('');
 
     if (mode === 'forgot') {
       if (!email.trim().includes('@')) {
+        setFieldErrors({ email: t('auth.errEmailField') });
         setErrorMsg(t('auth.errInvalidFields'));
+        emailInputRef.current?.focus();
         return;
       }
       submittingRef.current = true;
@@ -233,9 +257,36 @@ export const AuthPages: React.FC<{
       return;
     }
 
-    if (mode === 'signup' && (!consentPrivacy || !consentTerms)) {
-      setErrorMsg(t('auth.errConsentRequired'));
-      return;
+    if (mode === 'signup') {
+      const nextErrors: { name?: string; email?: string; password?: string } = {};
+      if (!name.trim()) nextErrors.name = t('auth.errNameField');
+      if (!email.trim().includes('@')) nextErrors.email = t('auth.errEmailField');
+      if (password.length < 6) nextErrors.password = t('auth.errPwField');
+      if (nextErrors.name || nextErrors.email || nextErrors.password) {
+        setFieldErrors(nextErrors);
+        setErrorMsg(t('auth.errInvalidFields'));
+        if (nextErrors.name) nameInputRef.current?.focus();
+        else if (nextErrors.email) emailInputRef.current?.focus();
+        else pwInputRef.current?.focus();
+        return;
+      }
+      if (!consentPrivacy || !consentTerms) {
+        setErrorMsg(t('auth.errConsentRequired'));
+        return;
+      }
+    }
+
+    if (mode === 'signin') {
+      const nextErrors: { email?: string; password?: string } = {};
+      if (!email.trim().includes('@')) nextErrors.email = t('auth.errEmailField');
+      if (password.length === 0) nextErrors.password = t('auth.errPwField');
+      if (nextErrors.email || nextErrors.password) {
+        setFieldErrors(nextErrors);
+        setErrorMsg(t('auth.errInvalidCreds'));
+        if (nextErrors.email) emailInputRef.current?.focus();
+        else pwInputRef.current?.focus();
+        return;
+      }
     }
 
     const redirectView = intendedUpgrade ? ('pricing' as const) : undefined;
@@ -271,9 +322,9 @@ export const AuthPages: React.FC<{
   };
 
   return (
-    <div className="grid min-h-screen grid-cols-1 overflow-x-clip bg-[#ffffff] text-[#131b2e] lg:grid-cols-2">
-      {/* Left Column: Centered Mobbin-Style Pure Snow Auth Form */}
-      <div className="flex flex-col justify-center bg-[#ffffff] text-[#131b2e]">
+    <div className="grid min-h-screen grid-cols-1 overflow-x-clip bg-[#fdfbf7] text-[#18201d] lg:grid-cols-2">
+      {/* Left Column: Centered Warm Account-Book Auth Form */}
+      <div className="flex flex-col justify-center bg-[#fdfbf7] text-[#18201d]">
         <div className="mx-auto w-full max-w-[420px] px-5 py-8 sm:px-6 sm:py-10">
           {/* Top Brand + Language Switcher */}
           <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
@@ -288,14 +339,14 @@ export const AuthPages: React.FC<{
 
           {/* Heading & 1-line Subtitle */}
           <div className="mb-5">
-            <h1 className="font-display text-2xl font-bold tracking-tight text-[#131b2e]">
+            <h1 className="font-editorial text-[26px] leading-tight font-semibold tracking-tight text-[#003527]">
               {mode === 'forgot' || mode === 'reset'
                 ? t('auth.forgotTitle')
                 : mode === 'signin'
                 ? t('auth.signinTitle')
                 : t('auth.signupTitle')}
             </h1>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#404944]">
+            <p className="mt-1.5 text-xs leading-relaxed text-[#4a544f]">
               {mode === 'forgot' || mode === 'reset'
                 ? t('auth.forgotSub')
                 : mode === 'signin'
@@ -305,7 +356,7 @@ export const AuthPages: React.FC<{
           </div>
 
           {/* Mode Tabs */}
-          <div className="mb-5 flex rounded-xl border border-[#e3dfeb] bg-[#f3f0fc] p-1">
+          <div className="mb-5 flex rounded-xl border border-[#d7cfc2] bg-[#f2ede3] p-1">
             <button
               type="button"
               onClick={() => {
@@ -316,7 +367,7 @@ export const AuthPages: React.FC<{
               className={`flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${
                 mode === 'signin'
                   ? 'bg-[#ffffff] text-[#003527] shadow-xs'
-                  : 'text-[#404944] hover:text-[#131b2e]'
+                  : 'text-[#4a544f] hover:text-[#18201d]'
               }`}
             >
               <UserCheck className="h-3.5 w-3.5 shrink-0" />
@@ -332,7 +383,7 @@ export const AuthPages: React.FC<{
               className={`flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${
                 mode === 'signup'
                   ? 'bg-[#ffffff] text-[#003527] shadow-xs'
-                  : 'text-[#404944] hover:text-[#131b2e]'
+                  : 'text-[#4a544f] hover:text-[#18201d]'
               }`}
             >
               <UserPlus className="h-3.5 w-3.5 shrink-0" />
@@ -359,6 +410,50 @@ export const AuthPages: React.FC<{
               >
                 <X className="h-4 w-4" />
               </button>
+            </div>
+          )}
+
+          {/* Expired / Invalid Family Invite Recovery Banner */}
+          {inviteExpired && mode === 'signup' && (
+            <div
+              role="alert"
+              className="mb-4 space-y-2 rounded-xl border border-[#d97706]/40 bg-[#FEF3C7] p-3.5 text-xs text-[#78350F]"
+            >
+              <div className="font-bold">{t('auth.inviteExpiredTitle')}</div>
+              <p className="leading-relaxed text-[#78350F]/90">{t('auth.inviteExpiredDesc')}</p>
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setInviteCode('');
+                    setInviteExpired(false);
+                    setInvitePreview(null);
+                    setRole('admin');
+                    setShowRoleInviteDrawer(false);
+                    try {
+                      if (typeof window !== 'undefined') {
+                        window.history.replaceState({}, '', '/signup');
+                      }
+                    } catch {
+                      // ignore
+                    }
+                  }}
+                  className="wdw-btn-primary inline-flex min-h-[36px] items-center px-3 text-xs font-bold"
+                >
+                  {t('auth.createOwnFromExpired')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('signin');
+                    setInviteExpired(false);
+                    setErrorMsg('');
+                  }}
+                  className="wdw-btn-secondary inline-flex min-h-[36px] items-center px-3 text-xs font-semibold"
+                >
+                  {t('auth.tabSignIn')}
+                </button>
+              </div>
             </div>
           )}
 
@@ -487,7 +582,7 @@ export const AuthPages: React.FC<{
               <button
                 type="button"
                 onClick={handleContinueWithGoogle}
-                className="flex min-h-[44px] h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-[#e3dfeb] bg-[#ffffff] px-4 text-sm font-semibold text-[#131b2e] shadow-2xs transition hover:bg-[#faf8ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]"
+                className="flex min-h-[44px] h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-[#cfc7b8] bg-[#ffffff] px-4 text-sm font-semibold text-[#18201d] shadow-2xs transition hover:bg-[#f7f4ee] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d97706]"
               >
                 <GoogleLogoIcon />
                 <span>{t('auth.continueWithGoogle')}</span>
@@ -495,39 +590,56 @@ export const AuthPages: React.FC<{
 
               {/* Horizontal "or" divider */}
               <div className="my-4 flex items-center gap-3">
-                <div className="h-px flex-1 bg-[#e3dfeb]" />
-                <span className="text-xs font-medium text-[#707974]">{t('auth.orDivider')}</span>
-                <div className="h-px flex-1 bg-[#e3dfeb]" />
+                <div className="h-px flex-1 bg-[#d7cfc2]" />
+                <span className="text-xs font-medium text-[#6c7570]">{t('auth.orDivider')}</span>
+                <div className="h-px flex-1 bg-[#d7cfc2]" />
               </div>
 
-              <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3.5">
+              <form noValidate onSubmit={(e) => void handleSubmit(e)} className="space-y-3.5">
                 {mode === 'signup' && (
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <label className="block text-xs">
-                      <span className="mb-1 block font-semibold text-[#131b2e]">
-                        {t('auth.fullName')}
-                      </span>
-                      <input
-                        type="text"
-                        required
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder={t('auth.namePlaceholder')}
-                        className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-[#ffffff] px-3.5 py-2 text-xs text-[#131b2e]"
-                      />
-                    </label>
-                    <label className="block text-xs">
-                      <span className="mb-1 block font-semibold text-[#131b2e]">
-                        {t('auth.householdLabel')}
-                      </span>
-                      <input
-                        type="text"
-                        value={householdName}
-                        onChange={(e) => setHouseholdName(e.target.value)}
-                        placeholder={t('auth.householdPlaceholder')}
-                        className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-[#ffffff] px-3.5 py-2 text-xs text-[#131b2e]"
-                      />
-                    </label>
+                  <div className="space-y-2">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <label className="block text-xs">
+                        <span className="mb-1 block font-semibold text-[#131b2e]">
+                          {t('auth.fullName')}
+                        </span>
+                        <input
+                          ref={nameInputRef}
+                          type="text"
+                          required
+                          aria-invalid={Boolean(fieldErrors.name)}
+                          value={name}
+                          onChange={(e) => {
+                            setName(e.target.value);
+                            if (fieldErrors.name) setFieldErrors((p) => ({ ...p, name: undefined }));
+                          }}
+                          placeholder={t('auth.namePlaceholder')}
+                          className={`min-h-[44px] w-full rounded-xl border bg-[#ffffff] px-3.5 py-2 text-xs text-[#131b2e] ${
+                            fieldErrors.name ? 'border-[#ba1a1a]' : 'border-[#CBD5E1]'
+                          }`}
+                        />
+                        {fieldErrors.name && (
+                          <span className="mt-1 block text-[11px] font-semibold text-[#ba1a1a]">
+                            {fieldErrors.name}
+                          </span>
+                        )}
+                      </label>
+                      <label className="block text-xs">
+                        <span className="mb-1 block font-semibold text-[#131b2e]">
+                          {t('auth.householdLabel')}
+                        </span>
+                        <input
+                          type="text"
+                          value={householdName}
+                          onChange={(e) => setHouseholdName(e.target.value)}
+                          placeholder={t('auth.householdPlaceholder')}
+                          className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-[#ffffff] px-3.5 py-2 text-xs text-[#131b2e]"
+                        />
+                      </label>
+                    </div>
+                    <p className="text-[11px] text-[#404944]">
+                      {t('auth.householdOptionalHint')}
+                    </p>
                   </div>
                 )}
 
@@ -536,13 +648,25 @@ export const AuthPages: React.FC<{
                     {t('auth.emailLabel')}
                   </span>
                   <input
+                    ref={emailInputRef}
                     type="email"
                     required
+                    aria-invalid={Boolean(fieldErrors.email)}
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: undefined }));
+                    }}
                     placeholder="name@example.com"
-                    className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-[#ffffff] px-3.5 py-2 text-xs text-[#131b2e]"
+                    className={`min-h-[44px] w-full rounded-xl border bg-[#ffffff] px-3.5 py-2 text-xs text-[#131b2e] ${
+                      fieldErrors.email ? 'border-[#ba1a1a]' : 'border-[#CBD5E1]'
+                    }`}
                   />
+                  {fieldErrors.email && (
+                    <span className="mt-1 block text-[11px] font-semibold text-[#ba1a1a]">
+                      {fieldErrors.email}
+                    </span>
+                  )}
                 </label>
 
                 <div className="block text-xs">
@@ -554,6 +678,7 @@ export const AuthPages: React.FC<{
                         onClick={() => {
                           setMode('forgot');
                           setErrorMsg('');
+                          setFieldErrors({});
                           setInfoMsg('');
                         }}
                         className="inline-flex min-h-[44px] items-center px-1 text-[11px] font-semibold text-[#0F766E] hover:underline"
@@ -565,13 +690,20 @@ export const AuthPages: React.FC<{
                   <div className="relative">
                     <Lock className="pointer-events-none absolute top-3.5 left-3 h-3.5 w-3.5 text-[#707974]" />
                     <input
+                      ref={pwInputRef}
                       id="auth-password-input"
                       type={showPw ? 'text' : 'password'}
                       required
+                      aria-invalid={Boolean(fieldErrors.password)}
                       value={password}
-                      onChange={(e) => setPassword(e.target.value)}
+                      onChange={(e) => {
+                        setPassword(e.target.value);
+                        if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: undefined }));
+                      }}
                       placeholder={t('auth.passwordPlaceholder')}
-                      className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-[#ffffff] py-2 pr-12 pl-9 text-xs text-[#131b2e]"
+                      className={`min-h-[44px] w-full rounded-xl border bg-[#ffffff] py-2 pr-12 pl-9 text-xs text-[#131b2e] ${
+                        fieldErrors.password ? 'border-[#ba1a1a]' : 'border-[#CBD5E1]'
+                      }`}
                     />
                     <button
                       type="button"
@@ -582,6 +714,11 @@ export const AuthPages: React.FC<{
                       {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
+                  {fieldErrors.password && (
+                    <span className="mt-1 block text-[11px] font-semibold text-[#ba1a1a]">
+                      {fieldErrors.password}
+                    </span>
+                  )}
                   {mode === 'signup' && password.length > 0 && (
                     <div className="mt-1.5 flex items-center gap-2">
                       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#f3f0fc]">
@@ -648,7 +785,7 @@ export const AuthPages: React.FC<{
                       </button>
 
                       {showRoleInviteDrawer && (
-                        <div className="mt-2 grid grid-cols-1 gap-3 rounded-2xl border border-[#e3dfeb] bg-[#faf8ff] p-3.5 sm:grid-cols-2">
+                        <div className="mt-2 grid grid-cols-1 gap-3 rounded-2xl border border-[#d7cfc2] bg-[#f7f4ee] p-3.5 sm:grid-cols-2">
                           <label className="block text-xs">
                             <span className="mb-1 block font-semibold text-[#131b2e]">
                               {t('auth.accountRoleLabel')}
@@ -683,7 +820,7 @@ export const AuthPages: React.FC<{
                       )}
                     </div>
 
-                    <div className="space-y-1 rounded-xl border border-[#e3dfeb] bg-[#faf8ff] px-3 py-2 text-[11px] text-[#404944]">
+                    <div className="space-y-1 rounded-xl border border-[#d7cfc2] bg-[#f7f4ee] px-3 py-2 text-[11px] text-[#4a544f]">
                       <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5">
                         <input
                           type="checkbox"

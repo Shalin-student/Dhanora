@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../App';
 import { LEGAL_DOCUMENT_SECTIONS } from '../data/legalDocuments';
 import { resetMemoryFallbackForTests } from '../storage/repository';
@@ -49,37 +49,18 @@ describe('M4–M6: Adapted Legal Pages, Competitor-Benchmarked Hero & PDF Contai
     }
   });
 
-  it('renders benchmarked Hero CTAs, Continue with Google buttons, PDF container ladder, and ₹1/₹2 pricing', () => {
-    const assignSpy = vi.fn();
-    Object.defineProperty(window, 'location', {
-      configurable: true,
-      value: {
-        ...window.location,
-        pathname: '/',
-        search: '',
-        origin: 'http://localhost:5173',
-        assign: assignSpy,
-      },
-    });
-
+  it('renders focused editorial homepage layout, sample CTA, container ladder, and ₹1/₹2 pricing', () => {
     const { container } = render(<App />);
 
-    // Nested PDF container ladder: 1400px showcase, 1280px main, 720px FAQ
-    expect(container.innerHTML).toContain('max-w-[1400px]');
+    // Container ladder: 1280px main, 720px FAQ, overflow-x-clip guard
     expect(container.innerHTML).toContain('max-w-[1280px]');
     expect(container.innerHTML).toContain('max-w-[720px]');
     expect(container.firstElementChild?.className).toContain('overflow-x-clip');
 
-    // Competitor risk-reversal microcopy & strategic Hero + Bottom Continue with Google CTAs
-    expect(screen.getByText(/No credit card required/i)).toBeInTheDocument();
-    const googleBtns = screen.getAllByRole('button', { name: /Continue with Google/i });
-    expect(googleBtns.length).toBe(2);
-    expect(googleBtns[0].className).toContain('min-h-[48px]');
-
-    fireEvent.click(googleBtns[0]);
-    expect(assignSpy).toHaveBeenCalledTimes(1);
-    expect(assignSpy.mock.calls[0][0]).toContain('/api/auth/google/start');
-    expect(assignSpy.mock.calls[0][0]).toContain('mode=signup');
+    // Primary Explore sample month CTA, Sign in accessible without scrolling, and zero Mint Verified clutter
+    expect(screen.getAllByRole('button', { name: /Explore a sample month/i }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole('button', { name: /Sign in/i }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText(/Mint Verified/i)).not.toBeInTheDocument();
 
     // ₹1 and ₹2 intro INR pricing preserved intact
     expect(screen.getByText('₹1')).toBeInTheDocument();

@@ -107,9 +107,9 @@ describe('English / Gujarati Split Language Switcher UI', () => {
 
     expect(await screen.findByText('પરિવારની આર્થિક સ્થિતિ')).toBeInTheDocument();
     expect(document.documentElement.lang).toBe('gu');
-    expect(screen.getByText('માસિક આવક')).toBeInTheDocument();
-    expect(screen.getByText('માસિક ખર્ચ')).toBeInTheDocument();
-    expect(screen.getByText('ચોખ્ખો રોકડ પ્રવાહ')).toBeInTheDocument();
+    expect(screen.getByText('આ મહિનાની આવક')).toBeInTheDocument();
+    expect(screen.getByText('આ મહિનાનો ખર્ચ')).toBeInTheDocument();
+    expect(screen.getByText('બાકી રહેતી રકમ')).toBeInTheDocument();
     expect(screen.getByText('પરિવારની કુલ સંપત્તિ')).toBeInTheDocument();
     expect(screen.getByText('90 દિવસની બેલેન્સ આગાહી')).toBeInTheDocument();
     expect(screen.getByText('આર્થિક સ્વાસ્થ્ય સ્કોર')).toBeInTheDocument();
@@ -129,7 +129,8 @@ describe('English / Gujarati Split Language Switcher UI', () => {
       target: { value: 'અમદાવાદ સુપરમાર્ટ' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'વ્યવહાર સાચવો' }));
-    expect(screen.getByText(/"અમદાવાદ સુપરમાર્ટ" સાચવ્યું/i)).toBeInTheDocument();
+    const savedMatches = await screen.findAllByText(/"અમદાવાદ સુપરમાર્ટ".*સાચવ્યું/i);
+    expect(savedMatches.length).toBeGreaterThanOrEqual(1);
 
     // Navigate through key views in Gujarati
     fireEvent.click(screen.getByRole('button', { name: 'વ્યવહારો' }));

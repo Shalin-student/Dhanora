@@ -23,6 +23,11 @@ function resolveRepoKeys(householdId?: string): { kvKey: string; lsKey: string }
 // Fallback in-memory stores used when IndexedDB is unavailable (e.g. jsdom unit tests)
 const memoryKv = new Map<string, AppState>();
 const memoryReceipts = new Map<string, ReceiptRecord>();
+let nextSaveFailure: Error | null = null;
+
+export function setNextSaveFailureForTests(err: Error | null): void {
+  nextSaveFailure = err;
+}
 
 export function hasIndexedDb(): boolean {
   return typeof indexedDB !== 'undefined' && indexedDB !== null;
@@ -227,6 +232,11 @@ export async function saveAppStateToRepo(
   state: AppState,
   householdId?: string
 ): Promise<void> {
+  if (nextSaveFailure) {
+    const err = nextSaveFailure;
+    nextSaveFailure = null;
+    throw err;
+  }
   const { kvKey, lsKey } = resolveRepoKeys(householdId);
   const lightState = stripInlineReceipts(state);
   if (!hasIndexedDb()) {
@@ -328,4 +338,5 @@ export async function loadAppStateFromRepo(householdId?: string): Promise<{
 export function resetMemoryFallbackForTests(): void {
   memoryKv.clear();
   memoryReceipts.clear();
+  nextSaveFailure = null;
 }

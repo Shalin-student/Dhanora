@@ -28,10 +28,8 @@ export const StarterTemplatesModal: React.FC<{
 }> = ({ open: forcedOpen, onClose }) => {
   const {
     state,
-    authSession,
     activeProfile,
     activeView,
-    roleCapabilities,
     updateSettings,
     dispatchStarterTemplate,
     isOauthOnboardingOpen,
@@ -45,14 +43,7 @@ export const StarterTemplatesModal: React.FC<{
   const [memberSetup, setMemberSetup] = useState<MemberSetupOption>('couple');
 
   const suppressAutoShow = activeView === 'pricing' || Boolean(pendingPostAuthPlan);
-  const shouldAutoShow =
-    !suppressAutoShow &&
-    (isOauthOnboardingOpen ||
-      (import.meta.env.MODE !== 'test' &&
-        Boolean(authSession && !authSession.isDemo) &&
-        roleCapabilities.canDeleteHouseholdData &&
-        state.transactions.length === 0 &&
-        !state.settings.onboardingDismissed));
+  const shouldAutoShow = !suppressAutoShow && isOauthOnboardingOpen;
 
   const isOpen = forcedOpen ?? shouldAutoShow;
 

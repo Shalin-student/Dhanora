@@ -14,10 +14,13 @@ import {
   Square,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
 import { useFinance } from '../store/FinanceContext';
 import type { TransactionStatus, TransactionType } from '../types/finance';
 import { formatMoney } from '../utils/currency';
+import { shiftMonth } from '../utils/calculations';
+import { localizeMonthLabel } from '../i18n/localize';
 import {
   detectCsvDuplicates,
   exportTransactionsToCsv,
@@ -33,6 +36,7 @@ export const TransactionsView: React.FC = () => {
   const {
     state,
     selectedMonth,
+    setSelectedMonth,
     selectedMemberId,
     openQuickAdd,
     openReceiptPreview,
@@ -42,15 +46,30 @@ export const TransactionsView: React.FC = () => {
     importTransactions,
     upsertCsvPreset,
     deleteCsvPreset,
+    lastSaveNotice,
+    dismissLastSaveNotice,
+    ledgerLaunchFilter,
+    returnFromLedgerToOverview,
   } = useFinance();
-  const { language, t, catName, accName, memName, entityText, txStatusLabel } = useI18n();
+  const { language, t, formatMonth, catName, accName, memName, entityText, txStatusLabel } =
+    useI18n();
 
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | TransactionType>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | TransactionStatus>('all');
-  const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [categoryFilter, setCategoryFilter] = useState<string>(
+    () => ledgerLaunchFilter?.categoryId ?? 'all'
+  );
   const [accountFilter, setAccountFilter] = useState<string>('all');
   const [monthScope, setMonthScope] = useState<'selected' | 'all'>('selected');
+  const hasReturnToOverview = Boolean(ledgerLaunchFilter?.returnTo);
+
+  useEffect(() => {
+    if (ledgerLaunchFilter?.categoryId) {
+      setCategoryFilter(ledgerLaunchFilter.categoryId);
+      setMonthScope('selected');
+    }
+  }, [ledgerLaunchFilter]);
   const [sortBy, setSortBy] = useState<'date' | 'amount' | 'merchant'>('date');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [page, setPage] = useState(1);
@@ -114,7 +133,11 @@ export const TransactionsView: React.FC = () => {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
+    const qDigits = q.replace(/[₹$,~\s]/g, '');
+    const qNumeric =
+      qDigits.length > 0 && /^\d+(?:\.\d+)?$/.test(qDigits) ? parseFloat(qDigits) : Number.NaN;
     const factor = sortDir === 'asc' ? 1 : -1;
+    const catMap = new Map(state.categories.map((c) => [c.id, c]));
     return state.transactions
       .filter((tx) => {
         if (monthScope === 'selected' && !tx.date.startsWith(selectedMonth)) return false;
@@ -124,8 +147,34 @@ export const TransactionsView: React.FC = () => {
         if (categoryFilter !== 'all' && tx.categoryId !== categoryFilter) return false;
         if (accountFilter !== 'all' && tx.accountId !== accountFilter) return false;
         if (q) {
-          const hay = `${tx.merchant} ${tx.note} ${tx.tags.join(' ')}`.toLowerCase();
-          if (!hay.includes(q)) return false;
+          const cat = catMap.get(tx.categoryId);
+          const monthKey = tx.date.slice(0, 7);
+          const monthLabelFull = localizeMonthLabel(monthKey, language, true);
+          const monthLabelShort = localizeMonthLabel(monthKey, language, false);
+          const monthLabelEn = localizeMonthLabel(monthKey, 'en', true);
+          const formattedStr = formatMoney(tx.amount, tx.currency, false);
+          const hay = [
+            tx.merchant,
+            entityText(tx.merchant),
+            tx.note,
+            tx.tags.join(' '),
+            tx.date,
+            monthLabelFull,
+            monthLabelShort,
+            monthLabelEn,
+            cat ? cat.name : '',
+            cat ? catName(cat) : '',
+            String(tx.amount),
+            formattedStr,
+          ]
+            .join(' ')
+            .toLowerCase();
+          const digitsMatch =
+            !Number.isNaN(qNumeric) &&
+            (String(tx.amount).includes(qDigits) ||
+              (qNumeric >= 50 &&
+                Math.abs(tx.amount - qNumeric) / Math.max(tx.amount, qNumeric) <= 0.12));
+          if (!hay.includes(q) && !digitsMatch) return false;
         }
         return true;
       })
@@ -137,6 +186,7 @@ export const TransactionsView: React.FC = () => {
       });
   }, [
     state.transactions,
+    state.categories,
     selectedMonth,
     selectedMemberId,
     monthScope,
@@ -147,7 +197,18 @@ export const TransactionsView: React.FC = () => {
     search,
     sortBy,
     sortDir,
+    language,
+    catName,
+    entityText,
   ]);
+
+  const clearAllFilters = () => {
+    setSearch('');
+    setTypeFilter('all');
+    setStatusFilter('all');
+    setCategoryFilter('all');
+    setAccountFilter('all');
+  };
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -297,16 +358,39 @@ export const TransactionsView: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#131b2e] sm:text-[32px] sm:leading-[40px] dark:text-white">
+          {hasReturnToOverview && (
+            <button
+              type="button"
+              onClick={returnFromLedgerToOverview}
+              className="wdw-btn-quiet mb-2 inline-flex min-h-[34px] items-center px-2 text-xs font-bold"
+            >
+              {(() => {
+                const originView = ledgerLaunchFilter?.returnTo?.view;
+                if (originView === 'review') {
+                  return language === 'gu'
+                    ? '← માસિક સમીક્ષા પર પાછા'
+                    : '← Back to Monthly Review';
+                }
+                if (originView === 'budgets') {
+                  return language === 'gu' ? '← બજેટ પર પાછા' : '← Back to Budgets';
+                }
+                if (originView === 'reports') {
+                  return language === 'gu' ? '← રિપોર્ટ્સ પર પાછા' : '← Back to Reports';
+                }
+                return t('tx.backToOverview');
+              })()}
+            </button>
+          )}
+          <h1 className="font-editorial text-2xl font-semibold tracking-tight text-[#003527] sm:text-[34px] sm:leading-[40px] dark:text-[#f2f5f3]">
             {t('tx.title')}
           </h1>
-          <p className="text-sm text-[#404944] dark:text-[#bfc9c3]">
+          <p className="text-sm text-[#4a544f] dark:text-[#b7c4be]">
             {t('tx.subtitle')}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#bfc9c3]/70 bg-white px-3 py-2 text-xs font-semibold text-[#131b2e] hover:bg-[#f2f3ff] dark:border-[#2f3b52] dark:bg-[#131b2e] dark:text-[#eef0ff] dark:hover:bg-[#1c2640]">
+          <label className="wdw-btn-secondary inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 px-3 py-2 text-xs font-semibold">
             <Upload className="h-3.5 w-3.5" />
             {t('tx.importCsv')}
             <input type="file" accept=".csv,text/csv" className="hidden" onChange={handleCsvFile} />
@@ -314,7 +398,7 @@ export const TransactionsView: React.FC = () => {
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#bfc9c3]/70 bg-white px-3 py-2 text-xs font-semibold text-[#131b2e] hover:bg-[#f2f3ff] dark:border-[#2f3b52] dark:bg-[#131b2e] dark:text-[#eef0ff] dark:hover:bg-[#1c2640]"
+            className="wdw-btn-secondary inline-flex min-h-[44px] items-center gap-1.5 px-3 py-2 text-xs font-semibold"
           >
             <Download className="h-3.5 w-3.5" />
             {t('tx.exportCsv')}
@@ -322,13 +406,79 @@ export const TransactionsView: React.FC = () => {
           <button
             type="button"
             onClick={() => openQuickAdd(null)}
-            className="wdw-btn-primary inline-flex min-h-[44px] items-center gap-1.5 px-4 py-2 text-xs font-semibold shadow-sm"
+            className="wdw-btn-primary inline-flex min-h-[44px] items-center gap-1.5 px-4 py-2 text-xs font-bold shadow-xs"
           >
             <Plus className="h-4 w-4" />
             {t('tx.addEntry')}
           </button>
         </div>
       </div>
+
+      {lastSaveNotice && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#10B981]/35 bg-[#b0f0d6]/30 px-4 py-3 text-xs font-semibold text-[#003527] dark:border-[#0F766E] dark:bg-[#064E3B]/40 dark:text-[#b0f0d6]"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#059669]" />
+            <span>
+              {lastSaveNotice.isEdit
+                ? t('save.updatedLine', {
+                    merchant: entityText(lastSaveNotice.merchant),
+                    amount: formatMoney(
+                      lastSaveNotice.amount,
+                      lastSaveNotice.currency,
+                      state.settings.privacyMode
+                    ),
+                    status:
+                      lastSaveNotice.persistence === 'synced'
+                        ? t('save.synced')
+                        : t('save.onDevice'),
+                  })
+                : t('save.recordedLine', {
+                    merchant: entityText(lastSaveNotice.merchant),
+                    amount: formatMoney(
+                      lastSaveNotice.amount,
+                      lastSaveNotice.currency,
+                      state.settings.privacyMode
+                    ),
+                    status:
+                      lastSaveNotice.persistence === 'synced'
+                        ? t('save.synced')
+                        : t('save.onDevice'),
+                  })}
+            </span>
+            {monthScope === 'selected' && lastSaveNotice.monthKey !== selectedMonth && (
+              <span className="rounded-full bg-white/80 px-2 py-0.5 text-[11px] font-bold text-[#78350F] dark:bg-[#131b2e] dark:text-[#fde68a]">
+                {t('save.addedToOtherMonth', { month: formatMonth(lastSaveNotice.monthKey) })}
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            {monthScope === 'selected' && lastSaveNotice.monthKey !== selectedMonth && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedMonth(lastSaveNotice.monthKey);
+                  dismissLastSaveNotice();
+                }}
+                className="wdw-btn-primary inline-flex min-h-[34px] items-center px-3 text-xs font-bold"
+              >
+                {t('save.openMonth', { month: formatMonth(lastSaveNotice.monthKey) })}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={dismissLastSaveNotice}
+              aria-label={t('a11y.dismissToast')}
+              className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg hover:bg-black/5"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {csvError && (
         <div
@@ -504,15 +654,35 @@ export const TransactionsView: React.FC = () => {
             className="min-h-[40px] w-full rounded-lg border border-[#CBD5E1] bg-white py-2 pr-3 pl-9 text-xs text-[#131b2e] dark:border-[#2f3b52] dark:bg-[#172036] dark:text-white"
           />
         </div>
-        <div className="md:col-span-2">
+        <div className="flex items-center gap-1 md:col-span-3">
           <select
             value={monthScope}
             onChange={(e) => setMonthScope(e.target.value as 'selected' | 'all')}
-            className="min-h-[40px] w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#131b2e] dark:border-[#2f3b52] dark:bg-[#172036] dark:text-white"
+            className="min-h-[40px] flex-1 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-2 text-xs text-[#131b2e] dark:border-[#2f3b52] dark:bg-[#172036] dark:text-white"
           >
-            <option value="selected">{t('tx.selectedMonth')}</option>
+            <option value="selected">{t('tx.selectedMonth')} ({formatMonth(selectedMonth)})</option>
             <option value="all">{t('tx.allTime')}</option>
           </select>
+          {monthScope === 'selected' && (
+            <div className="flex shrink-0 items-center rounded-lg border border-[#CBD5E1] bg-white dark:border-[#2f3b52] dark:bg-[#172036]">
+              <button
+                type="button"
+                aria-label={t('a11y.prevMonth')}
+                onClick={() => setSelectedMonth(shiftMonth(selectedMonth, -1))}
+                className="inline-flex min-h-[38px] min-w-[34px] items-center justify-center rounded-l-lg hover:bg-[#f2f3ff] dark:hover:bg-[#1c2640]"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                aria-label={t('a11y.nextMonth')}
+                onClick={() => setSelectedMonth(shiftMonth(selectedMonth, 1))}
+                className="inline-flex min-h-[38px] min-w-[34px] items-center justify-center rounded-r-lg hover:bg-[#f2f3ff] dark:hover:bg-[#1c2640]"
+              >
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
         </div>
         <div className="md:col-span-2">
           <select
@@ -636,8 +806,25 @@ export const TransactionsView: React.FC = () => {
         {isMobileViewport ? (
           <div className="divide-y divide-[#F1F5F9] dark:divide-[#232f4f]">
             {paginatedRows.length === 0 ? (
-              <div className="px-4 py-10 text-center text-sm text-[#404944] dark:text-[#bfc9c3]">
-                {t('tx.emptyTable')}
+              <div className="space-y-3 px-4 py-10 text-center text-sm text-[#404944] dark:text-[#bfc9c3]">
+                <p>{t('tx.emptyTable')}</p>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={clearAllFilters}
+                    className="wdw-btn-secondary inline-flex min-h-[38px] items-center px-3.5 text-xs font-semibold"
+                  >
+                    {t('tx.clearFilters')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openQuickAdd(null)}
+                    className="wdw-btn-primary inline-flex min-h-[38px] items-center gap-1 px-3.5 text-xs font-semibold"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>{t('tx.addEntry')}</span>
+                  </button>
+                </div>
               </div>
             ) : (
               paginatedRows.map((tx) => {
@@ -704,6 +891,17 @@ export const TransactionsView: React.FC = () => {
                       </div>
 
                       <div className="flex items-center gap-1">
+                        {tx.receiptId && (
+                          <button
+                            type="button"
+                            onClick={() => openReceiptPreview(tx.id)}
+                            aria-label={`${t('tx.receiptBadge')}: ${entityText(tx.merchant)}`}
+                            className="inline-flex min-h-[44px] items-center gap-1 rounded-full bg-[#b0f0d6]/50 px-2.5 text-[11px] font-semibold text-[#064E3B] dark:bg-[#064E3B]/50 dark:text-[#b0f0d6]"
+                          >
+                            <FileImage className="h-3.5 w-3.5" />
+                            <span>{t('tx.receiptBadge')}</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => toggleTransactionStatus(tx.id)}
@@ -776,7 +974,26 @@ export const TransactionsView: React.FC = () => {
               {paginatedRows.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="px-4 py-10 text-center text-sm text-[#404944] dark:text-[#bfc9c3]">
-                    {t('tx.emptyTable')}
+                    <div className="space-y-3">
+                      <p>{t('tx.emptyTable')}</p>
+                      <div className="flex flex-wrap items-center justify-center gap-2">
+                        <button
+                          type="button"
+                          onClick={clearAllFilters}
+                          className="wdw-btn-secondary inline-flex min-h-[38px] items-center px-3.5 text-xs font-semibold"
+                        >
+                          {t('tx.clearFilters')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openQuickAdd(null)}
+                          className="wdw-btn-primary inline-flex min-h-[38px] items-center gap-1 px-3.5 text-xs font-semibold"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          <span>{t('tx.addEntry')}</span>
+                        </button>
+                      </div>
+                    </div>
                   </td>
                 </tr>
               ) : (

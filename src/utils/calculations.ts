@@ -205,6 +205,40 @@ export function computeCategorySpending(
     .sort((a, b) => b.spent - a.spent);
 }
 
+export interface CategoryEntryItem {
+  tx: Transaction;
+  amount: number;
+}
+
+export function computeCategoryEntries(
+  transactions: Transaction[],
+  monthKey: string,
+  categoryId: string,
+  type: 'expense' | 'income' = 'expense',
+  memberFilterId: string | 'all' = 'all'
+): CategoryEntryItem[] {
+  const entries: CategoryEntryItem[] = [];
+  for (const tx of transactions) {
+    if (tx.type !== type) continue;
+    if (monthKeyFromDate(tx.date) !== monthKey) continue;
+    if (memberFilterId !== 'all' && tx.memberId !== memberFilterId) continue;
+
+    let matchedAmount = 0;
+    for (const part of getEffectiveCategoryAmounts(tx)) {
+      if (part.categoryId === categoryId) {
+        matchedAmount += part.amount;
+      }
+    }
+    if (matchedAmount > 0) {
+      entries.push({
+        tx,
+        amount: Number(matchedAmount.toFixed(2)),
+      });
+    }
+  }
+  return entries.sort((a, b) => b.tx.date.localeCompare(a.tx.date));
+}
+
 export function compute503020Breakdown(
   transactions: Transaction[],
   categories: Category[],

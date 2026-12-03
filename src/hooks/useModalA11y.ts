@@ -3,8 +3,10 @@ import { useEffect, useRef } from 'react';
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+const activeModalStack: symbol[] = [];
+
 /**
- * Traps keyboard focus inside an open modal, closes on Escape, and restores focus on close.
+ * Traps keyboard focus inside an open modal, closes the topmost modal on Escape, and restores focus on close.
  */
 export function useModalA11y(
   isOpen: boolean,
@@ -16,6 +18,8 @@ export function useModalA11y(
   useEffect(() => {
     if (!isOpen) return;
 
+    const modalToken = Symbol('modal');
+    activeModalStack.push(modalToken);
     previousFocusRef.current = document.activeElement as HTMLElement | null;
 
     // Focus the first focusable element inside the dialog on next frame
@@ -29,6 +33,10 @@ export function useModalA11y(
     });
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (activeModalStack[activeModalStack.length - 1] !== modalToken) {
+        return;
+      }
+
       if (e.key === 'Escape') {
         e.preventDefault();
         onClose();
@@ -62,6 +70,8 @@ export function useModalA11y(
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('keydown', handleKeyDown);
+      const idx = activeModalStack.lastIndexOf(modalToken);
+      if (idx !== -1) activeModalStack.splice(idx, 1);
       const prev = previousFocusRef.current;
       if (prev && typeof prev.focus === 'function') {
         requestAnimationFrame(() => {

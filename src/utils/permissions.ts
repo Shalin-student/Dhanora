@@ -13,6 +13,7 @@ export interface RoleCapabilities {
 const ALL_VIEWS: ActiveView[] = [
   'dashboard',
   'transactions',
+  'review',
   'receipts',
   'budgets',
   'bills',
@@ -30,6 +31,7 @@ const ALL_VIEWS: ActiveView[] = [
 const ADVISOR_VIEWS: ActiveView[] = [
   'dashboard',
   'transactions',
+  'review',
   'budgets',
   'bills',
   'goals',

@@ -61,9 +61,11 @@ export function formatMoney(
     return `${sign}${meta.symbol}${formatted}`;
   }
 
+  const hasFraction = Math.abs(abs - Math.round(abs)) > 0.001;
+  const fractionDigits = meta.decimals === 0 ? (hasFraction ? 2 : 0) : 2;
   const formatted = new Intl.NumberFormat(locale, {
-    minimumFractionDigits: meta.decimals === 0 ? 0 : 2,
-    maximumFractionDigits: meta.decimals,
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
   }).format(abs);
   return `${sign}${meta.symbol}${formatted}`;
 }

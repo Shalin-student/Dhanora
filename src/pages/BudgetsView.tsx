@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertCircle, CheckCircle, Gauge, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { AlertCircle, ArrowUpRight, CheckCircle, Gauge, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useFinance } from '../store/FinanceContext';
 import type { BudgetBucket, Category } from '../types/finance';
 import {
@@ -15,9 +15,16 @@ import { formatMoney } from '../utils/currency';
 import { useI18n } from '../i18n/useI18n';
 
 export const BudgetsView: React.FC = () => {
-  const { state, selectedMonth, selectedMemberId, upsertCategory, deleteCategory } = useFinance();
+  const {
+    state,
+    selectedMonth,
+    selectedMemberId,
+    upsertCategory,
+    deleteCategory,
+    openLedgerForCategory,
+  } = useFinance();
   const { baseCurrency, privacyMode } = state.settings;
-  const { t, formatMonth, catName, bucketLabel } = useI18n();
+  const { language, t, formatMonth, catName, bucketLabel } = useI18n();
 
   const [plannerMode, setPlannerMode] = useState<'50-30-20' | 'zero-based'>('50-30-20');
   const [newName, setNewName] = useState('');
@@ -386,10 +393,30 @@ export const BudgetsView: React.FC = () => {
                   )}
 
                   <div className="mt-3">
-                    <div className="font-numeric mb-1 flex justify-between text-xs">
-                      <span className="font-semibold text-[#131b2e] dark:text-[#eef0ff]">
-                        {t('bgt.spentAmt', { amt: formatMoney(spent, baseCurrency, privacyMode) })}
-                      </span>
+                    <div className="font-numeric mb-1 flex items-center justify-between gap-2 text-xs">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openLedgerForCategory(category.id, {
+                            view: 'budgets',
+                            month: selectedMonth,
+                            memberId: selectedMemberId,
+                            categoryId: category.id,
+                            scrollY: typeof window !== 'undefined' ? window.scrollY : 0,
+                          })
+                        }
+                        aria-label={
+                          language === 'gu'
+                            ? `${label} નોંધો લેજરમાં જુઓ`
+                            : `Inspect ${label} entries in Ledger`
+                        }
+                        className="inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-left font-semibold text-[#003527] underline decoration-[#003527]/35 underline-offset-2 transition hover:bg-[#003527]/8 dark:text-[#b0f0d6] dark:decoration-[#80bea6]/40 dark:hover:bg-[#064E3B]/40"
+                      >
+                        <span>
+                          {t('bgt.spentAmt', { amt: formatMoney(spent, baseCurrency, privacyMode) })}
+                        </span>
+                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 opacity-75" aria-hidden="true" />
+                      </button>
                       <span
                         className={`font-semibold ${
                           over

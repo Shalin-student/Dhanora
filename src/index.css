@@ -2,22 +2,23 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Warm Domestic Wealth Design System Tokens */
+/* Dhanora — Warm Indian Household Account Book Design System Tokens */
 :root {
-  --wdw-surface: #faf8ff;
-  --wdw-surface-dim: #d2d9f4;
-  --wdw-surface-bright: #faf8ff;
+  --wdw-surface: #f7f4ee;
+  --wdw-paper: #fdfbf7;
+  --wdw-surface-dim: #e6dfd2;
+  --wdw-surface-bright: #fdfbf7;
   --wdw-surface-lowest: #ffffff;
-  --wdw-surface-low: #f2f3ff;
-  --wdw-surface-container: #eaedff;
-  --wdw-surface-high: #e2e7ff;
-  --wdw-surface-highest: #dae2fd;
-  --wdw-on-surface: #131b2e;
-  --wdw-on-surface-variant: #404944;
-  --wdw-inverse-surface: #283044;
-  --wdw-inverse-on-surface: #eef0ff;
-  --wdw-outline: #707974;
-  --wdw-outline-variant: #bfc9c3;
+  --wdw-surface-low: #f2ede3;
+  --wdw-surface-container: #ebe4d7;
+  --wdw-surface-high: #e3dacb;
+  --wdw-surface-highest: #dad0be;
+  --wdw-on-surface: #18201d;
+  --wdw-on-surface-variant: #4a544f;
+  --wdw-inverse-surface: #1e2a25;
+  --wdw-inverse-on-surface: #f4f7f5;
+  --wdw-outline: #6c7570;
+  --wdw-outline-variant: #d7cfc2;
 
   --wdw-primary: #003527;
   --wdw-primary-container: #064e3b;
@@ -26,6 +27,7 @@
   --wdw-primary-fixed: #b0f0d6;
   --wdw-on-primary-fixed: #002117;
 
+  /* Single selection & highlight accent: Marigold */
   --wdw-secondary: #904d00;
   --wdw-secondary-amber: #d97706;
   --wdw-secondary-container: #fe932c;
@@ -39,24 +41,25 @@
   --wdw-tertiary-fixed: #9cf2e8;
   --wdw-mint-spark: #10b981;
 
-  --wdw-error: #ba1a1a;
-  --wdw-error-container: #ffdad6;
-  --wdw-on-error-container: #93000a;
+  --wdw-error: #b42318;
+  --wdw-error-container: #fee4e2;
+  --wdw-on-error-container: #7a271a;
 }
 
 .dark {
-  --wdw-surface: #0b1120;
-  --wdw-surface-dim: #080d19;
-  --wdw-surface-bright: #182238;
-  --wdw-surface-lowest: #131b2e;
-  --wdw-surface-low: #172036;
-  --wdw-surface-container: #1c2640;
-  --wdw-surface-high: #232f4f;
-  --wdw-surface-highest: #283044;
-  --wdw-on-surface: #eef0ff;
-  --wdw-on-surface-variant: #bfc9c3;
-  --wdw-outline: #8d9791;
-  --wdw-outline-variant: #2f3b52;
+  --wdw-surface: #0d1412;
+  --wdw-paper: #121c19;
+  --wdw-surface-dim: #090e0d;
+  --wdw-surface-bright: #192622;
+  --wdw-surface-lowest: #15211e;
+  --wdw-surface-low: #1b2925;
+  --wdw-surface-container: #20312c;
+  --wdw-surface-high: #263933;
+  --wdw-surface-highest: #2e433c;
+  --wdw-on-surface: #f2f5f3;
+  --wdw-on-surface-variant: #b7c4be;
+  --wdw-outline: #8d9c95;
+  --wdw-outline-variant: #2a3b35;
 }
 
 @layer base {
@@ -72,7 +75,12 @@
     background-color: var(--wdw-surface);
     color: var(--wdw-on-surface);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    line-height: 1.5;
     overflow-x: clip;
+  }
+
+  html[lang="gu"] body {
+    line-height: 1.6;
   }
 
   h1, h2, h3, h4 {
@@ -80,99 +88,243 @@
     letter-spacing: -0.015em;
   }
 
+  html[lang="gu"] h1,
+  html[lang="gu"] h2,
+  html[lang="gu"] .font-editorial {
+    letter-spacing: 0;
+    line-height: 1.24;
+  }
+
   :where(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']), select, textarea):focus {
     outline: none;
-    border-color: #0f766e;
-    box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.15);
+    border-color: #003527;
+    box-shadow: 0 0 0 3px rgba(0, 53, 39, 0.14);
+  }
+
+  .dark :where(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']), select, textarea):focus {
+    border-color: #80bea6;
+    box-shadow: 0 0 0 3px rgba(128, 190, 166, 0.22);
+  }
+
+  :where(a, button, summary, [tabindex]):focus-visible {
+    outline: 2px solid #d97706;
+    outline-offset: 2px;
   }
 }
 
 .font-display {
-  font-family: 'Plus Jakarta Sans', 'Noto Sans Gujarati', 'Nirmala UI', system-ui, sans-serif;
+  font-family: 'Newsreader', 'Noto Serif Gujarati', 'Plus Jakarta Sans', 'Noto Sans Gujarati', Georgia, serif;
+  letter-spacing: -0.02em;
+}
+
+.font-editorial {
+  font-family: 'Newsreader', 'Noto Serif Gujarati', 'Noto Sans Gujarati', Georgia, serif;
   letter-spacing: -0.02em;
 }
 
 .font-numeric,
 .tabular-nums {
-  font-family: 'Space Grotesk', 'Plus Jakarta Sans', 'Noto Sans Gujarati', monospace;
-  font-variant-numeric: tabular-nums;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Gujarati', 'Nirmala UI', system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
   letter-spacing: -0.01em;
 }
 
 .label-caps {
-  font-family: 'Space Grotesk', 'Plus Jakarta Sans', 'Noto Sans Gujarati', sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Gujarati', 'Nirmala UI', system-ui, sans-serif;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 16px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
-/* Warm Domestic Wealth Elevation Architecture */
+html[lang="gu"] .label-caps {
+  letter-spacing: 0.01em;
+  text-transform: none;
+  font-size: 12px;
+}
+
+/* Warm Account Book Surfaces & Elevation */
 .wdw-card {
   background-color: var(--wdw-surface-lowest);
-  border: 1px solid rgba(15, 23, 42, 0.06);
+  border: 1px solid rgba(24, 32, 29, 0.09);
   border-radius: 1rem;
-  box-shadow: 0 1px 3px rgba(19, 27, 46, 0.04);
+  box-shadow: 0 1px 2px rgba(24, 32, 29, 0.04);
 }
 
 .dark .wdw-card {
   background-color: var(--wdw-surface-lowest);
-  border-color: rgba(191, 201, 195, 0.12);
+  border-color: rgba(183, 196, 190, 0.14);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
 .wdw-card-elevated {
   background-color: var(--wdw-surface-lowest);
-  border: 1px solid rgba(6, 78, 59, 0.08);
+  border: 1px solid rgba(0, 53, 39, 0.11);
   border-radius: 1rem;
-  box-shadow: 0 8px 24px -4px rgba(6, 78, 59, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 8px 24px -6px rgba(0, 53, 39, 0.08), 0 2px 6px -1px rgba(24, 32, 29, 0.04);
 }
 
 .dark .wdw-card-elevated {
   background-color: var(--wdw-surface-lowest);
-  border-color: rgba(128, 190, 166, 0.16);
+  border-color: rgba(128, 190, 166, 0.18);
   box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.45);
 }
 
 .wdw-hero-vault {
-  background: linear-gradient(135deg, #003527 0%, #064e3b 48%, #0f766e 100%);
+  background: linear-gradient(140deg, #00291e 0%, #003527 48%, #075341 100%);
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(176, 240, 214, 0.22);
   border-radius: 1rem;
-  box-shadow: 0 12px 32px -6px rgba(6, 78, 59, 0.25);
+  box-shadow: 0 12px 28px -8px rgba(0, 41, 30, 0.32);
 }
 
 .wdw-surface-tier {
   background-color: var(--wdw-surface-low);
-  border: 1px solid rgba(112, 121, 116, 0.15);
+  border: 1px solid rgba(24, 32, 29, 0.08);
 }
 
+.dark .wdw-surface-tier {
+  border-color: rgba(183, 196, 190, 0.12);
+}
+
+.wdw-ledger-sheet {
+  background-color: var(--wdw-paper);
+  border: 1px solid rgba(24, 32, 29, 0.12);
+  border-radius: 1rem;
+  box-shadow: 0 10px 26px -10px rgba(24, 32, 29, 0.09), 0 1px 3px rgba(24, 32, 29, 0.04);
+}
+
+.dark .wdw-ledger-sheet {
+  background-color: var(--wdw-paper);
+  border-color: rgba(183, 196, 190, 0.16);
+  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.5);
+}
+
+.wdw-ledger-ruled {
+  border-top: 3px solid #003527;
+}
+
+.dark .wdw-ledger-ruled {
+  border-top-color: #6ac0b6;
+}
+
+/* Unified Button Family: Primary, Secondary, Quiet */
 .wdw-btn-primary {
-  background-color: #064e3b;
+  background-color: #003527;
   color: #ffffff;
-  border-radius: 0.5rem;
-  transition: background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+  border: 1px solid #00291e;
+  border-radius: 0.625rem;
+  cursor: pointer;
+  transition: background-color 140ms ease, box-shadow 140ms ease, transform 120ms ease, opacity 140ms ease;
 }
 
-.wdw-btn-primary:hover {
-  background-color: #043d2e;
+.wdw-btn-primary:hover:not(:disabled) {
+  background-color: #064e3b;
+  box-shadow: 0 4px 12px -2px rgba(0, 53, 39, 0.24);
+}
+
+.wdw-btn-primary:active:not(:disabled) {
+  background-color: #00241a;
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+.wdw-btn-primary:disabled,
+.wdw-btn-primary[aria-busy="true"] {
+  opacity: 0.58;
+  cursor: not-allowed;
 }
 
 .wdw-btn-primary:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #10b981;
+  box-shadow: 0 0 0 2px var(--wdw-surface), 0 0 0 4px #d97706;
+}
+
+.dark .wdw-btn-primary {
+  background-color: #0b5d47;
+  border-color: #16795f;
+}
+
+.dark .wdw-btn-primary:hover:not(:disabled) {
+  background-color: #0f7257;
 }
 
 .wdw-btn-secondary {
-  background-color: #fef3c7;
-  color: #904d00;
-  border: 1px solid #fcd34d;
-  border-radius: 0.5rem;
-  transition: background-color 150ms ease, border-color 150ms ease;
+  background-color: #ffffff;
+  color: #18201d;
+  border: 1px solid #cfc7b8;
+  border-radius: 0.625rem;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 120ms ease, opacity 140ms ease;
 }
 
-.wdw-btn-secondary:hover {
-  background-color: #fde68a;
+.wdw-btn-secondary:hover:not(:disabled) {
+  background-color: #f7f4ee;
+  border-color: #a99f8d;
+}
+
+.wdw-btn-secondary:active:not(:disabled) {
+  background-color: #efe9dc;
+  transform: translateY(1px);
+}
+
+.wdw-btn-secondary:disabled,
+.wdw-btn-secondary[aria-busy="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.wdw-btn-secondary:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--wdw-surface), 0 0 0 4px #d97706;
+}
+
+.dark .wdw-btn-secondary {
+  background-color: #1b2925;
+  color: #f2f5f3;
+  border-color: #2f443d;
+}
+
+.dark .wdw-btn-secondary:hover:not(:disabled) {
+  background-color: #22342f;
+  border-color: #466157;
+}
+
+.wdw-btn-quiet {
+  background-color: transparent;
+  color: #003527;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, transform 120ms ease;
+}
+
+.wdw-btn-quiet:hover:not(:disabled) {
+  background-color: rgba(0, 53, 39, 0.07);
+}
+
+.wdw-btn-quiet:active:not(:disabled) {
+  background-color: rgba(0, 53, 39, 0.12);
+  transform: translateY(0.5px);
+}
+
+.wdw-btn-quiet:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.wdw-btn-quiet:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--wdw-surface), 0 0 0 4px #d97706;
+}
+
+.dark .wdw-btn-quiet {
+  color: #8fd3bb;
+}
+
+.dark .wdw-btn-quiet:hover:not(:disabled) {
+  background-color: rgba(143, 211, 187, 0.12);
 }
 
 .wdw-btn-ghost {
@@ -181,20 +333,37 @@
   border-radius: 0.5rem;
 }
 
-.bg-mesh-hero {
-  background-color: #faf8ff;
-  background-image:
-    radial-gradient(at 12% 14%, rgba(6, 78, 59, 0.09) 0px, transparent 52%),
-    radial-gradient(at 88% 18%, rgba(217, 119, 6, 0.10) 0px, transparent 48%),
-    radial-gradient(at 52% 92%, rgba(15, 118, 110, 0.08) 0px, transparent 54%);
+/* Single Marigold Selection Accent */
+.wdw-marigold-active {
+  border: 1.5px solid #d97706;
+  background-color: #fef3c7;
+  color: #78350f;
 }
 
-.dark .bg-mesh-hero {
-  background-color: #0b1120;
-  background-image:
-    radial-gradient(at 12% 14%, rgba(6, 78, 59, 0.28) 0px, transparent 55%),
-    radial-gradient(at 88% 18%, rgba(254, 147, 44, 0.12) 0px, transparent 50%),
-    radial-gradient(at 52% 92%, rgba(15, 118, 110, 0.20) 0px, transparent 55%);
+.dark .wdw-marigold-active {
+  border-color: #f59e0b;
+  background-color: rgba(217, 119, 6, 0.24);
+  color: #fde68a;
+}
+
+.bg-mesh-hero {
+  background-color: var(--wdw-surface);
+}
+
+/* Coordinated, calm relationship transitions (selected row -> visible detail) */
+@keyframes wdwReveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.wdw-panel-reveal {
+  animation: wdwReveal 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes subtleFloat {
@@ -210,12 +379,25 @@
   animation: subtleFloat 6s ease-in-out infinite;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 @media print {
   .no-print {
     display: none !important;
   }
   body {
     background: #ffffff !important;
-    color: #131b2e !important;
+    color: #18201d !important;
   }
 }

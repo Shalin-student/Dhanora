@@ -6,3 +6,6 @@ node_modules/
 *.db
 *.db-wal
 *.db-shm
+zip all.zip
+zip all/
+hearthledger_all_code.txt

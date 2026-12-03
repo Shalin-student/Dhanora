@@ -9,6 +9,8 @@ import { ReceiptLightboxModal } from './components/ReceiptLightboxModal';
 import { LanguageToggle } from './components/LanguageToggle';
 import { PublicPortal } from './components/PublicPortal';
 import { StarterTemplatesModal } from './components/StarterTemplatesModal';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { RouteRecoveryView } from './components/RouteRecoveryView';
 import { useI18n } from './i18n/useI18n';
 import { DashboardView } from './pages/DashboardView';
 import { CalculatorsFireView } from './pages/CalculatorsFireView';
@@ -16,6 +18,9 @@ import { PricingView } from './pages/PricingView';
 
 const TransactionsView = lazy(() =>
   import('./pages/TransactionsView').then((m) => ({ default: m.TransactionsView }))
+);
+const MonthlyReviewView = lazy(() =>
+  import('./pages/MonthlyReviewView').then((m) => ({ default: m.MonthlyReviewView }))
 );
 const ReceiptsView = lazy(() =>
   import('./pages/ReceiptsView').then((m) => ({ default: m.ReceiptsView }))
@@ -52,11 +57,11 @@ const ViewLoadingFallback: React.FC = () => {
   const { t } = useI18n();
   return (
     <div className="space-y-4 py-4" role="status" aria-label={t('a11y.loadingView')}>
-      <div className="h-8 w-64 animate-pulse rounded-xl bg-[#eaedff] dark:bg-[#1c2640]" />
+      <div className="h-8 w-64 animate-pulse rounded-xl bg-[#ebe4d7] dark:bg-[#1b2925]" />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="h-24 animate-pulse rounded-2xl bg-[#eaedff] dark:bg-[#1c2640]" />
-        <div className="h-24 animate-pulse rounded-2xl bg-[#eaedff] dark:bg-[#1c2640]" />
-        <div className="h-24 animate-pulse rounded-2xl bg-[#eaedff] dark:bg-[#1c2640]" />
+        <div className="h-24 animate-pulse rounded-2xl bg-[#ebe4d7] dark:bg-[#1b2925]" />
+        <div className="h-24 animate-pulse rounded-2xl bg-[#ebe4d7] dark:bg-[#1b2925]" />
+        <div className="h-24 animate-pulse rounded-2xl bg-[#ebe4d7] dark:bg-[#1b2925]" />
       </div>
     </div>
   );
@@ -80,23 +85,23 @@ const PinLockScreen: React.FC = () => {
   };
 
   return (
-    <div className="bg-mesh-hero relative flex min-h-screen items-center justify-center p-4">
+    <div className="relative flex min-h-screen items-center justify-center bg-[#f7f4ee] p-4 text-[#18201d] dark:bg-[#0d1412] dark:text-[#f2f5f3]">
       <div className="fixed top-4 right-4">
         <LanguageToggle variant="pill" />
       </div>
       <form
         onSubmit={(e) => void handleSubmit(e)}
-        className="wdw-card-elevated w-full max-w-sm p-6 text-center sm:p-7"
+        className="wdw-ledger-sheet wdw-ledger-ruled w-full max-w-sm p-6 text-center sm:p-7"
       >
-        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#064E3B]/10 text-[#064E3B] dark:bg-[#064E3B]/40 dark:text-[#b0f0d6]">
+        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#003527]/10 text-[#003527] dark:bg-[#064E3B]/45 dark:text-[#b0f0d6]">
           <Lock className="h-6 w-6" />
         </div>
-        <h1 className="text-lg font-bold text-[#131b2e] dark:text-[#eef0ff]">
+        <h1 className="font-editorial text-xl font-semibold text-[#003527] dark:text-[#f2f5f3]">
           {entityText(state.settings.householdName)}
         </h1>
-        <p className="mt-1 text-xs text-[#404944] dark:text-[#bfc9c3]">{t('lock.prompt')}</p>
+        <p className="mt-1 text-xs text-[#4a544f] dark:text-[#b7c4be]">{t('lock.prompt')}</p>
 
-        {err && <p className="mt-3 text-xs font-semibold text-[#ba1a1a]">{err}</p>}
+        {err && <p className="mt-3 text-xs font-semibold text-[#b42318] dark:text-[#fda29b]">{err}</p>}
 
         <input
           type="password"
@@ -108,7 +113,7 @@ const PinLockScreen: React.FC = () => {
           }}
           placeholder={t('lock.placeholder')}
           aria-label={t('lock.ariaInput')}
-          className="font-numeric mt-4 min-h-[44px] w-full rounded-lg border border-[#CBD5E1] bg-white px-4 py-2.5 text-center text-lg font-bold tracking-widest text-[#131b2e] dark:border-[#2f3b52] dark:bg-[#172036] dark:text-white"
+          className="font-numeric mt-4 min-h-[44px] w-full rounded-lg border border-[#cfc7b8] bg-white px-4 py-2.5 text-center text-lg font-bold tracking-widest text-[#18201d] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-white"
           autoFocus
         />
         <button
@@ -124,7 +129,9 @@ const PinLockScreen: React.FC = () => {
 };
 
 const AppContent: React.FC = () => {
-  const { authSession, activeView, isUnlocked } = useFinance();
+  const { authSession, activeView, isUnlocked, routeState, attemptedRoutePath, clearRouteRecovery } =
+    useFinance();
+  const { t } = useI18n();
 
   if (!authSession) {
     return (
@@ -141,22 +148,33 @@ const AppContent: React.FC = () => {
 
   return (
     <Layout>
-      <Suspense fallback={<ViewLoadingFallback />}>
-        {activeView === 'dashboard' && <DashboardView />}
-        {activeView === 'transactions' && <TransactionsView />}
-        {activeView === 'receipts' && <ReceiptsView />}
-        {activeView === 'budgets' && <BudgetsView />}
-        {activeView === 'bills' && <BillsView />}
-        {activeView === 'automation' && <AutomationView />}
-        {activeView === 'goals' && <GoalsDebtsView />}
-        {activeView === 'accounts' && <AccountsView />}
-        {activeView === 'safety' && <SafetyPackView />}
-        {activeView === 'calculators' && <CalculatorsFireView />}
-        {activeView === 'family' && <FamilyView />}
-        {activeView === 'reports' && <ReportsView />}
-        {activeView === 'pricing' && <PricingView />}
-        {activeView === 'settings' && <SettingsView />}
-      </Suspense>
+      {routeState !== 'ok' ? (
+        <RouteRecoveryView
+          embedded
+          mode={routeState}
+          attemptedPath={attemptedRoutePath ?? undefined}
+          onPrimaryAction={clearRouteRecovery}
+          primaryLabel={t('route.backToOverview')}
+        />
+      ) : (
+        <Suspense fallback={<ViewLoadingFallback />}>
+          {activeView === 'dashboard' && <DashboardView />}
+          {activeView === 'review' && <MonthlyReviewView />}
+          {activeView === 'transactions' && <TransactionsView />}
+          {activeView === 'receipts' && <ReceiptsView />}
+          {activeView === 'budgets' && <BudgetsView />}
+          {activeView === 'bills' && <BillsView />}
+          {activeView === 'automation' && <AutomationView />}
+          {activeView === 'goals' && <GoalsDebtsView />}
+          {activeView === 'accounts' && <AccountsView />}
+          {activeView === 'safety' && <SafetyPackView />}
+          {activeView === 'calculators' && <CalculatorsFireView />}
+          {activeView === 'family' && <FamilyView />}
+          {activeView === 'reports' && <ReportsView />}
+          {activeView === 'pricing' && <PricingView />}
+          {activeView === 'settings' && <SettingsView />}
+        </Suspense>
+      )}
       <QuickAddModal />
       <CommandPalette />
       <ReceiptLightboxModal />
@@ -168,9 +186,11 @@ const AppContent: React.FC = () => {
 
 export function App() {
   return (
-    <FinanceProvider>
-      <AppContent />
-    </FinanceProvider>
+    <ErrorBoundary>
+      <FinanceProvider>
+        <AppContent />
+      </FinanceProvider>
+    </ErrorBoundary>
   );
 }
 

@@ -414,25 +414,47 @@ export async function listServerInvites(
   }
 }
 
-export async function inspectServerInvite(
+export type InviteInspectionResult =
+  | {
+      status: 'valid';
+      invite: { code: string; householdName: string; role: AccountRole; invitedEmail?: string | null };
+    }
+  | { status: 'invalid' }
+  | { status: 'offline' };
+
+export async function inspectServerInviteDetailed(
   code: string,
   config: SyncClientConfig = {}
-): Promise<{ code: string; householdName: string; role: AccountRole; invitedEmail?: string | null } | null> {
+): Promise<InviteInspectionResult> {
   try {
     const base = buildBaseUrl(config.serverUrl);
     const res = await fetchWithTimeout(
       `${base}/api/invites/${encodeURIComponent(code.trim())}`,
       { headers: buildHeaders(config) }
     );
-    if (!res.ok) return null;
+    if (res.status === 400 || res.status === 404 || res.status === 410) {
+      return { status: 'invalid' };
+    }
+    if (!res.ok) return { status: 'offline' };
     const data = (await res.json()) as {
       ok?: boolean;
       invite?: { code: string; householdName: string; role: AccountRole; invitedEmail?: string | null };
     };
-    return data.invite ?? null;
+    if (data.invite) {
+      return { status: 'valid', invite: data.invite };
+    }
+    return { status: 'invalid' };
   } catch {
-    return null;
+    return { status: 'offline' };
   }
+}
+
+export async function inspectServerInvite(
+  code: string,
+  config: SyncClientConfig = {}
+): Promise<{ code: string; householdName: string; role: AccountRole; invitedEmail?: string | null } | null> {
+  const result = await inspectServerInviteDetailed(code, config);
+  return result.status === 'valid' ? result.invite : null;
 }
 
 export async function createBillingCheckout(

@@ -35,9 +35,20 @@ import type {
   Transaction,
 } from '../types/finance';
 import { createCleanHouseholdSeed, createSeedState } from '../data/seed';
+import {
+  createIndianSampleState,
+  getIndianSampleReceipts,
+  INDIAN_SAMPLE_HOUSEHOLD_ID,
+} from '../data/indianSampleSeed';
 import { applyRulesToTransactions, runDueAutoPost } from '../utils/automation';
 import {
+  buildWorkspaceUrl,
+  isUnknownSignedInPath,
+  parseWorkspaceLocation,
+} from '../utils/routes';
+import {
   createGuestDemoSession,
+  createIndianSampleSession,
   deleteAccountFromServer,
   DEMO_HOUSEHOLD_ID,
   loadAuthSession,
@@ -57,11 +68,13 @@ import { createPinCredentials, verifyPinAgainstSettings } from '../utils/securit
 import {
   localizeAccountName,
   localizeMemberName,
+  localizeMonthLabel,
   localizeTxStatus,
   localizeTxType,
   translate,
   type TranslationKey,
 } from '../i18n';
+import { formatMoney } from '../utils/currency';
 import { computeClearedAccountBalance } from '../utils/calculations';
 import { convertCurrency } from '../utils/currency';
 import { useAutoLock } from '../hooks/useAutoLock';
@@ -142,11 +155,48 @@ function parseOauthQueryFromLocation(): ParsedOauthQuery {
   }
 }
 
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
 export interface ToastMessage {
   id: string;
   message: string;
   undo?: () => void;
   onFinalize?: () => void;
+  action?: ToastAction;
+}
+
+export interface TransactionSaveResult {
+  ok: boolean;
+  txId?: string;
+  monthKey?: string;
+  persistence?: 'device' | 'synced';
+  error?: string;
+}
+
+export interface TransactionSaveNotice {
+  id: string;
+  isEdit: boolean;
+  merchant: string;
+  amount: number;
+  currency: CurrencyCode;
+  monthKey: string;
+  persistence: 'device' | 'synced';
+}
+
+export interface LedgerReturnContext {
+  view: ActiveView;
+  month: string;
+  memberId: string | 'all';
+  categoryId: string | null;
+  scrollY: number;
+}
+
+export interface LedgerLaunchFilter {
+  categoryId?: string;
+  returnTo?: LedgerReturnContext;
 }
 
 function readCachedLanguage(): AppLanguage {
@@ -210,6 +260,10 @@ function loadSyncBootstrapState(session: AuthSession | null): AppState {
     return clean;
   }
 
+  if (session?.isSampleHousehold || session?.householdId === INDIAN_SAMPLE_HOUSEHOLD_ID) {
+    return createIndianSampleState(cachedLang);
+  }
+
   const seed = createSeedState();
   return {
     ...seed,
@@ -237,6 +291,9 @@ export interface FinanceContextValue {
   storageEngine: 'indexeddb' | 'fallback';
   activeView: ActiveView;
   setActiveView: (view: ActiveView) => void;
+  routeState: 'ok' | 'not-found' | 'restricted';
+  attemptedRoutePath: string | null;
+  clearRouteRecovery: () => void;
   selectedMonth: string;
   setSelectedMonth: (month: string) => void;
   selectedMemberId: string | 'all';
@@ -263,6 +320,8 @@ export interface FinanceContextValue {
     redirectView?: ActiveView;
   }) => Promise<{ ok: boolean; errorKey?: string }>;
   enterGuestDemo: (presetIndex?: number) => void;
+  enterSampleMonthDemo: (targetView?: ActiveView, monthKey?: string) => void;
+  leaveSampleToSignup: () => void;
   signOut: () => void;
   deleteHouseholdAccount: () => Promise<boolean>;
   upgradePlan: (tier: PlanTier, billingCycle?: 'monthly' | 'yearly') => void;
@@ -305,11 +364,29 @@ export interface FinanceContextValue {
   canInstallPwa: boolean;
   triggerInstallPwa: () => Promise<void>;
   toasts: ToastMessage[];
-  pushToast: (message: string, undo?: () => void, onFinalize?: () => void) => void;
+  pushToast: (
+    message: string,
+    undo?: () => void,
+    onFinalize?: () => void,
+    action?: ToastAction
+  ) => void;
   dismissToast: (id: string, runFinalize?: boolean) => void;
+  lastSaveNotice: TransactionSaveNotice | null;
+  dismissLastSaveNotice: () => void;
+  ledgerLaunchFilter: LedgerLaunchFilter | null;
+  openLedgerForCategory: (categoryId: string, returnTo: LedgerReturnContext) => void;
+  clearLedgerLaunchFilter: () => void;
+  returnFromLedgerToOverview: () => void;
+  restoringOverviewCategoryId: string | null;
+  consumeRestoringOverviewCategoryId: () => void;
   // Mutations
-  addTransaction: (tx: Omit<Transaction, 'id' | 'createdAt' | 'baseAmount'>) => void;
-  updateTransaction: (id: string, patch: Partial<Transaction>) => void;
+  addTransaction: (
+    tx: Omit<Transaction, 'id' | 'createdAt' | 'baseAmount'> & { clientRequestId?: string }
+  ) => Promise<TransactionSaveResult>;
+  updateTransaction: (
+    id: string,
+    patch: Partial<Transaction> & { clientRequestId?: string }
+  ) => Promise<TransactionSaveResult>;
   toggleTransactionStatus: (id: string) => void;
   markTransactionsStatus: (ids: string[], status: Transaction['status']) => void;
   deleteTransactions: (ids: string[]) => void;
@@ -413,11 +490,74 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [activeProfile.role]
   );
 
-  const [activeView, setRawActiveView] = useState<ActiveView>('dashboard');
-  const [selectedMonth, setSelectedMonth] = useState<string>(() => todayISO().slice(0, 7));
-  const [rawSelectedMemberId, setRawSelectedMemberId] = useState<string | 'all'>(() =>
-    authSession?.role === 'dependent' ? authSession.memberId : 'all'
+  const initialWorkspaceRoute = useMemo(() => {
+    if (typeof window === 'undefined' || !initialAuth) return null;
+    return parseWorkspaceLocation(window.location.pathname, window.location.search);
+  }, [initialAuth]);
+
+  const [routeState, setRouteState] = useState<'ok' | 'not-found' | 'restricted'>(() => {
+    if (typeof window === 'undefined' || !initialAuth) return 'ok';
+    const ws = parseWorkspaceLocation(window.location.pathname, window.location.search);
+    if (ws) {
+      if (ws.isUnknownSubpath) return 'not-found';
+      if (!isViewAllowedForRole(ws.view, initialAuth.role)) return 'restricted';
+      return 'ok';
+    }
+    return isUnknownSignedInPath(window.location.pathname) ? 'not-found' : 'ok';
+  });
+  const [attemptedRoutePath, setAttemptedRoutePath] = useState<string | null>(() => {
+    if (typeof window === 'undefined' || !initialAuth) return null;
+    const ws = parseWorkspaceLocation(window.location.pathname, window.location.search);
+    if (ws && (ws.isUnknownSubpath || !isViewAllowedForRole(ws.view, initialAuth.role))) {
+      return `${window.location.pathname}${window.location.search}`;
+    }
+    return isUnknownSignedInPath(window.location.pathname)
+      ? `${window.location.pathname}${window.location.search}`
+      : null;
+  });
+  const isApplyingPopstateRef = useRef(false);
+
+  const [activeView, setRawActiveView] = useState<ActiveView>(() => {
+    if (
+      initialAuth &&
+      initialWorkspaceRoute &&
+      !initialWorkspaceRoute.isUnknownSubpath &&
+      isViewAllowedForRole(initialWorkspaceRoute.view, initialAuth.role)
+    ) {
+      return initialWorkspaceRoute.view;
+    }
+    return 'dashboard';
+  });
+  const [selectedMonth, setSelectedMonth] = useState<string>(() => {
+    if (initialAuth && initialWorkspaceRoute?.month) {
+      return initialWorkspaceRoute.month;
+    }
+    return todayISO().slice(0, 7);
+  });
+  const selectedMonthRef = useRef(selectedMonth);
+  selectedMonthRef.current = selectedMonth;
+  const [rawSelectedMemberId, setRawSelectedMemberId] = useState<string | 'all'>(() => {
+    if (authSession?.role === 'dependent') return authSession.memberId;
+    if (initialAuth && initialWorkspaceRoute?.memberId) return initialWorkspaceRoute.memberId;
+    return 'all';
+  });
+  const [lastSaveNotice, setLastSaveNotice] = useState<TransactionSaveNotice | null>(null);
+  const dismissLastSaveNotice = useCallback(() => setLastSaveNotice(null), []);
+  const [ledgerLaunchFilter, setLedgerLaunchFilter] = useState<LedgerLaunchFilter | null>(() => {
+    if (initialAuth && initialWorkspaceRoute?.categoryId) {
+      return { categoryId: initialWorkspaceRoute.categoryId };
+    }
+    return null;
+  });
+  const [restoringOverviewCategoryId, setRestoringOverviewCategoryId] = useState<string | null>(
+    null
   );
+  const consumeRestoringOverviewCategoryId = useCallback(
+    () => setRestoringOverviewCategoryId(null),
+    []
+  );
+  const suppressNextRepoSaveRef = useRef(false);
+  const committedRequestIdsRef = useRef<Map<string, TransactionSaveResult>>(new Map());
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
   const [receiptPreviewTxId, setReceiptPreviewTxId] = useState<string | null>(null);
@@ -491,19 +631,51 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, []);
 
   const pushToast = useCallback(
-    (message: string, undo?: () => void, onFinalize?: () => void) => {
+    (message: string, undo?: () => void, onFinalize?: () => void, action?: ToastAction) => {
       const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
       if (onFinalize) {
         toastFinalizeRef.current.set(id, onFinalize);
       }
-      setToasts((prev) => [...prev.slice(-2), { id, message, undo, onFinalize }]);
+      setToasts((prev) => {
+        const preservedUndo = undo ? prev.slice(-1) : prev.filter((item) => Boolean(item.undo)).slice(-1);
+        return [...preservedUndo, { id, message, undo, onFinalize, action }];
+      });
       const timer = window.setTimeout(() => {
         dismissToast(id, true);
-      }, 6000);
+      }, 10000);
       toastTimersRef.current.set(id, timer);
     },
     [dismissToast]
   );
+
+  const openLedgerForCategory = useCallback(
+    (categoryId: string, returnTo: LedgerReturnContext) => {
+      setSelectedMonth(returnTo.month);
+      setLedgerLaunchFilter({ categoryId, returnTo });
+      setRawActiveView('transactions');
+    },
+    []
+  );
+
+  const clearLedgerLaunchFilter = useCallback(() => setLedgerLaunchFilter(null), []);
+
+  const returnFromLedgerToOverview = useCallback(() => {
+    const ret = ledgerLaunchFilter?.returnTo;
+    setLedgerLaunchFilter(null);
+    if (ret) {
+      setSelectedMonth(ret.month);
+      if (!getRoleCapabilities(activeProfileRef.current.role).isDependent) {
+        setRawSelectedMemberId(ret.memberId);
+      }
+      setRestoringOverviewCategoryId(ret.categoryId);
+      setRawActiveView(ret.view);
+      if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+        requestAnimationFrame(() => window.scrollTo(0, ret.scrollY));
+      }
+      return;
+    }
+    setRawActiveView('dashboard');
+  }, [ledgerLaunchFilter]);
 
   useEffect(() => {
     const timers = toastTimersRef.current;
@@ -534,6 +706,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   // Enforce role view permissions
   const setActiveView = useCallback(
     (view: ActiveView) => {
+      setRouteState('ok');
+      setAttemptedRoutePath(null);
       if (isViewAllowedForRole(view, activeProfileRef.current.role)) {
         setRawActiveView(view);
       } else {
@@ -542,6 +716,12 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     },
     []
   );
+
+  const clearRouteRecovery = useCallback(() => {
+    setRouteState('ok');
+    setAttemptedRoutePath(null);
+    setRawActiveView('dashboard');
+  }, []);
 
   // Enforce dependent scoping
   const selectedMemberId = roleCapabilities.isDependent
@@ -558,6 +738,79 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     },
     []
   );
+
+  // Sync workspace state -> shareable browser URL (push on view change, replace on filter change)
+  useEffect(() => {
+    if (typeof window === 'undefined' || !authSession || routeState !== 'ok') return;
+    if (isApplyingPopstateRef.current) {
+      isApplyingPopstateRef.current = false;
+      return;
+    }
+    const targetUrl = buildWorkspaceUrl(activeView, {
+      month: selectedMonth,
+      memberId: selectedMemberId,
+      categoryId: activeView === 'transactions' ? ledgerLaunchFilter?.categoryId ?? null : null,
+    });
+    const currentUrl = `${window.location.pathname}${window.location.search}`;
+    if (currentUrl === targetUrl) return;
+    const currentPath = window.location.pathname;
+    const targetPath = targetUrl.split('?')[0];
+    try {
+      if (currentPath === '/' || currentPath === '/signin' || currentPath === '/signup' || currentPath === targetPath) {
+        window.history.replaceState({ view: activeView }, '', targetUrl);
+      } else {
+        window.history.pushState({ view: activeView }, '', targetUrl);
+      }
+    } catch {
+      // ignore in restricted environments
+    }
+  }, [authSession, routeState, activeView, selectedMonth, selectedMemberId, ledgerLaunchFilter?.categoryId]);
+
+  // Listen for browser Back/Forward (popstate) inside authenticated workspace
+  useEffect(() => {
+    if (typeof window === 'undefined' || !authSession) return;
+    const handlePopState = () => {
+      const { pathname, search } = window.location;
+      const ws = parseWorkspaceLocation(pathname, search);
+      if (ws) {
+        if (ws.isUnknownSubpath) {
+          setRouteState('not-found');
+          setAttemptedRoutePath(`${pathname}${search}`);
+          return;
+        }
+        if (!isViewAllowedForRole(ws.view, activeProfileRef.current.role)) {
+          setRouteState('restricted');
+          setAttemptedRoutePath(`${pathname}${search}`);
+          return;
+        }
+        isApplyingPopstateRef.current = true;
+        setRouteState('ok');
+        setAttemptedRoutePath(null);
+        setRawActiveView(ws.view);
+        if (ws.month) setSelectedMonth(ws.month);
+        if (!getRoleCapabilities(activeProfileRef.current.role).isDependent) {
+          setRawSelectedMemberId(ws.memberId ?? 'all');
+        }
+        if (ws.view === 'transactions' && ws.categoryId) {
+          setLedgerLaunchFilter({ categoryId: ws.categoryId });
+        } else if (ws.view !== 'transactions') {
+          setLedgerLaunchFilter(null);
+        }
+        return;
+      }
+      if (isUnknownSignedInPath(pathname)) {
+        setRouteState('not-found');
+        setAttemptedRoutePath(`${pathname}${search}`);
+        return;
+      }
+      isApplyingPopstateRef.current = true;
+      setRouteState('ok');
+      setAttemptedRoutePath(null);
+      setRawActiveView('dashboard');
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [authSession]);
 
   // Auto-redirect away from restricted view if activeProfile role changes
   useEffect(() => {
@@ -680,7 +933,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
           }
         : base;
     } else {
-      starter = createCleanHouseholdSeed({
+      const cleanSeed = createCleanHouseholdSeed({
         memberId: res.session.memberId,
         name: res.session.name,
         role: res.session.role,
@@ -690,6 +943,13 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         language: lang,
         baseCurrency: options.baseCurrency,
       });
+      starter = {
+        ...cleanSeed,
+        settings: {
+          ...cleanSeed.settings,
+          privacyMode: stateRef.current.settings.privacyMode,
+        },
+      };
     }
     const target =
       options.redirectView && res.session.role !== 'dependent' ? options.redirectView : 'dashboard';
@@ -707,6 +967,49 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     },
     [applySessionTransition]
   );
+
+  const enterSampleMonthDemo = useCallback(
+    (targetView: ActiveView = 'dashboard', monthKey?: string) => {
+      const lang = stateRef.current.settings.language ?? 'en';
+      const privacy = stateRef.current.settings.privacyMode;
+      const session = createIndianSampleSession();
+      const sampleState = createIndianSampleState(lang);
+      sampleState.settings.privacyMode = privacy;
+      getIndianSampleReceipts().forEach((rec) => {
+        void saveReceiptRecord(rec);
+      });
+      setLastSaveNotice(null);
+      setLedgerLaunchFilter(null);
+      setRestoringOverviewCategoryId(null);
+      setRouteState('ok');
+      setAttemptedRoutePath(null);
+      setSelectedMonth(monthKey ?? todayISO().slice(0, 7));
+      applySessionTransition(session, sampleState, targetView);
+    },
+    [applySessionTransition]
+  );
+
+  const leaveSampleToSignup = useCallback(() => {
+    try {
+      if (typeof window !== 'undefined') {
+        window.history.pushState({}, '', '/signup');
+      }
+    } catch {
+      // ignore
+    }
+    persistAuthSession(null);
+    setAuthSession(null);
+    authSessionRef.current = null;
+    setLastSaveNotice(null);
+    setLedgerLaunchFilter(null);
+    setRestoringOverviewCategoryId(null);
+    setRouteState('ok');
+    setAttemptedRoutePath(null);
+    setPendingPostAuthPlan(null);
+    setIsOauthOnboardingOpen(false);
+    setSyncStatus('local-only');
+    setRawActiveView('dashboard');
+  }, []);
 
   const signOut = useCallback(() => {
     const token = authSessionRef.current?.token;
@@ -726,6 +1029,11 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     persistAuthSession(null);
     setAuthSession(null);
     authSessionRef.current = null;
+    setLastSaveNotice(null);
+    setLedgerLaunchFilter(null);
+    setRestoringOverviewCategoryId(null);
+    setRouteState('ok');
+    setAttemptedRoutePath(null);
     setPendingPostAuthPlan(null);
     setIsOauthOnboardingOpen(false);
     setSyncStatus('local-only');
@@ -1092,7 +1400,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     (async () => {
       let currentLocal = stateRef.current;
 
-      if (hasIndexedDb()) {
+      if (hasIndexedDb() && !currentSess.isSampleHousehold) {
         try {
           const { state: loaded, migratedFromLegacy } = await loadAppStateFromRepo(hhId);
           if (!active) return;
@@ -1319,7 +1627,11 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     if (!authSession) return;
     if (!isHydratedRef.current && hasIndexedDb()) return;
     const hhId = authSession.householdId || (authSession.isDemo ? DEMO_HOUSEHOLD_ID : 'default');
-    void saveAppStateToRepo(state, hhId);
+    if (suppressNextRepoSaveRef.current) {
+      suppressNextRepoSaveRef.current = false;
+    } else {
+      void saveAppStateToRepo(state, hhId).catch(() => {});
+    }
 
     if (suppressNextPushRef.current) {
       suppressNextPushRef.current = false;
@@ -1432,18 +1744,78 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     pushToast(tr('toast.pinDisabled'));
   };
 
-  const addTransaction: FinanceContextValue['addTransaction'] = (txInput) => {
-    markMutated();
+  const buildSaveConfirmation = (opts: {
+    id: string;
+    isEdit: boolean;
+    merchant: string;
+    amount: number;
+    currency: CurrencyCode;
+    monthKey: string;
+    persistence: 'device' | 'synced';
+  }) => {
+    const lang = stateRef.current.settings.language ?? 'en';
+    const privacy = stateRef.current.settings.privacyMode;
+    const formattedAmt = formatMoney(opts.amount, opts.currency, privacy);
+    const statusLabel = opts.persistence === 'synced' ? tr('save.synced') : tr('save.onDevice');
+    const notice: TransactionSaveNotice = {
+      id: opts.id,
+      isEdit: opts.isEdit,
+      merchant: opts.merchant,
+      amount: opts.amount,
+      currency: opts.currency,
+      monthKey: opts.monthKey,
+      persistence: opts.persistence,
+    };
+    setLastSaveNotice(notice);
+
+    const summaryText = opts.isEdit
+      ? tr('save.updatedLine', {
+          merchant: opts.merchant,
+          amount: formattedAmt,
+          status: statusLabel,
+        })
+      : tr('save.recordedLine', {
+          merchant: opts.merchant,
+          amount: formattedAmt,
+          status: statusLabel,
+        });
+
+    const isOtherMonth = opts.monthKey !== selectedMonthRef.current;
+    const monthLabel = localizeMonthLabel(opts.monthKey, lang);
+    const toastMsg = isOtherMonth
+      ? `${summaryText} · ${tr('save.addedToOtherMonth', { month: monthLabel })}`
+      : summaryText;
+
+    pushToast(
+      toastMsg,
+      undefined,
+      undefined,
+      isOtherMonth
+        ? {
+            label: tr('save.openMonth', { month: monthLabel }),
+            onClick: () => setSelectedMonth(opts.monthKey),
+          }
+        : undefined
+    );
+  };
+
+  const addTransaction: FinanceContextValue['addTransaction'] = async (txInput) => {
+    const reqId = txInput.clientRequestId;
+    if (reqId && committedRequestIdsRef.current.has(reqId)) {
+      return committedRequestIdsRef.current.get(reqId)!;
+    }
+
+    const { receiptDataUrl: inlineDataUrl, clientRequestId: _cid, ...restInput } = txInput;
     const txId = `tx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    const inlineDataUrl = txInput.receiptDataUrl;
     const receiptId = inlineDataUrl ? `rcpt-${txId}` : txInput.receiptId;
     const receiptSizeBytes = inlineDataUrl
       ? txInput.receiptSizeBytes ?? estimateDataUrlBytes(inlineDataUrl)
       : txInput.receiptSizeBytes;
 
+    let pendingReceipt: ReceiptRecord | null = null;
     if (inlineDataUrl && receiptId) {
       const mimeMatch = /^data:([^;]+);/.exec(inlineDataUrl);
-      const rec: ReceiptRecord = {
+      pendingReceipt = {
         id: receiptId,
         txId,
         fileName: txInput.receiptName ?? 'receipt.png',
@@ -1452,24 +1824,41 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         dataUrl: inlineDataUrl,
         createdAt: new Date().toISOString(),
       };
-      void saveReceiptRecord(rec);
-      if (import.meta.env.MODE !== 'test' && stateRef.current.settings.syncEnabled !== false) {
-        void pushServerReceipt(getSyncConfig(), rec);
-      }
     }
 
-    const { receiptDataUrl: _stripped, ...restInput } = txInput;
+    const createdTx: Transaction = {
+      ...restInput,
+      id: txId,
+      receiptId,
+      receiptSizeBytes,
+      baseAmount: restInput.amount,
+      createdAt: new Date().toISOString(),
+    };
+
+    const candidateState = financeReducer(stateRef.current, {
+      type: 'ADD_TRANSACTION',
+      payload: createdTx,
+    });
+    const hhId =
+      authSessionRef.current?.householdId ||
+      (authSessionRef.current?.isDemo ? DEMO_HOUSEHOLD_ID : 'default');
+
+    try {
+      if (pendingReceipt) {
+        await saveReceiptRecord(pendingReceipt);
+      }
+      await saveAppStateToRepo(candidateState, hhId);
+    } catch {
+      return { ok: false, error: tr('qa.errStorageSave') };
+    }
+
+    markMutated();
+    suppressNextRepoSaveRef.current = true;
     dispatch({
       type: 'ADD_TRANSACTION',
-      payload: {
-        ...restInput,
-        id: txId,
-        receiptId,
-        receiptSizeBytes,
-        baseAmount: restInput.amount,
-        createdAt: new Date().toISOString(),
-      },
+      payload: createdTx,
     });
+
     const lang = stateRef.current.settings.language ?? 'en';
     recordAudit(
       'add',
@@ -1481,21 +1870,55 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }),
       'transaction'
     );
-    pushToast(tr('toast.savedTx', { merchant: txInput.merchant }));
+
+    const canRemoteSync =
+      import.meta.env.MODE !== 'test' &&
+      Boolean(authSessionRef.current) &&
+      !authSessionRef.current?.isDemo &&
+      stateRef.current.settings.syncEnabled !== false &&
+      syncStatusRef.current === 'synced';
+
+    if (pendingReceipt && import.meta.env.MODE !== 'test' && stateRef.current.settings.syncEnabled !== false) {
+      void pushServerReceipt(getSyncConfig(), pendingReceipt);
+    }
+
+    const persistence: 'device' | 'synced' = canRemoteSync ? 'synced' : 'device';
+    const monthKey = createdTx.date.slice(0, 7);
+    const result: TransactionSaveResult = {
+      ok: true,
+      txId,
+      monthKey,
+      persistence,
+    };
+    if (reqId) {
+      committedRequestIdsRef.current.set(reqId, result);
+    }
+
+    buildSaveConfirmation({
+      id: `notice-${txId}`,
+      isEdit: false,
+      merchant: createdTx.merchant,
+      amount: createdTx.amount,
+      currency: createdTx.currency,
+      monthKey,
+      persistence,
+    });
+
+    return result;
   };
 
-  const updateTransaction: FinanceContextValue['updateTransaction'] = (id, patch) => {
-    markMutated();
-    const inlineDataUrl = patch.receiptDataUrl;
+  const updateTransaction: FinanceContextValue['updateTransaction'] = async (id, patch) => {
+    const { receiptDataUrl: inlineDataUrl, clientRequestId: _cid, ...cleanPatch } = patch;
     const existing = stateRef.current.transactions.find((t) => t.id === id);
     let nextReceiptId = patch.receiptId ?? existing?.receiptId;
     let nextReceiptSize = patch.receiptSizeBytes ?? existing?.receiptSizeBytes;
 
+    let pendingReceipt: ReceiptRecord | null = null;
     if (inlineDataUrl) {
       nextReceiptId = nextReceiptId ?? `rcpt-${id}`;
       nextReceiptSize = patch.receiptSizeBytes ?? estimateDataUrlBytes(inlineDataUrl);
       const mimeMatch = /^data:([^;]+);/.exec(inlineDataUrl);
-      const rec: ReceiptRecord = {
+      pendingReceipt = {
         id: nextReceiptId,
         txId: id,
         fileName: patch.receiptName ?? existing?.receiptName ?? 'receipt.png',
@@ -1504,28 +1927,79 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         dataUrl: inlineDataUrl,
         createdAt: new Date().toISOString(),
       };
-      void saveReceiptRecord(rec);
-      if (import.meta.env.MODE !== 'test' && stateRef.current.settings.syncEnabled !== false) {
-        void pushServerReceipt(getSyncConfig(), rec);
-      }
     }
 
-    const { receiptDataUrl: _stripped, ...cleanPatch } = patch;
+    const finalPatch: Partial<Transaction> = {
+      ...cleanPatch,
+      ...(cleanPatch.amount !== undefined ? { baseAmount: cleanPatch.amount } : {}),
+      receiptId: nextReceiptId,
+      receiptSizeBytes: nextReceiptSize,
+    };
+
+    const candidateState = financeReducer(stateRef.current, {
+      type: 'UPDATE_TRANSACTION',
+      id,
+      patch: finalPatch,
+    });
+    const hhId =
+      authSessionRef.current?.householdId ||
+      (authSessionRef.current?.isDemo ? DEMO_HOUSEHOLD_ID : 'default');
+
+    try {
+      if (pendingReceipt) {
+        await saveReceiptRecord(pendingReceipt);
+      }
+      await saveAppStateToRepo(candidateState, hhId);
+    } catch {
+      return { ok: false, error: tr('qa.errStorageSave') };
+    }
+
+    markMutated();
+    suppressNextRepoSaveRef.current = true;
     dispatch({
       type: 'UPDATE_TRANSACTION',
       id,
-      patch: {
-        ...cleanPatch,
-        receiptId: nextReceiptId,
-        receiptSizeBytes: nextReceiptSize,
-      },
+      patch: finalPatch,
     });
+
     recordAudit(
       'edit',
       tr('audit.editTx', { name: patch.merchant ?? existing?.merchant ?? id }),
       'transaction'
     );
-    pushToast(tr('toast.updatedTx'));
+
+    if (pendingReceipt && import.meta.env.MODE !== 'test' && stateRef.current.settings.syncEnabled !== false) {
+      void pushServerReceipt(getSyncConfig(), pendingReceipt);
+    }
+
+    const canRemoteSync =
+      import.meta.env.MODE !== 'test' &&
+      Boolean(authSessionRef.current) &&
+      !authSessionRef.current?.isDemo &&
+      stateRef.current.settings.syncEnabled !== false &&
+      syncStatusRef.current === 'synced';
+    const persistence: 'device' | 'synced' = canRemoteSync ? 'synced' : 'device';
+    const updatedMerchant = finalPatch.merchant ?? existing?.merchant ?? '';
+    const updatedAmount = finalPatch.amount ?? existing?.amount ?? 0;
+    const updatedCurrency = finalPatch.currency ?? existing?.currency ?? stateRef.current.settings.baseCurrency;
+    const updatedMonthKey = (finalPatch.date ?? existing?.date ?? todayISO()).slice(0, 7);
+
+    buildSaveConfirmation({
+      id: `notice-edit-${id}-${Date.now()}`,
+      isEdit: true,
+      merchant: updatedMerchant,
+      amount: updatedAmount,
+      currency: updatedCurrency,
+      monthKey: updatedMonthKey,
+      persistence,
+    });
+
+    return {
+      ok: true,
+      txId: id,
+      monthKey: updatedMonthKey,
+      persistence,
+    };
   };
 
   const toggleTransactionStatus = (id: string) => {
@@ -2142,6 +2616,9 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       storageEngine,
       activeView,
       setActiveView,
+      routeState,
+      attemptedRoutePath,
+      clearRouteRecovery,
       selectedMonth,
       setSelectedMonth,
       selectedMemberId,
@@ -2153,6 +2630,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       signInWithCredentials,
       signUpWithAccount,
       enterGuestDemo,
+      enterSampleMonthDemo,
+      leaveSampleToSignup,
       signOut,
       deleteHouseholdAccount,
       upgradePlan,
@@ -2192,6 +2671,14 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       toasts,
       pushToast,
       dismissToast,
+      lastSaveNotice,
+      dismissLastSaveNotice,
+      ledgerLaunchFilter,
+      openLedgerForCategory,
+      clearLedgerLaunchFilter,
+      returnFromLedgerToOverview,
+      restoringOverviewCategoryId,
+      consumeRestoringOverviewCategoryId,
       addTransaction,
       updateTransaction,
       toggleTransactionStatus,
@@ -2243,6 +2730,9 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       storageEngine,
       activeView,
       setActiveView,
+      routeState,
+      attemptedRoutePath,
+      clearRouteRecovery,
       selectedMonth,
       selectedMemberId,
       setSelectedMemberId,
@@ -2279,9 +2769,19 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       closeReceiptPreview,
       openCommandPalette,
       closeCommandPalette,
+      enterSampleMonthDemo,
+      leaveSampleToSignup,
       triggerInstallPwa,
       pushToast,
       dismissToast,
+      lastSaveNotice,
+      dismissLastSaveNotice,
+      ledgerLaunchFilter,
+      openLedgerForCategory,
+      clearLedgerLaunchFilter,
+      returnFromLedgerToOverview,
+      restoringOverviewCategoryId,
+      consumeRestoringOverviewCategoryId,
       lockApp,
     ]
   );

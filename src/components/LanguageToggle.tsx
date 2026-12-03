@@ -22,10 +22,10 @@ export const LanguageToggle: React.FC<{
       role="group"
       aria-label={translate(language, 'a11y.langSwitcher')}
       data-testid="language-switcher"
-      className={`inline-flex items-center rounded-xl border border-[#bfc9c3]/70 ${
+      className={`inline-flex items-center rounded-xl border border-[#d7cfc2] ${
         forceLight
-          ? 'bg-[#faf8ff]'
-          : 'bg-[#f2f3ff] dark:border-[#2f3b52] dark:bg-[#172036]'
+          ? 'bg-[#f2ede3]'
+          : 'bg-[#f2ede3] dark:border-[#2a3b35] dark:bg-[#1b2925]'
       } p-0.5 ${variant === 'pill' ? 'gap-1 shadow-2xs' : 'gap-0.5'}`}
     >
       <span

@@ -206,7 +206,7 @@ export function mapCsvRowsToTransactions(
     if (!rawDate || Number.isNaN(rawAmount) || rawAmount === 0) continue;
 
     // Normalize date YYYY-MM-DD if MM/DD/YYYY or YYYY/MM/DD
-    let normalizedDate = rawDate;
+    let normalizedDate: string;
     if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
       normalizedDate = rawDate;
     } else {

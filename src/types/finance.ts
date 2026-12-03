@@ -76,6 +76,7 @@ export interface AuthSession {
   trialEndsAt?: string;
   planExpiresAt?: string;
   isDemo: boolean;
+  isSampleHousehold?: boolean;
 }
 
 export type PublicLegalPage = 'privacy' | 'terms' | 'refund-policy' | 'contact';
@@ -330,6 +331,7 @@ export interface AppState {
 export type ActiveView =
   | 'dashboard'
   | 'transactions'
+  | 'review'
   | 'receipts'
   | 'budgets'
   | 'bills'

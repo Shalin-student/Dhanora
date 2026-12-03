@@ -10,21 +10,22 @@ describe('Option 1 + Option 2 Redesign: Hero Preview, Clean Auth Redirect, Group
     window.history.replaceState({}, '', '/');
   });
 
-  it('switches Hero 3-Tab Live App Preview and renders Personas & Feature Comparison Matrix', () => {
+  it('renders live INR statement excerpt, three interactive demonstrations, and pricing comparison matrix', () => {
     render(<App />);
 
-    // Default Pulse tab visible
-    expect(screen.getByText('₹42.84L')).toBeInTheDocument();
-    expect(
-      screen.getByText('Designed for how modern Indian families actually manage money')
-    ).toBeInTheDocument();
+    // Working INR monthly statement excerpt (no Mint Verified clutter)
+    expect(screen.getByText('₹1,55,000')).toBeInTheDocument();
+    expect(screen.getAllByText('₹85,000').length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText(/Mint Verified/i)).not.toBeInTheDocument();
 
-    // Switch Hero interactive tabs
-    fireEvent.click(screen.getByRole('button', { name: 'SIP & FIRE' }));
-    expect(screen.getByText('₹2.48 Cr')).toBeInTheDocument();
+    // Expand Groceries to inspect real itemized ledger rows
+    fireEvent.click(screen.getByRole('button', { name: /Groceries/i }));
+    expect(screen.getByText('D-Mart Supermart')).toBeInTheDocument();
+    expect(screen.getByText('₹4,650')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Nominee Shield' }));
-    expect(screen.getByText('₹1.50 Cr Term + ₹15L Health')).toBeInTheDocument();
+    // Demo 2: switch role permission preview
+    fireEvent.click(screen.getByRole('button', { name: 'Dependent' }));
+    expect(screen.getByText(/parents’ income and net worth stay hidden/i)).toBeInTheDocument();
 
     // Comparison Matrix present in Pricing
     expect(screen.getByText('Compare plans side by side')).toBeInTheDocument();
@@ -67,7 +68,7 @@ describe('Option 1 + Option 2 Redesign: Hero Preview, Clean Auth Redirect, Group
   it('applies Canva-style Starter Template and updates 4-Step Family Financial Shield Checklist', async () => {
     render(<App />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Create free account' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Create free account' })[0]);
     fireEvent.change(screen.getByLabelText('Your Name'), { target: { value: 'Kiran Desai' } });
     fireEvent.change(screen.getByLabelText('Email Address'), {
       target: { value: 'kiran@desai.in' },

@@ -18,7 +18,7 @@ describe('Engineering Hardening: Duplicate Taps, Error Recovery & Mobile Ledger 
     fireEvent.click(screen.getByRole('button', { name: /Transactions/i }));
     await screen.findByText('Transactions Ledger');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add Entry' }));
+    fireEvent.click(screen.getByRole('button', { name: /Add transaction/i }));
     const amountInput = await screen.findByPlaceholderText('0.00');
     const merchantInput = screen.getByPlaceholderText(/Trader Joe/i);
 

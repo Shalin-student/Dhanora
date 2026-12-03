@@ -1,21 +1,26 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDownRight,
+  ArrowLeft,
   ArrowUpRight,
   CalendarClock,
   CheckCircle2,
+  Edit3,
   Eye,
   EyeOff,
+  FileImage,
   Plus,
   ShieldCheck,
   Sparkles,
   TrendingUp,
   Wallet,
+  X,
 } from 'lucide-react';
 import { useFinance } from '../store/FinanceContext';
 import {
   compute503020Breakdown,
+  computeCategoryEntries,
   computeCategorySpending,
   computeFinancialHealthScore,
   computeMemberSummaries,
@@ -39,6 +44,8 @@ import { CashflowChart, CashflowForecastChart, CategoryDonutChart } from '../com
 import { StarterTemplatesModal } from '../components/StarterTemplatesModal';
 import { HouseholdAvatarStack, MemberRoleAvatar } from '../components/WdwPrimitives';
 import { useI18n } from '../i18n/useI18n';
+import { localizeShortDay } from '../i18n/localize';
+import { useModalA11y } from '../hooks/useModalA11y';
 
 export const DashboardView: React.FC = () => {
   const {
@@ -47,11 +54,20 @@ export const DashboardView: React.FC = () => {
     activeProfile,
     roleCapabilities,
     selectedMonth,
+    setSelectedMonth,
     selectedMemberId,
     setActiveView,
     openQuickAdd,
+    openReceiptPreview,
     postRecurringDue,
     updateSettings,
+    leaveSampleToSignup,
+    signOut,
+    lastSaveNotice,
+    dismissLastSaveNotice,
+    openLedgerForCategory,
+    restoringOverviewCategoryId,
+    consumeRestoringOverviewCategoryId,
   } = useFinance();
   const {
     language,
@@ -66,6 +82,32 @@ export const DashboardView: React.FC = () => {
 
   const [forecastScope, setForecastScope] = useState<'checking' | 'liquid'>('checking');
   const [templatesModalOpen, setTemplatesModalOpen] = useState(false);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(() => restoringOverviewCategoryId);
+  const [isDesktop, setIsDesktop] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    return window.innerWidth >= 1024;
+  });
+
+  useEffect(() => {
+    if (restoringOverviewCategoryId) {
+      setSelectedCategoryId(restoringOverviewCategoryId);
+      consumeRestoringOverviewCategoryId();
+    }
+  }, [restoringOverviewCategoryId, consumeRestoringOverviewCategoryId]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onResize = () => setIsDesktop(window.innerWidth >= 1024);
+    onResize();
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  const closeCategoryDetail = useCallback(() => setSelectedCategoryId(null), []);
+  const mobileCategoryDialogRef = useModalA11y(
+    Boolean(!isDesktop && selectedCategoryId),
+    closeCategoryDetail
+  );
 
   const { baseCurrency, privacyMode } = state.settings;
   const summary = computeMonthlySummary(state.transactions, selectedMonth, selectedMemberId);
@@ -139,6 +181,32 @@ export const DashboardView: React.FC = () => {
       : 0;
 
   const today = todayISO();
+
+  const selectedCategoryRow = useMemo(
+    () => catSpending.find((c) => c.category.id === selectedCategoryId) ?? null,
+    [catSpending, selectedCategoryId]
+  );
+
+  const selectedCategoryEntries = useMemo(() => {
+    if (!selectedCategoryRow) return [];
+    return computeCategoryEntries(
+      state.transactions,
+      selectedMonth,
+      selectedCategoryRow.category.id,
+      'expense',
+      selectedMemberId
+    );
+  }, [state.transactions, selectedMonth, selectedCategoryRow, selectedMemberId]);
+
+  const membersById = useMemo(
+    () => new Map(state.members.map((m) => [m.id, m])),
+    [state.members]
+  );
+
+  const topQuickCategories = useMemo(
+    () => catSpending.filter((c) => c.spent > 0).slice(0, 3),
+    [catSpending]
+  );
 
   // Scoped child/dependent dashboard (hides household salaries, mortgage, net worth, & brokerage)
   if (roleCapabilities.isDependent) {
@@ -328,6 +396,130 @@ export const DashboardView: React.FC = () => {
     !state.settings.onboardingChecklistDismissed &&
     completedStepsCount < 4;
 
+  const renderCategoryEntriesContent = (isDialog = false) => {
+    if (!selectedCategoryRow) return null;
+    const categoryLabel = catName(selectedCategoryRow.category);
+    return (
+      <div key={selectedCategoryRow.category.id} className="wdw-panel-reveal space-y-3">
+        <div className="flex items-start justify-between gap-3 border-b border-[#18201d]/10 pb-3 dark:border-[#2a3b35]">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span aria-hidden="true">{selectedCategoryRow.category.icon}</span>
+              <h3 className="break-words text-sm font-bold text-[#18201d] dark:text-white">
+                {t('dash.catEntriesHeading', {
+                  category: categoryLabel,
+                  month: formatMonth(selectedMonth),
+                })}
+              </h3>
+            </div>
+            <p className="mt-0.5 text-xs font-medium text-[#4a544f] dark:text-[#b7c4be]">
+              {t('dash.catEntriesTotal', {
+                count: selectedCategoryEntries.length,
+                total: formatMoney(selectedCategoryRow.spent, baseCurrency, privacyMode),
+              })}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={closeCategoryDetail}
+            aria-label={t('dash.catEntriesClose')}
+            className={`inline-flex min-h-[38px] min-w-[38px] shrink-0 items-center justify-center rounded-lg text-[#4a544f] hover:bg-[#18201d]/6 dark:text-[#b7c4be] dark:hover:bg-white/10 ${
+              isDialog ? '' : 'px-2 text-xs font-semibold'
+            }`}
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {selectedCategoryEntries.length === 0 ? (
+          <p className="py-4 text-xs text-[#4a544f] dark:text-[#b7c4be]">
+            {t('dash.catNoEntries', { month: formatMonth(selectedMonth) })}
+          </p>
+        ) : (
+          <div className="overflow-x-auto rounded-xl border border-[#18201d]/10 bg-white dark:border-[#2a3b35] dark:bg-[#15211e]">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-[#18201d]/10 bg-[#f7f4ee] text-[11px] font-semibold text-[#4a544f] dark:border-[#2a3b35] dark:bg-[#1b2925] dark:text-[#b7c4be]">
+                <tr>
+                  <th className="px-3 py-2">{t('dash.colMerchant')}</th>
+                  <th className="px-2.5 py-2">{t('dash.colDate')}</th>
+                  <th className="px-2.5 py-2 text-right">{t('dash.colAmount')}</th>
+                  <th className="px-2 py-2 text-right">{t('tx.thActions')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#18201d]/8 dark:divide-[#2a3b35]">
+                {selectedCategoryEntries.map(({ tx, amount }) => {
+                  const member = membersById.get(tx.memberId);
+                  return (
+                    <tr key={tx.id}>
+                      <td className="px-3 py-2.5">
+                        <div className="break-words font-semibold text-[#18201d] dark:text-white">
+                          {entityText(tx.merchant)}
+                        </div>
+                        {member && (
+                          <div className="text-[11px] text-[#4a544f] dark:text-[#b7c4be]">
+                            {memName(member)}
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-2.5 py-2.5 whitespace-nowrap text-[#4a544f] dark:text-[#b7c4be]">
+                        {localizeShortDay(tx.date, language)}
+                      </td>
+                      <td className="font-numeric px-2.5 py-2.5 text-right font-bold whitespace-nowrap text-[#18201d] dark:text-white">
+                        {formatMoney(amount, baseCurrency, privacyMode)}
+                      </td>
+                      <td className="px-2 py-2.5 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-0.5">
+                          {tx.receiptId && (
+                            <button
+                              type="button"
+                              onClick={() => openReceiptPreview(tx.id)}
+                              aria-label={`${t('dash.viewReceiptAction')}: ${entityText(tx.merchant)}`}
+                              title={t('dash.viewReceiptAction')}
+                              className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg text-[#003527] hover:bg-[#b0f0d6]/40 dark:text-[#b0f0d6] dark:hover:bg-[#064E3B]/40"
+                            >
+                              <FileImage className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => openQuickAdd(tx)}
+                            aria-label={`${t('dash.editTxAction')}: ${entityText(tx.merchant)}`}
+                            title={t('dash.editTxAction')}
+                            className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg text-[#4a544f] hover:bg-[#f2ede3] hover:text-[#003527] dark:text-[#b7c4be] dark:hover:bg-[#1b2925]"
+                          >
+                            <Edit3 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+          <button
+            type="button"
+            onClick={() =>
+              openLedgerForCategory(selectedCategoryRow.category.id, {
+                view: 'dashboard',
+                month: selectedMonth,
+                memberId: selectedMemberId,
+                categoryId: selectedCategoryRow.category.id,
+                scrollY: typeof window !== 'undefined' ? window.scrollY : 0,
+              })
+            }
+            className="wdw-btn-quiet inline-flex min-h-[36px] items-center px-2.5 text-xs font-bold"
+          >
+            {t('dash.openInLedger')}
+          </button>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-8">
       <StarterTemplatesModal
@@ -335,13 +527,137 @@ export const DashboardView: React.FC = () => {
         onClose={() => setTemplatesModalOpen(false)}
       />
 
-      {/* Header row */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      {/* Mobile Modal Sheet for Category Entry Disclosure (focus trapped & restored cleanly) */}
+      {!isDesktop && selectedCategoryRow && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[#131b2e]/50 p-3 backdrop-blur-xs sm:items-center"
+          onClick={closeCategoryDetail}
+        >
+          <div
+            ref={mobileCategoryDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('dash.catEntriesHeading', {
+              category: catName(selectedCategoryRow.category),
+              month: formatMonth(selectedMonth),
+            })}
+            onClick={(e) => e.stopPropagation()}
+            className="wdw-ledger-sheet max-h-[85vh] w-full max-w-lg overflow-y-auto p-4 sm:p-6"
+          >
+            {renderCategoryEntriesContent(true)}
+          </div>
+        </div>
+      )}
+
+      {/* Contextual Sample / Household Ribbon */}
+      {authSession?.isDemo && (
+        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-[#d7cfc2] bg-[#fdfbf7] px-3.5 py-2.5 dark:border-[#2a3b35] dark:bg-[#121c19]">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+            <span className="font-editorial text-sm font-bold text-[#003527] dark:text-[#b0f0d6]">
+              {entityText(state.settings.householdName)}
+            </span>
+            <span className="rounded-full border border-[#d97706]/30 bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-semibold text-[#78350F] dark:border-[#f59e0b]/40 dark:bg-[#904d00]/40 dark:text-[#fde68a]">
+              {t('layout.sampleBadge')}
+            </span>
+            <span className="text-[#4a544f] dark:text-[#b7c4be]">
+              {t('dash.selectedMonthLabel')}:{' '}
+              <strong className="font-semibold text-[#18201d] dark:text-white">{formatMonth(selectedMonth)}</strong>
+            </span>
+            <span className="text-[#4a544f] dark:text-[#b7c4be]">
+              {t('dash.viewingScope')}:{' '}
+              <strong className="font-semibold text-[#18201d] dark:text-white">
+                {selectedMemberId === 'all'
+                  ? t('dash.entireFamily')
+                  : memName(state.members.find((m) => m.id === selectedMemberId))}
+              </strong>
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={leaveSampleToSignup}
+              className="wdw-btn-secondary inline-flex min-h-[36px] items-center px-3 text-xs font-semibold"
+            >
+              {t('layout.createOwnHousehold')}
+            </button>
+            <button
+              type="button"
+              onClick={signOut}
+              className="wdw-btn-quiet inline-flex min-h-[36px] items-center gap-1.5 px-2.5 text-xs font-semibold"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>{t('layout.exitSample')}</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Persistent Save Confirmation & Older-Month Jump Strip */}
+      {lastSaveNotice && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#10B981]/35 bg-[#b0f0d6]/30 px-4 py-3 text-xs font-semibold text-[#003527] dark:border-[#0F766E] dark:bg-[#064E3B]/40 dark:text-[#b0f0d6]"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#059669]" />
+            <span>
+              {lastSaveNotice.isEdit
+                ? t('save.updatedLine', {
+                    merchant: entityText(lastSaveNotice.merchant),
+                    amount: formatMoney(lastSaveNotice.amount, lastSaveNotice.currency, privacyMode),
+                    status:
+                      lastSaveNotice.persistence === 'synced'
+                        ? t('save.synced')
+                        : t('save.onDevice'),
+                  })
+                : t('save.recordedLine', {
+                    merchant: entityText(lastSaveNotice.merchant),
+                    amount: formatMoney(lastSaveNotice.amount, lastSaveNotice.currency, privacyMode),
+                    status:
+                      lastSaveNotice.persistence === 'synced'
+                        ? t('save.synced')
+                        : t('save.onDevice'),
+                  })}
+            </span>
+            {lastSaveNotice.monthKey !== selectedMonth && (
+              <span className="rounded-full bg-white/80 px-2 py-0.5 text-[11px] font-bold text-[#78350F] dark:bg-[#131b2e] dark:text-[#fde68a]">
+                {t('save.addedToOtherMonth', { month: formatMonth(lastSaveNotice.monthKey) })}
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            {lastSaveNotice.monthKey !== selectedMonth && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedMonth(lastSaveNotice.monthKey);
+                  dismissLastSaveNotice();
+                }}
+                className="wdw-btn-primary inline-flex min-h-[34px] items-center px-3 text-xs font-bold"
+              >
+                {t('save.openMonth', { month: formatMonth(lastSaveNotice.monthKey) })}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={dismissLastSaveNotice}
+              aria-label={t('a11y.dismissToast')}
+              className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg hover:bg-black/5"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Header row with one unmistakable Add transaction action */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#131b2e] sm:text-[32px] sm:leading-[40px] dark:text-white">
+          <h1 className="font-editorial text-2xl font-semibold tracking-tight text-[#003527] sm:text-[34px] sm:leading-[40px] dark:text-[#f2f5f3]">
             {t('dash.title')}
           </h1>
-          <p className="mt-0.5 text-sm text-[#404944] dark:text-[#bfc9c3]">
+          <p className="mt-0.5 text-sm text-[#4a544f] dark:text-[#b7c4be]">
             {formatMonth(selectedMonth)} •{' '}
             {selectedMemberId === 'all'
               ? t('dash.entireFamily')
@@ -362,20 +678,53 @@ export const DashboardView: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveView('reports')}
-            className="min-h-[40px] rounded-lg border border-[#bfc9c3]/70 bg-white px-3.5 py-2 text-xs font-semibold text-[#131b2e] hover:bg-[#f2f3ff] dark:border-[#2f3b52] dark:bg-[#131b2e] dark:text-[#eef0ff] dark:hover:bg-[#1c2640]"
+            className="wdw-btn-secondary inline-flex min-h-[40px] items-center px-3.5 py-2 text-xs font-semibold"
           >
             {t('dash.monthlyStatement')}
           </button>
           <button
             type="button"
             onClick={() => openQuickAdd(null)}
-            className="wdw-btn-primary inline-flex min-h-[40px] items-center gap-1.5 px-4 py-2 text-xs font-semibold shadow-sm"
+            className="wdw-btn-primary inline-flex min-h-[40px] items-center gap-1.5 px-4 py-2 text-xs font-bold shadow-xs"
           >
             <Plus className="h-4 w-4" />
-            {t('dash.quickEntry')}
+            <span>{t('layout.addTransaction')}</span>
           </button>
         </div>
       </div>
+
+      {/* Empty Household Welcome Ledger */}
+      {state.transactions.length === 0 && (
+        <section className="wdw-ledger-sheet p-6 text-center sm:p-8">
+          <div className="mx-auto max-w-md space-y-3">
+            <h2 className="text-lg font-bold text-[#003527] dark:text-[#b0f0d6]">
+              {t('dash.welcomeEmptyTitle')}
+            </h2>
+            <p className="text-xs leading-relaxed text-[#404944] dark:text-[#bfc9c3]">
+              {t('dash.welcomeEmptyDesc')} ({entityText(state.settings.householdName)} · {baseCurrency})
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => openQuickAdd(null)}
+                className="wdw-btn-primary inline-flex min-h-[44px] items-center gap-1.5 px-5 py-2.5 text-sm font-bold shadow-sm"
+              >
+                <Plus className="h-4 w-4" />
+                <span>{t('dash.addFirstTx')}</span>
+              </button>
+              {roleCapabilities.canManageSettings && (
+                <button
+                  type="button"
+                  onClick={() => setActiveView('settings')}
+                  className="wdw-btn-secondary inline-flex min-h-[44px] items-center px-4 py-2 text-xs font-semibold"
+                >
+                  {t('nav.settings')}
+                </button>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* 4-Step Family Financial Shield Onboarding Checklist */}
       {showShieldChecklist && (!authSession || !authSession.isDemo || state.transactions.length === 0) && (
@@ -472,140 +821,130 @@ export const DashboardView: React.FC = () => {
         </div>
       )}
 
-      {/* Top KPI Banking Summary Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="wdw-card p-6">
-          <div className="flex items-center justify-between">
-            <span className="label-caps text-[#404944] dark:text-[#bfc9c3]">
-              {t('dash.monthlyIncome')}
-            </span>
-            <span className="rounded-lg bg-[#0F766E]/10 p-2 text-[#0F766E] dark:bg-[#004d47]/50 dark:text-[#6ac0b6]">
-              <ArrowUpRight className="h-4 w-4" />
-            </span>
-          </div>
-          <div className="font-numeric mt-2.5 text-2xl font-bold text-[#131b2e] dark:text-white">
-            {formatMoney(summary.income, baseCurrency, privacyMode)}
-          </div>
-          <div className="font-numeric mt-1.5 text-xs font-medium text-[#0F766E] dark:text-[#6ac0b6]">
-            {t('dash.vsPriorMonth', {
-              delta: incomeDelta >= 0 ? `+${incomeDelta}%` : `${incomeDelta}%`,
-            })}
-          </div>
-        </div>
-
-        <div className="wdw-card p-6">
-          <div className="flex items-center justify-between">
-            <span className="label-caps text-[#404944] dark:text-[#bfc9c3]">
-              {t('dash.monthlySpending')}
-            </span>
-            <span className="rounded-lg bg-[#FEF3C7] p-2 text-[#D97706] dark:bg-[#904d00]/40 dark:text-[#fe932c]">
-              <ArrowDownRight className="h-4 w-4" />
-            </span>
-          </div>
-          <div className="font-numeric mt-2.5 text-2xl font-bold text-[#131b2e] dark:text-white">
-            {formatMoney(summary.expense, baseCurrency, privacyMode)}
-          </div>
-          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[#404944] dark:text-[#bfc9c3]">
-            <span className="font-numeric">
-              {t('dash.vsPriorShort', {
-                delta: expenseDelta >= 0 ? `+${expenseDelta}%` : `${expenseDelta}%`,
-              })}
-            </span>
-            <span>•</span>
-            <span className="font-numeric rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-semibold text-[#904d00] dark:bg-[#904d00]/40 dark:text-[#ffdcc3]">
-              {t('dash.safePerDay', {
-                amt: formatMoney(pace.dailySafeToSpend, baseCurrency, privacyMode),
-              })}
-            </span>
-          </div>
-        </div>
-
-        <div className="wdw-card p-6">
-          <div className="flex items-center justify-between">
-            <span className="label-caps text-[#404944] dark:text-[#bfc9c3]">
-              {t('dash.netCashflow')}
-            </span>
-            <span className="rounded-lg bg-[#10B981]/12 p-2 text-[#064E3B] dark:bg-[#064E3B]/50 dark:text-[#b0f0d6]">
-              <Sparkles className="h-4 w-4" />
-            </span>
-          </div>
-          <div
-            className={`font-numeric mt-2.5 text-2xl font-bold ${
-              summary.netSavings >= 0
-                ? 'text-[#10B981]'
-                : 'text-[#ba1a1a] dark:text-[#ffdad6]'
-            }`}
-          >
-            {summary.netSavings >= 0 ? '+' : ''}
-            {formatMoney(summary.netSavings, baseCurrency, privacyMode)}
-          </div>
-          <div className="mt-1.5 text-xs text-[#404944] dark:text-[#bfc9c3]">
-            {t('dash.savingsRate')}{' '}
-            <span className="font-numeric font-semibold text-[#064E3B] dark:text-[#b0f0d6]">
-              {summary.savingsRate}%
-            </span>
-          </div>
-        </div>
-
-        {/* Signature Shared Household Net Worth Vault Card */}
-        <div className="wdw-hero-vault flex flex-col justify-between p-6">
-          <div className="flex items-center justify-between gap-2">
-            <span className="label-caps inline-flex items-center gap-1.5 text-[#A7F3D0]">
-              <Wallet className="h-3.5 w-3.5" />
-              {t('dash.familyNetWorth')}
-            </span>
+      {/* Unified Account-Book Monthly Statement: Money In, Money Out, Remaining Balance */}
+      <section
+        aria-label={t('dash.monthlyStatement')}
+        className="wdw-ledger-sheet wdw-ledger-ruled grid grid-cols-1 divide-y divide-[#18201d]/10 overflow-hidden sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-[#2a3b35]"
+      >
+        <div className="flex items-center justify-between gap-3 bg-white px-4 py-3.5 sm:block sm:p-6 dark:bg-[#15211e]">
+          <div>
             <div className="flex items-center gap-2">
-              <HouseholdAvatarStack members={state.members} max={3} />
-              <button
-                type="button"
-                onClick={() => updateSettings({ privacyMode: !privacyMode })}
-                aria-label={privacyMode ? 'Show net worth amounts' : 'Mask net worth amounts'}
-                title={t('layout.privacyTitle')}
-                className="rounded-lg bg-white/10 p-1.5 text-[#A7F3D0] transition hover:bg-white/20 hover:text-white"
-              >
-                {privacyMode ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-              </button>
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#003527]/8 text-[#003527] dark:bg-[#064e3b]/50 dark:text-[#b0f0d6]">
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </span>
+              <span className="label-caps text-[#4a544f] dark:text-[#b7c4be]">
+                {t('dash.monthlyIncome')}
+              </span>
+            </div>
+            <div className="font-numeric mt-1 text-xs font-medium text-[#0F766E] sm:hidden dark:text-[#6ac0b6]">
+              {t('dash.vsPriorMonth', {
+                delta: incomeDelta >= 0 ? `+${incomeDelta}%` : `${incomeDelta}%`,
+              })}
             </div>
           </div>
-          <div className="font-numeric mt-2.5 text-2xl font-bold text-white">
-            {formatMoney(netWorth.netWorth, baseCurrency, privacyMode)}
-          </div>
-          <div className="font-numeric mt-1.5 text-xs text-[#A7F3D0]">
-            {t('dash.assetsShort', {
-              amt: formatMoney(netWorth.assets, baseCurrency, privacyMode, true),
-            })}{' '}
-            • {t('dash.sixMonthTag')}{' '}
-            <span className="font-semibold text-white">
-              {netWorth6MoDelta >= 0 ? '+' : ''}
-              {formatMoney(netWorth6MoDelta, baseCurrency, privacyMode, true)}
-            </span>
+          <div className="text-right">
+            <div className="font-numeric text-xl font-bold whitespace-nowrap text-[#18201d] sm:mt-3 sm:text-[28px] dark:text-white">
+              {formatMoney(summary.income, baseCurrency, privacyMode)}
+            </div>
+            <div className="font-numeric mt-1.5 hidden text-xs font-medium text-[#0F766E] sm:block dark:text-[#6ac0b6]">
+              {t('dash.vsPriorMonth', {
+                delta: incomeDelta >= 0 ? `+${incomeDelta}%` : `${incomeDelta}%`,
+              })}
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Charts Grid */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="wdw-card p-6 lg:col-span-7">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-base font-semibold text-[#131b2e] dark:text-white">
-              {t('dash.trendTitle')}
-            </h2>
-            <span className="text-xs text-[#404944] dark:text-[#bfc9c3]">
-              {t('dash.incomeVsSpend')}
-            </span>
+        <div className="flex items-center justify-between gap-3 bg-white px-4 py-3.5 sm:block sm:p-6 dark:bg-[#15211e]">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#FEF3C7] text-[#904d00] dark:bg-[#904d00]/40 dark:text-[#fde68a]">
+                <ArrowDownRight className="h-3.5 w-3.5" />
+              </span>
+              <span className="label-caps text-[#4a544f] dark:text-[#b7c4be]">
+                {t('dash.monthlySpending')}
+              </span>
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-[#4a544f] sm:hidden dark:text-[#b7c4be]">
+              <span className="font-numeric rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-semibold text-[#78350F] dark:bg-[#904d00]/40 dark:text-[#fde68a]">
+                {t('dash.safePerDay', {
+                  amt: formatMoney(pace.dailySafeToSpend, baseCurrency, privacyMode),
+                })}
+              </span>
+            </div>
           </div>
-          <CashflowChart data={trendData} currency={baseCurrency} privacyMode={privacyMode} />
+          <div className="text-right">
+            <div className="font-numeric text-xl font-bold whitespace-nowrap text-[#18201d] sm:mt-3 sm:text-[28px] dark:text-white">
+              {formatMoney(summary.expense, baseCurrency, privacyMode)}
+            </div>
+            <div className="mt-1.5 hidden flex-wrap items-center justify-end gap-2 text-xs text-[#4a544f] sm:flex dark:text-[#b7c4be]">
+              <span className="font-numeric">
+                {t('dash.vsPriorShort', {
+                  delta: expenseDelta >= 0 ? `+${expenseDelta}%` : `${expenseDelta}%`,
+                })}
+              </span>
+              <span className="font-numeric rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-semibold text-[#78350F] dark:bg-[#904d00]/40 dark:text-[#fde68a]">
+                {t('dash.safePerDay', {
+                  amt: formatMoney(pace.dailySafeToSpend, baseCurrency, privacyMode),
+                })}
+              </span>
+            </div>
+          </div>
         </div>
 
-        <div className="wdw-card p-6 lg:col-span-5">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-base font-semibold text-[#131b2e] dark:text-white">
-              {t('dash.spendingByCategory')}
-            </h2>
+        <div className="flex items-center justify-between gap-3 bg-[#003527]/[0.04] px-4 py-3.5 sm:block sm:p-6 dark:bg-[#064e3b]/30">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#003527]/12 text-[#003527] dark:bg-[#064e3b]/60 dark:text-[#b0f0d6]">
+                <Sparkles className="h-3.5 w-3.5" />
+              </span>
+              <span className="label-caps text-[#003527] dark:text-[#b0f0d6]">
+                {t('dash.netCashflow')}
+              </span>
+            </div>
+            <div className="mt-1 text-xs text-[#4a544f] sm:hidden dark:text-[#b7c4be]">
+              {t('dash.savingsRate')}{' '}
+              <span className="font-numeric font-semibold text-[#003527] dark:text-[#b0f0d6]">
+                {summary.savingsRate}%
+              </span>
+            </div>
+          </div>
+          <div className="text-right">
+            <div
+              className={`font-numeric text-xl font-bold whitespace-nowrap sm:mt-3 sm:text-[28px] ${
+                summary.netSavings >= 0
+                  ? 'text-[#003527] dark:text-[#b0f0d6]'
+                  : 'text-[#b42318] dark:text-[#fda29b]'
+              }`}
+            >
+              {summary.netSavings >= 0 && !privacyMode ? '+' : ''}
+              {formatMoney(summary.netSavings, baseCurrency, privacyMode)}
+            </div>
+            <div className="mt-1.5 hidden text-xs text-[#4a544f] sm:block dark:text-[#b7c4be]">
+              {t('dash.savingsRate')}{' '}
+              <span className="font-numeric font-semibold text-[#003527] dark:text-[#b0f0d6]">
+                {summary.savingsRate}%
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Where It Went: Category Breakdown + Inline Detail Panel on Desktop */}
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="wdw-card p-5 sm:p-6 lg:col-span-7">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold text-[#18201d] dark:text-white">
+                {t('dash.spendingByCategory')}
+              </h2>
+              <p className="mt-0.5 text-xs text-[#4a544f] dark:text-[#b7c4be]">
+                {t('dash.catSelectHint')}
+              </p>
+            </div>
             <button
               type="button"
               onClick={() => setActiveView('budgets')}
-              className="text-xs font-semibold text-[#0F766E] hover:underline dark:text-[#6ac0b6]"
+              className="wdw-btn-quiet px-2 py-1 text-xs font-semibold"
             >
               {t('dash.manageBudgets')}
             </button>
@@ -620,7 +959,122 @@ export const DashboardView: React.FC = () => {
             }))}
             currency={baseCurrency}
             privacyMode={privacyMode}
+            selectedId={selectedCategoryId}
+            onSelectSlice={(id) =>
+              setSelectedCategoryId((prev) => (prev === id ? null : id))
+            }
           />
+        </div>
+
+        {/* Desktop Inline Detail Disclosure beside Spending Breakdown */}
+        {isDesktop && (
+          <div
+            className={`wdw-ledger-sheet p-5 sm:p-6 lg:col-span-5 ${
+              selectedCategoryRow ? 'border-l-[3px] border-l-[#d97706]' : ''
+            }`}
+          >
+            {selectedCategoryRow ? (
+              renderCategoryEntriesContent(false)
+            ) : (
+              <div className="space-y-4">
+                <div className="border-b border-[#18201d]/10 pb-3 dark:border-[#2a3b35]">
+                  <span className="label-caps text-[#003527] dark:text-[#b0f0d6]">
+                    {formatMonth(selectedMonth)}
+                  </span>
+                  <h3 className="font-editorial mt-1 text-base font-semibold text-[#18201d] dark:text-white">
+                    {t('dash.spendingByCategory')}
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-[#4a544f] dark:text-[#b7c4be]">
+                    {t('dash.catSelectHint')}
+                  </p>
+                </div>
+                {topQuickCategories.length > 0 && (
+                  <div className="space-y-2">
+                    {topQuickCategories.map((item) => (
+                      <button
+                        key={item.category.id}
+                        type="button"
+                        onClick={() => setSelectedCategoryId(item.category.id)}
+                        className="wdw-btn-secondary flex min-h-[42px] w-full items-center justify-between gap-2 px-3.5 py-2 text-left text-xs font-semibold"
+                      >
+                        <span className="break-words">
+                          {item.category.icon} {catName(item.category)}
+                        </span>
+                        <span className="font-numeric shrink-0 text-right font-bold text-[#003527] dark:text-[#b0f0d6]">
+                          {formatMoney(item.spent, baseCurrency, privacyMode)}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* Separate Planning, Net Worth & Family Projections Section */}
+      <div className="space-y-6 border-t border-[#18201d]/10 pt-6 dark:border-[#2a3b35]">
+        <h2 className="label-caps text-[#4a544f] dark:text-[#b7c4be]">
+          {t('dash.planningToolsHeading')}
+        </h2>
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Visually distinct Shared Household Net Worth Card */}
+          <div className="wdw-hero-vault flex flex-col justify-between p-6 lg:col-span-5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="label-caps inline-flex items-center gap-1.5 text-[#A7F3D0]">
+                <Wallet className="h-3.5 w-3.5" />
+                {t('dash.familyNetWorth')}
+              </span>
+              <div className="flex items-center gap-2">
+                <HouseholdAvatarStack members={state.members} max={3} />
+                <button
+                  type="button"
+                  onClick={() => updateSettings({ privacyMode: !privacyMode })}
+                  aria-label={
+                    language === 'gu'
+                      ? privacyMode
+                        ? 'કુલ સંપત્તિની રકમ બતાવો'
+                        : 'કુલ સંપત્તિની રકમ છુપાવો'
+                      : privacyMode
+                      ? 'Show net worth amounts'
+                      : 'Mask net worth amounts'
+                  }
+                  title={t('layout.privacyTitle')}
+                  className="rounded-lg bg-white/10 p-1.5 text-[#A7F3D0] transition hover:bg-white/20 hover:text-white"
+                >
+                  {privacyMode ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                </button>
+              </div>
+            </div>
+            <div className="font-numeric mt-3 text-right text-3xl font-bold text-white">
+              {formatMoney(netWorth.netWorth, baseCurrency, privacyMode)}
+            </div>
+            <p className="mt-1.5 text-xs text-[#d1fae5]">{t('dash.netWorthSub')}</p>
+            <div className="font-numeric mt-3 border-t border-white/15 pt-2.5 text-xs text-[#A7F3D0]">
+              {t('dash.assetsShort', {
+                amt: formatMoney(netWorth.assets, baseCurrency, privacyMode, true),
+              })}{' '}
+              • {t('dash.sixMonthTag')}{' '}
+              <span className="font-semibold text-white">
+                {netWorth6MoDelta >= 0 && !privacyMode ? '+' : ''}
+                {formatMoney(netWorth6MoDelta, baseCurrency, privacyMode, true)}
+              </span>
+            </div>
+          </div>
+
+          <div className="wdw-card p-6 lg:col-span-7">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-base font-semibold text-[#131b2e] dark:text-white">
+                {t('dash.trendTitle')}
+              </h2>
+              <span className="text-xs text-[#404944] dark:text-[#bfc9c3]">
+                {t('dash.incomeVsSpend')}
+              </span>
+            </div>
+            <CashflowChart data={trendData} currency={baseCurrency} privacyMode={privacyMode} />
+          </div>
         </div>
       </div>
 

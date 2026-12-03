@@ -407,3 +407,22 @@ export function createGuestDemoSession(presetIndex = 0): AuthSession {
   persistAuthSession(session);
   return session;
 }
+
+export function createIndianSampleSession(): AuthSession {
+  const session: AuthSession = {
+    token: `sample-inr-${Date.now()}`,
+    userId: 'sample-patel-admin',
+    householdId: 'hh-sample-inr',
+    householdName: 'Patel Household',
+    name: 'Aarav Patel',
+    email: 'sample@dhanora.app',
+    role: 'admin',
+    memberId: 'in-m-aarav',
+    avatar: '🧑🏽‍💼',
+    planTier: 'plus',
+    isDemo: true,
+    isSampleHousehold: true,
+  };
+  persistAuthSession(session);
+  return session;
+}

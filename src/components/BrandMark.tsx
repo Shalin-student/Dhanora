@@ -7,7 +7,11 @@ export const BrandMark: React.FC<{
   className?: string;
 }> = ({ size = 'md', className = '' }) => {
   const dims =
-    size === 'sm' ? 'h-8 w-8 rounded-lg' : size === 'lg' ? 'h-12 w-12 rounded-2xl' : 'h-10 w-10 rounded-xl';
+    size === 'sm'
+      ? 'h-7 w-7 rounded-lg sm:h-8 sm:w-8'
+      : size === 'lg'
+      ? 'h-12 w-12 rounded-2xl'
+      : 'h-10 w-10 rounded-xl';
   const svgPx = size === 'sm' ? 16 : size === 'lg' ? 24 : 20;
   const svgSize = size === 'sm' ? 'h-4 w-4' : size === 'lg' ? 'h-6 w-6' : 'h-5 w-5';
 
@@ -61,11 +65,18 @@ export const BrandWordmark: React.FC<{
   forceLight = false,
 }) => {
   const titleSize =
-    size === 'sm' ? 'text-[13px] sm:text-sm' : size === 'lg' ? 'text-lg sm:text-xl' : 'text-[14px] sm:text-base';
+    size === 'sm'
+      ? 'text-[12.5px] sm:text-sm'
+      : size === 'lg'
+      ? 'text-lg sm:text-xl'
+      : 'text-[14px] sm:text-base';
 
   return (
     <span className={`block min-w-0 ${className}`}>
-      <span dir="ltr" className={`block truncate leading-tight ${titleSize}`}>
+      <span
+        dir="ltr"
+        className={`block leading-tight ${size === 'sm' ? 'whitespace-nowrap' : 'truncate'} ${titleSize}`}
+      >
         <span
           className={`font-extrabold tracking-[-0.03em] text-[#131b2e]${
             forceLight ? '' : ' dark:text-white'
@@ -121,7 +132,7 @@ export const BrandLogoButton: React.FC<{
       type="button"
       onClick={onClick}
       aria-label={ariaLabel}
-      className={`inline-flex min-h-[44px] min-w-[44px] max-w-full cursor-pointer items-center gap-2.5 rounded-xl px-1 py-1 text-left transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] ${className}`}
+      className={`inline-flex min-h-[44px] min-w-[44px] max-w-full shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-0.5 py-1 text-left transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] sm:gap-2.5 sm:px-1 ${className}`}
     >
       <BrandMark size={size} />
       <BrandWordmark

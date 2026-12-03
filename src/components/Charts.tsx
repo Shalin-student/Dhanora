@@ -118,23 +118,43 @@ export const CategoryDonutChart: React.FC<{
   currency: CurrencyCode;
   privacyMode: boolean;
   centerLabel?: string;
-}> = ({ slices, currency, privacyMode, centerLabel }) => {
+  selectedId?: string | null;
+  onSelectSlice?: (sliceId: string) => void;
+}> = ({ slices, currency, privacyMode, centerLabel, selectedId, onSelectSlice }) => {
   const { t } = useI18n();
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const resolvedCenter = centerLabel ?? t('charts.totalSpend');
   const nonZero = slices.filter((s) => s.value > 0);
   const total = nonZero.reduce((sum, s) => sum + s.value, 0);
 
   const radius = 56;
   const circumference = 2 * Math.PI * radius;
-  let cumulativeOffset = 0;
 
+  const sliceArcs = nonZero.reduce<Array<{ slice: DonutSlice; dash: number; gap: number; offset: number; nextCumulative: number }>>(
+    (acc, slice) => {
+      const prevCumulative = acc.length > 0 ? acc[acc.length - 1].nextCumulative : 0;
+      const fraction = total > 0 ? slice.value / total : 0;
+      const dash = fraction * circumference;
+      const gap = circumference - dash;
+      acc.push({
+        slice,
+        dash,
+        gap,
+        offset: -prevCumulative,
+        nextCumulative: prevCumulative + dash,
+      });
+      return acc;
+    },
+    []
+  );
+
+  const activeId = hoveredId ?? selectedId ?? null;
   const activeSlice = nonZero.find((s) => s.id === activeId);
 
   return (
-    <div className="flex flex-col items-center gap-4 xl:flex-row">
-      <div className="relative h-40 w-40 shrink-0">
-        <svg viewBox="0 0 140 140" className="h-full w-full -rotate-90">
+    <div className="flex flex-col items-center gap-5 md:flex-row md:items-start">
+      <div className="relative h-40 w-40 shrink-0 self-center">
+        <svg viewBox="0 0 140 140" className="h-full w-full -rotate-90" aria-hidden="true">
           <circle
             cx="70"
             cy="70"
@@ -144,12 +164,7 @@ export const CategoryDonutChart: React.FC<{
             className="text-slate-100 dark:text-slate-800"
             strokeWidth="18"
           />
-          {nonZero.map((slice) => {
-            const fraction = total > 0 ? slice.value / total : 0;
-            const dash = fraction * circumference;
-            const gap = circumference - dash;
-            const offset = -cumulativeOffset;
-            cumulativeOffset += dash;
+          {sliceArcs.map(({ slice, dash, gap, offset }) => {
             const isActive = activeId === slice.id;
 
             return (
@@ -164,14 +179,15 @@ export const CategoryDonutChart: React.FC<{
                 strokeDasharray={`${dash} ${gap}`}
                 strokeDashoffset={offset}
                 className="cursor-pointer transition-all duration-200"
-                onMouseEnter={() => setActiveId(slice.id)}
-                onMouseLeave={() => setActiveId(null)}
+                onMouseEnter={() => setHoveredId(slice.id)}
+                onMouseLeave={() => setHoveredId(null)}
+                onClick={() => onSelectSlice?.(slice.id)}
               />
             );
           })}
         </svg>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-3 text-center">
-          <span className="text-[11px] font-medium text-[#404944] dark:text-[#bfc9c3]">
+          <span className="text-[11px] leading-tight font-medium text-[#404944] dark:text-[#bfc9c3]">
             {activeSlice ? activeSlice.label : resolvedCenter}
           </span>
           <span className="font-numeric mt-0.5 text-sm font-bold text-[#131b2e] dark:text-white">
@@ -185,40 +201,48 @@ export const CategoryDonutChart: React.FC<{
         </div>
       </div>
 
-      <div className="w-full min-w-0 flex-1 space-y-2">
+      <div className="w-full min-w-0 flex-1 space-y-1">
         {nonZero.length === 0 ? (
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-[#4a544f] dark:text-[#b7c4be]">
             {t('charts.noExpenses')}
           </p>
         ) : (
-          nonZero.slice(0, 6).map((slice) => {
+          nonZero.slice(0, 8).map((slice) => {
             const pct = total > 0 ? Math.round((slice.value / total) * 100) : 0;
+            const isSelected = selectedId === slice.id;
             return (
-              <div
+              <button
                 key={slice.id}
-                onMouseEnter={() => setActiveId(slice.id)}
-                onMouseLeave={() => setActiveId(null)}
-                className="flex min-w-0 cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1 text-xs transition hover:bg-slate-100 dark:hover:bg-slate-800"
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => onSelectSlice?.(slice.id)}
+                onMouseEnter={() => setHoveredId(slice.id)}
+                onMouseLeave={() => setHoveredId(null)}
+                className={`flex min-h-[42px] w-full items-center justify-between gap-2.5 rounded-lg border-l-[3px] px-2.5 py-2 text-left text-xs transition ${
+                  isSelected
+                    ? 'border-l-[#d97706] bg-[#FEF3C7]/85 font-semibold text-[#78350F] ring-1 ring-[#d97706]/35 dark:bg-[#904d00]/30 dark:text-[#fde68a] dark:ring-[#f59e0b]/40'
+                    : 'border-l-transparent hover:bg-[#f7f4ee] dark:hover:bg-[#1b2925]'
+                }`}
               >
-                <div className="flex min-w-0 items-center gap-2">
+                <span className="flex min-w-0 items-center gap-2">
                   <span
                     className="h-2.5 w-2.5 shrink-0 rounded-full"
                     style={{ backgroundColor: slice.color }}
                   />
-                  <span className="truncate font-medium text-slate-700 dark:text-slate-200">
+                  <span className="whitespace-normal break-words leading-snug font-medium text-[#18201d] dark:text-[#f2f5f3]">
                     {slice.icon ? `${slice.icon} ` : ''}
                     {slice.label}
                   </span>
-                </div>
-                <div className="flex shrink-0 items-center gap-1.5">
-                  <span className="font-semibold text-slate-900 dark:text-white">
-                    {formatMoney(slice.value, currency, privacyMode, true)}
+                </span>
+                <span className="flex shrink-0 items-center gap-2">
+                  <span className="font-numeric text-right font-semibold text-[#18201d] dark:text-white">
+                    {formatMoney(slice.value, currency, privacyMode)}
                   </span>
-                  <span className="w-7 text-right text-slate-500 dark:text-slate-400">
+                  <span className="font-numeric w-8 text-right text-[#4a544f] dark:text-[#b7c4be]">
                     {pct}%
                   </span>
-                </div>
-              </div>
+                </span>
+              </button>
             );
           })
         )}

@@ -102,9 +102,9 @@ describe('Commercial SaaS Landing, Pricing, Role Sign-Up/Sign-In, Calculators & 
   it('renders Public SaaS Landing, toggles INR/USD Pricing, registers new Partner via Sign Up, signs out & signs back in with role preserved', async () => {
     render(<App />);
 
-    // Landing Hero & FAQ
-    expect(screen.getByText(/Build, grow, and protect your family/i)).toBeInTheDocument();
-    expect(screen.getByText('Everything in one calm family plan')).toBeInTheDocument();
+    // Landing Hero & Demonstrations
+    expect(screen.getByText(/Your family’s monthly account book/i)).toBeInTheDocument();
+    expect(screen.getByText(/See how three everyday questions work/i)).toBeInTheDocument();
 
     // Embedded Pricing switches currency INR <-> USD
     expect(screen.getByText('₹1')).toBeInTheDocument();
@@ -112,7 +112,7 @@ describe('Commercial SaaS Landing, Pricing, Role Sign-Up/Sign-In, Calculators & 
     expect(screen.getByText('$15')).toBeInTheDocument();
 
     // Open Sign Up, expand optional Role & Invite drawer, select Partner role -> role automatically detected inside app!
-    fireEvent.click(screen.getByRole('button', { name: 'Create free account' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Create free account' })[0]);
     fireEvent.change(screen.getByLabelText('Your Name'), { target: { value: 'Neha Shah' } });
     fireEvent.click(
       screen.getByRole('button', { name: /Joining with an Invite Code or as Partner/i })

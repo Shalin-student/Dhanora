@@ -3,7 +3,9 @@ import {
   ArrowLeftRight,
   BarChart3,
   Calculator,
+  CalendarCheck2,
   CalendarClock,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Cloud,
@@ -55,6 +57,7 @@ const NAV_GROUPS: Array<{
     groupKey: 'nav.groupMoney',
     items: [
       { id: 'dashboard', labelKey: 'nav.dashboard', icon: Home },
+      { id: 'review', labelKey: 'nav.review', icon: CalendarCheck2 },
       { id: 'transactions', labelKey: 'nav.transactions', icon: ArrowLeftRight },
       { id: 'receipts', labelKey: 'nav.receipts', icon: Receipt },
       { id: 'budgets', labelKey: 'nav.budgets', icon: PiggyBank },
@@ -111,10 +114,11 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     updateSettings,
     lockApp,
   } = useFinance();
-  const { t, formatMonth, memName, entityText, roleBadge } = useI18n();
+  const { language, t, formatMonth, memName, entityText, roleBadge } = useI18n();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [planningToolsOpen, setPlanningToolsOpen] = useState(true);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
@@ -135,7 +139,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   };
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-[#faf8ff] text-[#131b2e] dark:bg-[#0b1120] dark:text-[#eef0ff]">
+    <div className="min-h-screen overflow-x-clip bg-[#f7f4ee] text-[#18201d] dark:bg-[#0d1412] dark:text-[#f2f5f3]">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-[#064E3B] focus:px-3 focus:py-2 focus:text-xs focus:font-bold focus:text-white"
@@ -145,19 +149,19 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       {/* Mobile drawer backdrop */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 z-40 bg-[#131b2e]/50 backdrop-blur-xs lg:hidden"
+          className="fixed inset-0 z-40 bg-[#18201d]/50 backdrop-blur-xs lg:hidden"
           onClick={() => setMobileMenuOpen(false)}
         />
       )}
 
       {/* Grouped 4-Section Sidebar */}
       <aside
-        className={`no-print fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-[#bfc9c3]/45 bg-white transition-transform duration-200 dark:border-[#232f4f] dark:bg-[#131b2e] lg:translate-x-0 ${
+        className={`no-print fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-[#d7cfc2]/80 bg-[#fdfbf7] transition-transform duration-200 dark:border-[#2a3b35] dark:bg-[#121c19] lg:translate-x-0 ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
         aria-label={t('a11y.primaryNav')}
       >
-        <div className="flex h-16 items-center justify-between gap-2 border-b border-[#F1F5F9] px-4 dark:border-[#232f4f]">
+        <div className="flex h-16 items-center justify-between gap-2 border-b border-[#e6dfd2] px-4 dark:border-[#2a3b35]">
           <BrandLogoButton
             size="md"
             subtitle={entityText(state.settings.householdName)}
@@ -179,38 +183,60 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         </div>
 
         <nav className="flex-1 space-y-4 overflow-y-auto px-3 py-4">
-          {visibleGroups.map((group) => (
-            <div key={group.groupKey}>
-              <div className="label-caps mb-1.5 px-3 text-[#707974] dark:text-[#8d9791]">
-                {t(group.groupKey)}
+          {visibleGroups.map((group) => {
+            const isCollapsible = group.groupKey === 'nav.groupTools';
+            const groupHasActive = group.items.some((item) => item.id === activeView);
+            const isExpanded = !isCollapsible || planningToolsOpen || groupHasActive;
+            return (
+              <div key={group.groupKey}>
+                {isCollapsible ? (
+                  <button
+                    type="button"
+                    aria-expanded={isExpanded}
+                    onClick={() => setPlanningToolsOpen((prev) => !prev)}
+                    className="label-caps mb-1.5 flex w-full items-center justify-between rounded-md px-3 py-1 text-left text-[#707974] transition hover:bg-[#f2ede3]/70 hover:text-[#18201d] dark:text-[#8d9791] dark:hover:bg-[#1b2925] dark:hover:text-[#f2f5f3]"
+                  >
+                    <span>{t(group.groupKey)}</span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 transition-transform ${isExpanded ? '' : '-rotate-90'}`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                ) : (
+                  <div className="label-caps mb-1.5 px-3 text-[#707974] dark:text-[#8d9791]">
+                    {t(group.groupKey)}
+                  </div>
+                )}
+                {isExpanded && (
+                  <div className="space-y-0.5">
+                    {group.items.map((item) => {
+                      const Icon = item.icon;
+                      const active = activeView === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          aria-current={active ? 'page' : undefined}
+                          onClick={() => {
+                            setActiveView(item.id);
+                            setMobileMenuOpen(false);
+                          }}
+                          className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium transition ${
+                            active
+                              ? 'bg-[#003527]/10 font-semibold text-[#003527] ring-1 ring-[#003527]/15 dark:bg-[#064E3B]/45 dark:text-[#b0f0d6] dark:ring-[#80bea6]/25'
+                              : 'text-[#4a544f] hover:bg-[#f2ede3] hover:text-[#18201d] dark:text-[#b7c4be] dark:hover:bg-[#1b2925] dark:hover:text-white'
+                          }`}
+                        >
+                          <Icon className="h-4 w-4 shrink-0" />
+                          <span className="truncate">{t(item.labelKey)}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
-              <div className="space-y-0.5">
-                {group.items.map((item) => {
-                  const Icon = item.icon;
-                  const active = activeView === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      aria-current={active ? 'page' : undefined}
-                      onClick={() => {
-                        setActiveView(item.id);
-                        setMobileMenuOpen(false);
-                      }}
-                      className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium transition ${
-                        active
-                          ? 'bg-[#064E3B]/10 font-semibold text-[#064E3B] ring-1 ring-[#064E3B]/15 dark:bg-[#064E3B]/45 dark:text-[#b0f0d6] dark:ring-[#80bea6]/20'
-                          : 'text-[#404944] hover:bg-[#f2f3ff] hover:text-[#131b2e] dark:text-[#bfc9c3] dark:hover:bg-[#1c2640] dark:hover:text-white'
-                      }`}
-                    >
-                      <Icon className="h-4 w-4 shrink-0" />
-                      <span className="truncate">{t(item.labelKey)}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </nav>
 
         <div className="space-y-2.5 border-t border-[#F1F5F9] p-4 dark:border-[#232f4f]">
@@ -273,14 +299,16 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => openQuickAdd(null)}
-            className="wdw-btn-primary flex min-h-[40px] w-full items-center justify-center gap-2 px-4 py-2 text-sm font-semibold shadow-sm"
-          >
-            <Plus className="h-4 w-4" />
-            {t('layout.addTransaction')}
-          </button>
+          {activeView !== 'dashboard' && activeView !== 'transactions' && (
+            <button
+              type="button"
+              onClick={() => openQuickAdd(null)}
+              className="wdw-btn-primary flex min-h-[40px] w-full items-center justify-center gap-2 px-4 py-2 text-sm font-semibold shadow-sm"
+            >
+              <Plus className="h-4 w-4" />
+              {t('layout.addTransaction')}
+            </button>
+          )}
 
           <button
             type="button"
@@ -288,9 +316,9 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               setFeedbackOpen(true);
               setMobileMenuOpen(false);
             }}
-            className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#bfc9c3]/70 bg-white px-3 py-2 text-xs font-semibold text-[#404944] hover:bg-[#f2f3ff] dark:border-[#2f3b52] dark:bg-[#172036] dark:text-[#bfc9c3] dark:hover:bg-[#1c2640]"
+            className="wdw-btn-quiet flex w-full items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold"
           >
-            <MessageSquarePlus className="h-3.5 w-3.5 text-[#0F766E]" />
+            <MessageSquarePlus className="h-3.5 w-3.5 text-[#0F766E] dark:text-[#6ac0b6]" />
             <span>{t('fb.openBtn')}</span>
           </button>
         </div>
@@ -301,7 +329,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       {/* Main Column */}
       <div className="flex min-h-screen flex-col lg:pl-64">
         {/* Top Bar */}
-        <header className="no-print sticky top-0 z-30 flex flex-wrap items-center justify-between gap-2 border-b border-[#bfc9c3]/40 bg-[#faf8ff]/90 px-3 py-2 backdrop-blur-md dark:border-[#232f4f] dark:bg-[#0b1120]/90 sm:gap-3 sm:px-6 sm:py-3 lg:px-10">
+        <header className="no-print sticky top-0 z-30 flex flex-wrap items-center justify-between gap-2 border-b border-[#d7cfc2]/80 bg-[#f7f4ee]/92 px-3 py-2 backdrop-blur-md dark:border-[#2a3b35] dark:bg-[#0d1412]/92 sm:gap-3 sm:px-6 sm:py-3 lg:px-10">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-3">
             <button
               type="button"
@@ -371,6 +399,11 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            {authSession?.isDemo && activeView !== 'dashboard' && (
+              <span className="hidden rounded-full bg-[#FEF3C7] px-2.5 py-1 text-[11px] font-semibold text-[#78350F] md:inline-flex dark:bg-[#904d00]/35 dark:text-[#fde68a]">
+                {t('layout.sampleBadge')}
+              </span>
+            )}
             <LanguageToggle />
 
             {state.settings.syncEnabled !== false && (
@@ -502,7 +535,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       {/* Sleek Mobile Bottom Quick-Nav */}
       <nav
         aria-label="Mobile quick navigation"
-        className="no-print fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-[#bfc9c3]/45 bg-white/95 px-2 py-1.5 backdrop-blur-md lg:hidden dark:border-[#232f4f] dark:bg-[#131b2e]/95"
+        className="no-print fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-[#d7cfc2] bg-[#fdfbf7]/96 px-2 py-1.5 backdrop-blur-md lg:hidden dark:border-[#2a3b35] dark:bg-[#121c19]/96"
       >
         <button
           type="button"
@@ -513,7 +546,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           }`}
         >
           <Home className="h-4 w-4" />
-          <span aria-hidden="true">Home</span>
+          <span aria-hidden="true">{language === 'gu' ? 'હોમ' : 'Home'}</span>
         </button>
         <button
           type="button"
@@ -524,7 +557,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           }`}
         >
           <ArrowLeftRight className="h-4 w-4" />
-          <span aria-hidden="true">Ledger</span>
+          <span aria-hidden="true">{language === 'gu' ? 'ખાતાવહી' : 'Ledger'}</span>
         </button>
         <button
           type="button"
@@ -543,7 +576,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           }`}
         >
           <Target className="h-4 w-4" />
-          <span aria-hidden="true">Goals</span>
+          <span aria-hidden="true">{language === 'gu' ? 'લક્ષ્યો' : 'Goals'}</span>
         </button>
         <button
           type="button"
