@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dhanora-cache-v3';
+const CACHE_NAME = 'dhanora-cache-v4';
 const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon.svg', '/favicon.ico'];
 
 self.addEventListener('install', (event) => {

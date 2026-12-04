@@ -21,6 +21,11 @@ import {
   exchangeGoogleCode,
   verifyGoogleState,
 } from '../../server/edge/oauthCore.mjs';
+import {
+  mergeDependentStateUpdate,
+  sanitizeStateForRole,
+  validateStatePayload,
+} from '../../server/edge/stateGuard.mjs';
 
 const SESSION_COOKIE_NAME = 'hl_session';
 const rateBuckets = new Map();
@@ -80,23 +85,6 @@ function formatSessionCookie(request, token, maxAgeSeconds = 14 * 86400) {
     parts.push('Secure');
   }
   return parts.join('; ');
-}
-
-function sanitizeStateForRole(state, role) {
-  if (!state || typeof state !== 'object') return state;
-  if (role !== 'advisor' && role !== 'dependent') return state;
-  const { emergencyInfo: _strippedEmergency, settings, ...rest } = state;
-  const cleanSettings = settings
-    ? {
-        ...settings,
-        pinHash: undefined,
-        pinSalt: undefined,
-      }
-    : settings;
-  return {
-    ...rest,
-    settings: cleanSettings,
-  };
 }
 
 function resolveRequestOrigin(request, env) {
@@ -983,31 +971,28 @@ export async function onRequest(context) {
       const snap = await store.getSnapshot(householdId);
       return jsonResponse(request, env, 200, {
         ...snap,
-        state: sanitizeStateForRole(snap.state, role),
+        state: sanitizeStateForRole(snap.state, role, session?.memberId),
       });
     }
 
     if (method === 'PUT' && pathname === '/api/state') {
+      if (session && role === 'advisor') {
+        return jsonResponse(request, env, 403, { error: 'ADVISOR_READ_ONLY' });
+      }
       const body = await readJsonBody(request, 4 * 1024 * 1024);
-      if (!body || !body.state || !Array.isArray(body.state.transactions)) {
-        return jsonResponse(request, env, 400, { error: 'INVALID_STATE_PAYLOAD' });
+      const validation = validateStatePayload(body?.state);
+      if (!validation.ok) {
+        return jsonResponse(request, env, 400, {
+          error: validation.error,
+          detail: validation.detail,
+        });
       }
 
       let nextState = body.state;
-      if (session && (role === 'advisor' || role === 'dependent')) {
+      if (session && role === 'dependent') {
         const existing = (await store.getSnapshot(householdId))?.state;
         if (existing) {
-          nextState = {
-            ...nextState,
-            emergencyInfo: existing.emergencyInfo,
-            members: existing.members,
-            settings: {
-              ...nextState.settings,
-              pinEnabled: existing.settings?.pinEnabled ?? false,
-              pinHash: existing.settings?.pinHash,
-              pinSalt: existing.settings?.pinSalt,
-            },
-          };
+          nextState = mergeDependentStateUpdate(existing, body.state, session.memberId);
         }
       }
 
@@ -1024,7 +1009,7 @@ export async function onRequest(context) {
         return jsonResponse(request, env, 409, {
           error: 'SYNC_CONFLICT',
           serverRevision: result.snapshot.revision,
-          serverState: sanitizeStateForRole(result.snapshot.state, role),
+          serverState: sanitizeStateForRole(result.snapshot.state, role, session?.memberId),
           updatedAt: result.snapshot.updatedAt,
           activity: result.snapshot.activity,
         });
@@ -1056,6 +1041,9 @@ export async function onRequest(context) {
         return jsonResponse(request, env, 200, rec);
       }
       if (method === 'PUT') {
+        if (session && role === 'advisor') {
+          return jsonResponse(request, env, 403, { error: 'ADVISOR_READ_ONLY' });
+        }
         const body = await readJsonBody(request, 2 * 1024 * 1024);
         if (!body || typeof body.dataUrl !== 'string') {
           return jsonResponse(request, env, 400, { error: 'INVALID_RECEIPT_PAYLOAD' });
@@ -1075,6 +1063,9 @@ export async function onRequest(context) {
         return jsonResponse(request, env, 200, { ok: true, id });
       }
       if (method === 'DELETE') {
+        if (session && role === 'advisor') {
+          return jsonResponse(request, env, 403, { error: 'ADVISOR_READ_ONLY' });
+        }
         await store.deleteReceipt(id, householdId);
         return jsonResponse(request, env, 200, { ok: true, id });
       }

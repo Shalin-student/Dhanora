@@ -5,8 +5,40 @@ export const FREE_TIER_LIMITS = {
   maxGoals: 3,
 } as const;
 
-export function getEffectivePlanTier(settings?: Pick<AppSettings, 'planTier' | 'trialEndsAt'>): PlanTier {
+function parseBoundaryTimestamp(iso?: string | null): number {
+  if (!iso || typeof iso !== 'string') return Number.NaN;
+  const trimmed = iso.trim();
+  if (!trimmed) return Number.NaN;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return Date.parse(`${trimmed}T23:59:59.999Z`);
+  }
+  return Date.parse(trimmed);
+}
+
+export function isTrialExpired(
+  settings?: Pick<AppSettings, 'planTier' | 'trialEndsAt'> & { planExpiresAt?: string | null },
+  nowMs: number = Date.now()
+): boolean {
   const tier = settings?.planTier ?? 'free';
+  if (tier === 'free') return false;
+  const paidEnd = parseBoundaryTimestamp(settings?.planExpiresAt);
+  if (Number.isFinite(paidEnd) && paidEnd >= nowMs) {
+    return false;
+  }
+  const trialEnd = parseBoundaryTimestamp(settings?.trialEndsAt);
+  if (!Number.isFinite(trialEnd)) return false;
+  return trialEnd < nowMs;
+}
+
+export function getEffectivePlanTier(
+  settings?: Pick<AppSettings, 'planTier' | 'trialEndsAt'> & { planExpiresAt?: string | null },
+  nowMs: number = Date.now()
+): PlanTier {
+  const tier = settings?.planTier ?? 'free';
+  if (tier === 'free') return 'free';
+  if (isTrialExpired(settings, nowMs)) {
+    return 'free';
+  }
   return tier;
 }
 

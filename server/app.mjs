@@ -23,6 +23,11 @@ import {
   exchangeGoogleCode,
   verifyGoogleState,
 } from './edge/oauthCore.mjs';
+import {
+  mergeDependentStateUpdate,
+  sanitizeStateForRole,
+  validateStatePayload,
+} from './edge/stateGuard.mjs';
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -134,23 +139,6 @@ function formatSessionCookie(req, token, maxAgeSeconds = 14 * 86400) {
     parts.push('Secure');
   }
   return parts.join('; ');
-}
-
-function sanitizeStateForRole(state, role) {
-  if (!state || typeof state !== 'object') return state;
-  if (role !== 'advisor' && role !== 'dependent') return state;
-  const { emergencyInfo: _strippedEmergency, settings, ...rest } = state;
-  const cleanSettings = settings
-    ? {
-        ...settings,
-        pinHash: undefined,
-        pinSalt: undefined,
-      }
-    : settings;
-  return {
-    ...rest,
-    settings: cleanSettings,
-  };
 }
 
 function resolveRequestOrigin(req, configuredBaseUrl) {
@@ -286,8 +274,8 @@ export function createSyncServer(options = {}) {
       [
         "default-src 'self'",
         "script-src 'self' https://checkout.razorpay.com",
-        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-        "font-src 'self' https://fonts.gstatic.com data:",
+        "style-src 'self' 'unsafe-inline'",
+        "font-src 'self' data:",
         "img-src 'self' data: blob: https:",
         "connect-src 'self' https://api.razorpay.com https://checkout.razorpay.com",
         "frame-src https://api.razorpay.com https://checkout.stripe.com",
@@ -1006,7 +994,7 @@ export function createSyncServer(options = {}) {
               planTier: tier,
               billingCycle,
               currency: 'INR',
-              amountMinor: price?.amountMinor ?? 79900,
+              amountMinor: price?.amountMinor ?? 100,
               gstNumber: body?.gstNumber ? String(body.gstNumber).trim() : null,
               status: 'paid',
             });
@@ -1041,7 +1029,7 @@ export function createSyncServer(options = {}) {
               planTier: tier,
               billingCycle,
               currency,
-              amountMinor: price?.amountMinor ?? 79900,
+              amountMinor: price?.amountMinor ?? 100,
               gstNumber: body?.gstNumber ? String(body.gstNumber).trim() : null,
               status: 'sandbox_paid',
             });
@@ -1084,34 +1072,28 @@ export function createSyncServer(options = {}) {
           const snap = store.getSnapshot(householdId);
           sendJson(res, 200, {
             ...snap,
-            state: sanitizeStateForRole(snap.state, role),
+            state: sanitizeStateForRole(snap.state, role, session?.memberId),
           });
           return;
         }
 
         if (req.method === 'PUT' && pathname === '/api/state') {
+          if (session && role === 'advisor') {
+            sendJson(res, 403, { error: 'ADVISOR_READ_ONLY' });
+            return;
+          }
           const body = await readJsonBody(req, 6 * 1024 * 1024);
-          if (!body || !body.state || !Array.isArray(body.state.transactions)) {
-            sendJson(res, 400, { error: 'INVALID_STATE_PAYLOAD' });
+          const validation = validateStatePayload(body?.state);
+          if (!validation.ok) {
+            sendJson(res, 400, { error: validation.error, detail: validation.detail });
             return;
           }
 
           let nextState = body.state;
-          if (session && (role === 'advisor' || role === 'dependent')) {
-            // Preserve protected server fields from previous snapshot so restricted roles cannot alter them
+          if (session && role === 'dependent') {
             const existing = store.getSnapshot(householdId)?.state;
             if (existing) {
-              nextState = {
-                ...nextState,
-                emergencyInfo: existing.emergencyInfo,
-                members: existing.members,
-                settings: {
-                  ...nextState.settings,
-                  pinEnabled: existing.settings?.pinEnabled ?? false,
-                  pinHash: existing.settings?.pinHash,
-                  pinSalt: existing.settings?.pinSalt,
-                },
-              };
+              nextState = mergeDependentStateUpdate(existing, body.state, session.memberId);
             }
           }
 
@@ -1128,7 +1110,7 @@ export function createSyncServer(options = {}) {
             sendJson(res, 409, {
               error: 'SYNC_CONFLICT',
               serverRevision: result.snapshot.revision,
-              serverState: sanitizeStateForRole(result.snapshot.state, role),
+              serverState: sanitizeStateForRole(result.snapshot.state, role, session?.memberId),
               updatedAt: result.snapshot.updatedAt,
               activity: result.snapshot.activity,
             });
@@ -1174,6 +1156,10 @@ export function createSyncServer(options = {}) {
           }
 
           if (req.method === 'PUT') {
+            if (session && role === 'advisor') {
+              sendJson(res, 403, { error: 'ADVISOR_READ_ONLY' });
+              return;
+            }
             const body = await readJsonBody(req, 12 * 1024 * 1024);
             if (!body || typeof body.dataUrl !== 'string') {
               sendJson(res, 400, { error: 'INVALID_RECEIPT_PAYLOAD' });
@@ -1196,6 +1182,10 @@ export function createSyncServer(options = {}) {
           }
 
           if (req.method === 'DELETE') {
+            if (session && role === 'advisor') {
+              sendJson(res, 403, { error: 'ADVISOR_READ_ONLY' });
+              return;
+            }
             store.deleteReceipt(id, householdId);
             sendJson(res, 200, { ok: true, id });
             return;

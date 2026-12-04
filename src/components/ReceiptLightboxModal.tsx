@@ -64,7 +64,7 @@ export const ReceiptLightboxModal: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-[#131b2e]/70 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-[#18201d]/70 p-4 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="receipt-lightbox-title"
@@ -74,11 +74,11 @@ export const ReceiptLightboxModal: React.FC = () => {
         className="wdw-card-elevated flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#F1F5F9] px-5 py-3.5 dark:border-[#232f4f]">
+        <div className="flex items-center justify-between border-b border-[#e6dfd2] px-5 py-3.5 dark:border-[#24342f]">
           <div className="min-w-0">
             <h2
               id="receipt-lightbox-title"
-              className="truncate text-base font-bold text-[#131b2e] dark:text-white"
+              className="truncate text-base font-bold text-[#18201d] dark:text-white"
             >
               {t('lightbox.title', { merchant: tx.merchant })}
             </h2>
@@ -90,7 +90,7 @@ export const ReceiptLightboxModal: React.FC = () => {
           <button
             type="button"
             onClick={closeReceiptPreview}
-            className="rounded-lg p-1.5 text-[#707974] hover:bg-[#f2f3ff] dark:hover:bg-[#1c2640]"
+            className="rounded-lg p-1.5 text-[#707974] hover:bg-[#f2ede3] dark:hover:bg-[#1b2925]"
             aria-label={t('lightbox.close')}
           >
             <X className="h-5 w-5" />
@@ -98,7 +98,7 @@ export const ReceiptLightboxModal: React.FC = () => {
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-auto bg-[#f2f3ff] p-4 text-center dark:bg-[#0b1120]">
+        <div className="flex-1 overflow-auto bg-[#f2ede3] p-4 text-center dark:bg-[#0d1412]">
           {loading ? (
             <div className="py-16 text-xs font-medium text-[#404944] dark:text-[#bfc9c3]">
               {t('lightbox.loading')}
@@ -112,7 +112,7 @@ export const ReceiptLightboxModal: React.FC = () => {
             <img
               src={record.dataUrl}
               alt={t('lightbox.title', { merchant: tx.merchant })}
-              className={`mx-auto rounded-xl border border-[#bfc9c3]/50 shadow-sm transition-transform dark:border-[#2f3b52] ${
+              className={`mx-auto rounded-xl border border-[#bfc9c3]/50 shadow-sm transition-transform dark:border-[#2a3b35] ${
                 zoomed
                   ? 'max-w-none scale-125 cursor-zoom-out'
                   : 'max-h-[60vh] cursor-zoom-in object-contain'
@@ -131,13 +131,13 @@ export const ReceiptLightboxModal: React.FC = () => {
         </div>
 
         {/* Footer actions */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#F1F5F9] px-5 py-3 dark:border-[#232f4f]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#e6dfd2] px-5 py-3 dark:border-[#24342f]">
           <div className="flex items-center gap-2">
             {record?.mimeType.startsWith('image/') && (
               <button
                 type="button"
                 onClick={() => setZoomed((z) => !z)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] px-3 py-1.5 text-xs font-semibold text-[#131b2e] hover:bg-[#f2f3ff] dark:border-[#2f3b52] dark:text-[#eef0ff] dark:hover:bg-[#1c2640]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#cfc7b8] px-3 py-1.5 text-xs font-semibold text-[#18201d] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:text-[#f2f5f3] dark:hover:bg-[#1b2925]"
               >
                 {zoomed ? <ZoomOut className="h-3.5 w-3.5" /> : <ZoomIn className="h-3.5 w-3.5" />}
                 {zoomed ? t('lightbox.fit') : t('lightbox.zoom')}
@@ -147,7 +147,7 @@ export const ReceiptLightboxModal: React.FC = () => {
               <a
                 href={record.dataUrl}
                 download={record.fileName}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] px-3 py-1.5 text-xs font-semibold text-[#131b2e] hover:bg-[#f2f3ff] dark:border-[#2f3b52] dark:text-[#eef0ff] dark:hover:bg-[#1c2640]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#cfc7b8] px-3 py-1.5 text-xs font-semibold text-[#18201d] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:text-[#f2f5f3] dark:hover:bg-[#1b2925]"
               >
                 <Download className="h-3.5 w-3.5" />
                 {t('lightbox.download')}
@@ -156,7 +156,7 @@ export const ReceiptLightboxModal: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2">
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#CBD5E1] px-3 py-1.5 text-xs font-semibold text-[#131b2e] hover:bg-[#f2f3ff] dark:border-[#2f3b52] dark:text-[#eef0ff] dark:hover:bg-[#1c2640]">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#cfc7b8] px-3 py-1.5 text-xs font-semibold text-[#18201d] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:text-[#f2f5f3] dark:hover:bg-[#1b2925]">
               <Upload className="h-3.5 w-3.5" />
               {t('lightbox.replace')}
               <input

@@ -503,7 +503,7 @@ export const PublicPortal: React.FC = () => {
                   </svg>
                 </div>
 
-                <h3 className="mt-2 text-base font-bold text-[#131b2e] dark:text-white">
+                <h3 className="mt-2 text-base font-bold text-[#18201d] dark:text-white">
                   {t('pub.demo1Title')}
                 </h3>
                 <p className="mt-1 text-xs leading-relaxed text-[#404944] dark:text-[#bfc9c3]">
@@ -518,7 +518,7 @@ export const PublicPortal: React.FC = () => {
                     className={`min-h-[36px] rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
                       !addedMilkBill
                         ? 'wdw-marigold-active'
-                        : 'border border-[#131b2e]/15 bg-white text-[#404944] hover:bg-[#f2f3ff] dark:border-[#2f3b52] dark:bg-[#172036] dark:text-[#bfc9c3]'
+                        : 'border border-[#18201d]/15 bg-white text-[#404944] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-[#bfc9c3]'
                     }`}
                   >
                     {t('pub.demo1BeforeBtn')}
@@ -530,7 +530,7 @@ export const PublicPortal: React.FC = () => {
                     className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
                       addedMilkBill
                         ? 'wdw-marigold-active'
-                        : 'border border-[#131b2e]/15 bg-white text-[#404944] hover:bg-[#f2f3ff] dark:border-[#2f3b52] dark:bg-[#172036] dark:text-[#bfc9c3]'
+                        : 'border border-[#18201d]/15 bg-white text-[#404944] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-[#bfc9c3]'
                     }`}
                   >
                     {addedMilkBill ? <RotateCcw className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
@@ -538,12 +538,12 @@ export const PublicPortal: React.FC = () => {
                   </button>
                 </div>
 
-                <div className="mt-3.5 space-y-2 rounded-xl border border-[#131b2e]/10 bg-[#fbf9f4] p-3 text-xs dark:border-[#232f4f] dark:bg-[#131b2e]">
+                <div className="mt-3.5 space-y-2 rounded-xl border border-[#18201d]/10 bg-[#fbf9f4] p-3 text-xs dark:border-[#24342f] dark:bg-[#121c19]">
                   <div className="flex items-center justify-between">
                     <span className="text-[#404944] dark:text-[#bfc9c3]">
                       {isGu ? 'કરિયાણું અને રાશન' : 'Groceries'}
                     </span>
-                    <span className="font-numeric text-right font-bold text-[#131b2e] dark:text-white">
+                    <span className="font-numeric text-right font-bold text-[#18201d] dark:text-white">
                       {formatMoney(demoGroceriesTotal, 'INR', privacyMode)}
                     </span>
                   </div>
@@ -551,11 +551,11 @@ export const PublicPortal: React.FC = () => {
                     <span className="text-[#404944] dark:text-[#bfc9c3]">
                       {t('pub.statementMoneyOut')}
                     </span>
-                    <span className="font-numeric text-right font-semibold text-[#131b2e] dark:text-white">
+                    <span className="font-numeric text-right font-semibold text-[#18201d] dark:text-white">
                       {formatMoney(demoMonthlyOut, 'INR', privacyMode)}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between border-t border-[#131b2e]/10 pt-2 dark:border-[#232f4f]">
+                  <div className="flex items-center justify-between border-t border-[#18201d]/10 pt-2 dark:border-[#24342f]">
                     <span className="font-semibold text-[#003527] dark:text-[#b0f0d6]">
                       {t('pub.statementRemaining')}
                     </span>
@@ -581,7 +581,7 @@ export const PublicPortal: React.FC = () => {
                 <span className="text-xs font-bold text-[#003527] dark:text-[#b0f0d6]">
                   {t('pub.demo2Eyebrow')}
                 </span>
-                <h3 className="mt-2 text-base font-bold text-[#131b2e] dark:text-white">
+                <h3 className="mt-2 text-base font-bold text-[#18201d] dark:text-white">
                   {t('pub.demo2Title')}
                 </h3>
                 <p className="mt-1 text-xs leading-relaxed text-[#404944] dark:text-[#bfc9c3]">
@@ -612,7 +612,7 @@ export const PublicPortal: React.FC = () => {
                         className={`min-h-[36px] rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
                           active
                             ? 'wdw-marigold-active'
-                            : 'border border-[#131b2e]/15 bg-white text-[#404944] hover:bg-[#f2f3ff] dark:border-[#2f3b52] dark:bg-[#172036] dark:text-[#bfc9c3]'
+                            : 'border border-[#18201d]/15 bg-white text-[#404944] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-[#bfc9c3]'
                         }`}
                       >
                         {label}
@@ -621,7 +621,7 @@ export const PublicPortal: React.FC = () => {
                   })}
                 </div>
 
-                <div className="mt-3.5 rounded-xl border border-[#131b2e]/10 bg-[#fbf9f4] p-3 dark:border-[#232f4f] dark:bg-[#131b2e]">
+                <div className="mt-3.5 rounded-xl border border-[#18201d]/10 bg-[#fbf9f4] p-3 dark:border-[#24342f] dark:bg-[#121c19]">
                   <p className="text-xs leading-relaxed text-[#404944] dark:text-[#bfc9c3]">
                     {demoRole === 'partner'
                       ? t('pub.demoRolePartnerNote')
@@ -640,7 +640,7 @@ export const PublicPortal: React.FC = () => {
                         <span
                           className={
                             item.allowed
-                              ? 'font-medium text-[#131b2e] dark:text-white'
+                              ? 'font-medium text-[#18201d] dark:text-white'
                               : 'text-[#707974] line-through dark:text-[#8d9791]'
                           }
                         >
@@ -667,22 +667,22 @@ export const PublicPortal: React.FC = () => {
                 <span className="text-xs font-bold text-[#003527] dark:text-[#b0f0d6]">
                   {t('pub.demo3Eyebrow')}
                 </span>
-                <h3 className="mt-2 text-base font-bold text-[#131b2e] dark:text-white">
+                <h3 className="mt-2 text-base font-bold text-[#18201d] dark:text-white">
                   {t('pub.demo3Title')}
                 </h3>
                 <p className="mt-1 text-xs leading-relaxed text-[#404944] dark:text-[#bfc9c3]">
                   {t('pub.demo3Desc')}
                 </p>
 
-                <div className="mt-4 rounded-xl border border-[#131b2e]/10 bg-[#fbf9f4] p-3 text-xs dark:border-[#232f4f] dark:bg-[#131b2e]">
+                <div className="mt-4 rounded-xl border border-[#18201d]/10 bg-[#fbf9f4] p-3 text-xs dark:border-[#24342f] dark:bg-[#121c19]">
                   <div className="flex items-center justify-between">
                     <span className="text-[#404944] dark:text-[#bfc9c3]">{t('pub.demo3IncomeLabel')}</span>
-                    <span className="font-numeric font-bold text-[#131b2e] dark:text-white">
+                    <span className="font-numeric font-bold text-[#18201d] dark:text-white">
                       {formatMoney(1500000, 'INR', privacyMode)}
                     </span>
                   </div>
 
-                  <label className="mt-3 block font-semibold text-[#131b2e] dark:text-white">
+                  <label className="mt-3 block font-semibold text-[#18201d] dark:text-white">
                     <div className="flex items-center justify-between">
                       <span>{t('pub.demo3DeductionLabel')}</span>
                       <span className="font-numeric text-[#003527] dark:text-[#b0f0d6]">
@@ -700,12 +700,12 @@ export const PublicPortal: React.FC = () => {
                     />
                   </label>
 
-                  <div className="mt-3 space-y-1.5 border-t border-[#131b2e]/10 pt-2.5 dark:border-[#232f4f]">
+                  <div className="mt-3 space-y-1.5 border-t border-[#18201d]/10 pt-2.5 dark:border-[#24342f]">
                     <div className="flex items-center justify-between">
                       <span className="text-[#404944] dark:text-[#bfc9c3]">
                         {isGu ? 'નવી વ્યવસ્થા (FY 26-27)' : 'New Tax Regime (FY 26-27)'}
                       </span>
-                      <span className="font-numeric font-bold text-[#131b2e] dark:text-white">
+                      <span className="font-numeric font-bold text-[#18201d] dark:text-white">
                         {formatMoney(taxDemoResult.newRegimeTax, 'INR', privacyMode)}
                       </span>
                     </div>
@@ -713,7 +713,7 @@ export const PublicPortal: React.FC = () => {
                       <span className="text-[#404944] dark:text-[#bfc9c3]">
                         {isGu ? 'જૂની વ્યવસ્થા' : 'Old Tax Regime'}
                       </span>
-                      <span className="font-numeric font-bold text-[#131b2e] dark:text-white">
+                      <span className="font-numeric font-bold text-[#18201d] dark:text-white">
                         {formatMoney(taxDemoResult.oldRegimeTax, 'INR', privacyMode)}
                       </span>
                     </div>
@@ -881,7 +881,7 @@ export const PublicPortal: React.FC = () => {
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => setOpenFaq(isOpen ? null : idx)}
-                    className="flex min-h-[48px] w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold text-[#131b2e] dark:text-white"
+                    className="flex min-h-[48px] w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold text-[#18201d] dark:text-white"
                   >
                     <span>{item.q}</span>
                     <ChevronDown
@@ -889,7 +889,7 @@ export const PublicPortal: React.FC = () => {
                     />
                   </button>
                   {isOpen && (
-                    <div className="border-t border-[#131b2e]/10 px-5 py-3.5 text-[14px] leading-relaxed text-[#404944] dark:border-[#232f4f] dark:text-[#bfc9c3]">
+                    <div className="border-t border-[#18201d]/10 px-5 py-3.5 text-[14px] leading-relaxed text-[#404944] dark:border-[#24342f] dark:text-[#bfc9c3]">
                       {item.a}
                     </div>
                   )}

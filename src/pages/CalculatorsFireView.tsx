@@ -124,7 +124,7 @@ export const CalculatorsFireView: React.FC<{
     <div className="space-y-6">
       {!embedded && (
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#131b2e] dark:text-white">
+          <h1 className="font-editorial text-2xl font-semibold tracking-tight text-[#003527] sm:text-[32px] sm:leading-[40px] dark:text-[#f2f5f3]">
             {t('calc.title')}
           </h1>
           <p className="text-sm text-[#404944] dark:text-[#707974]">{t('calc.subtitle')}</p>
@@ -148,7 +148,7 @@ export const CalculatorsFireView: React.FC<{
             className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
               tab === id
                 ? 'border-[#064E3B] bg-[#064E3B] text-white shadow-xs'
-                : 'border-[#bfc9c3]/60 bg-white text-[#131b2e] hover:bg-[#f2f3ff] dark:border-[#232f4f] dark:bg-[#131b2e] dark:text-[#eef0ff]'
+                : 'border-[#bfc9c3]/60 bg-white text-[#18201d] hover:bg-[#f2ede3] dark:border-[#24342f] dark:bg-[#121c19] dark:text-[#f2f5f3]'
             }`}
           >
             <Icon className="h-3.5 w-3.5" />
@@ -162,7 +162,7 @@ export const CalculatorsFireView: React.FC<{
         <div className="wdw-card p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h2 className="text-base font-bold text-[#131b2e] dark:text-white">
+              <h2 className="text-base font-bold text-[#18201d] dark:text-white">
                 {t('calc.fireHeading')}
               </h2>
               <p className="text-xs text-[#404944]">{t('calc.fireDesc')}</p>
@@ -189,7 +189,7 @@ export const CalculatorsFireView: React.FC<{
                 type="number"
                 value={curAge}
                 onChange={(e) => setCurAge(Number(e.target.value) || 30)}
-                className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                className="w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
               />
             </label>
             <label className="block text-xs">
@@ -200,7 +200,7 @@ export const CalculatorsFireView: React.FC<{
                 type="number"
                 value={retireAge}
                 onChange={(e) => setRetireAge(Number(e.target.value) || 50)}
-                className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                className="w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
               />
             </label>
             <label className="block text-xs">
@@ -211,7 +211,7 @@ export const CalculatorsFireView: React.FC<{
                 type="number"
                 value={monthlySpend}
                 onChange={(e) => setMonthlySpend(Number(e.target.value) || 0)}
-                className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                className="w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
               />
               <span className="text-[10px] text-[#707974]">
                 {formatIndianScaleHint(monthlySpend, language)}
@@ -225,7 +225,7 @@ export const CalculatorsFireView: React.FC<{
                 type="number"
                 value={monthlySave}
                 onChange={(e) => setMonthlySave(Number(e.target.value) || 0)}
-                className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                className="w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
               />
               <span className="text-[10px] text-[#707974]">
                 {formatIndianScaleHint(monthlySave, language)}
@@ -239,7 +239,7 @@ export const CalculatorsFireView: React.FC<{
                 type="number"
                 value={curCorpus}
                 onChange={(e) => setCurCorpus(Number(e.target.value) || 0)}
-                className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                className="w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
               />
             </label>
             <label className="block text-xs">
@@ -251,7 +251,7 @@ export const CalculatorsFireView: React.FC<{
                 step="0.5"
                 value={fireReturn}
                 onChange={(e) => setFireReturn(Number(e.target.value) || 8)}
-                className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                className="w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
               />
             </label>
             <label className="block text-xs">
@@ -263,7 +263,7 @@ export const CalculatorsFireView: React.FC<{
                 step="0.5"
                 value={fireInflation}
                 onChange={(e) => setFireInflation(Number(e.target.value) || 5)}
-                className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                className="w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
               />
             </label>
             <label className="block text-xs">
@@ -275,19 +275,19 @@ export const CalculatorsFireView: React.FC<{
                 step="0.5"
                 value={postRetTax}
                 onChange={(e) => setPostRetTax(Number(e.target.value) || 0)}
-                className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                className="w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
               />
             </label>
           </div>
 
           <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="rounded-xl bg-[#f2f3ff] p-3.5 dark:bg-[#1c2640]">
+            <div className="rounded-xl bg-[#f2ede3] p-3.5 dark:bg-[#1b2925]">
               <div className="text-[11px] text-[#404944]">{t('calc.fireTargetNeeded')}</div>
-              <div className="mt-1 font-numeric text-lg font-bold text-[#131b2e] dark:text-white">
+              <div className="mt-1 font-numeric text-lg font-bold text-[#18201d] dark:text-white">
                 {formatMoney(fireResult.requiredFireCorpus, currency, privacy)}
               </div>
             </div>
-            <div className="rounded-xl bg-[#f2f3ff] p-3.5 dark:bg-[#1c2640]">
+            <div className="rounded-xl bg-[#f2ede3] p-3.5 dark:bg-[#1b2925]">
               <div className="text-[11px] text-[#404944]">
                 {t('calc.fireProjectedAtAge', { age: retireAge })}
               </div>
@@ -295,7 +295,7 @@ export const CalculatorsFireView: React.FC<{
                 {formatMoney(fireResult.corpusAtRetirement, currency, privacy)}
               </div>
             </div>
-            <div className="rounded-xl bg-[#f2f3ff] p-3.5 dark:bg-[#1c2640]">
+            <div className="rounded-xl bg-[#f2ede3] p-3.5 dark:bg-[#1b2925]">
               <div className="text-[11px] text-[#404944]">{t('calc.fireSurplusGap')}</div>
               <div
                 className={`mt-1 font-numeric text-lg font-bold ${
@@ -310,9 +310,9 @@ export const CalculatorsFireView: React.FC<{
             </div>
           </div>
 
-          <div className="max-h-56 overflow-y-auto rounded-xl border border-[#F1F5F9] dark:border-[#232f4f]">
+          <div className="max-h-56 overflow-y-auto rounded-xl border border-[#e6dfd2] dark:border-[#24342f]">
             <table className="w-full text-left text-xs">
-              <thead className="sticky top-0 bg-[#f2f3ff] text-[11px] font-bold uppercase text-[#404944] dark:bg-[#172036]">
+              <thead className="sticky top-0 bg-[#f2ede3] text-[11px] font-bold uppercase text-[#404944] dark:bg-[#15211e]">
                 <tr>
                   <th className="px-3 py-2">{t('calc.thAge')}</th>
                   <th className="px-3 py-2">{t('calc.thPhase')}</th>
@@ -320,7 +320,7 @@ export const CalculatorsFireView: React.FC<{
                   <th className="px-3 py-2 text-right">{t('calc.thEndCorpus')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F5F9] dark:divide-[#232f4f]">
+              <tbody className="divide-y divide-[#e6dfd2] dark:divide-[#24342f]">
                 {fireResult.rows
                   .filter((_, idx) => idx % 5 === 0 || idx === retireAge - curAge || idx === fireResult.rows.length - 1)
                   .map((r) => (
@@ -353,7 +353,7 @@ export const CalculatorsFireView: React.FC<{
         <div className="wdw-card p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-bold text-[#131b2e] dark:text-white">
+              <h2 className="text-base font-bold text-[#18201d] dark:text-white">
                 {t('calc.taxHeading')}
               </h2>
               <p className="text-xs text-[#404944]">{t('calc.taxDesc')}</p>
@@ -380,7 +380,7 @@ export const CalculatorsFireView: React.FC<{
                   aria-label={t('calc.grossIncome')}
                   value={grossIncome}
                   onChange={(e) => setGrossIncome(Number(e.target.value) || 0)}
-                  className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                  className="w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
                 />
                 <span className="mt-0.5 block text-[10px] text-[#707974]">
                   {formatIndianScaleHint(grossIncome, language)}
@@ -394,7 +394,7 @@ export const CalculatorsFireView: React.FC<{
                   type="number"
                   value={ded80C}
                   onChange={(e) => setDed80C(Number(e.target.value) || 0)}
-                  className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                  className="w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
                 />
                 <span className="mt-0.5 block text-[10px] text-transparent" aria-hidden="true">
                   -
@@ -408,7 +408,7 @@ export const CalculatorsFireView: React.FC<{
                   type="number"
                   value={ded80D}
                   onChange={(e) => setDed80D(Number(e.target.value) || 0)}
-                  className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                  className="w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
                 />
                 <span className="mt-0.5 block text-[10px] text-transparent" aria-hidden="true">
                   -
@@ -421,7 +421,7 @@ export const CalculatorsFireView: React.FC<{
                 type="number"
                 value={hraEx}
                 onChange={(e) => setHraEx(Number(e.target.value) || 0)}
-                className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                className="w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
               />
             </label>
             <label className="flex flex-col justify-between text-xs">
@@ -430,7 +430,7 @@ export const CalculatorsFireView: React.FC<{
                 type="number"
                 value={homeLoanInt}
                 onChange={(e) => setHomeLoanInt(Number(e.target.value) || 0)}
-                className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                className="w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
               />
             </label>
             <label className="flex flex-col justify-between text-xs">
@@ -439,7 +439,7 @@ export const CalculatorsFireView: React.FC<{
                 type="number"
                 value={nps1B}
                 onChange={(e) => setNps1B(Number(e.target.value) || 0)}
-                className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                className="w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
               />
             </label>
           </div>
@@ -449,13 +449,13 @@ export const CalculatorsFireView: React.FC<{
               className={`rounded-xl border p-4 ${
                 taxResult.recommended === 'new'
                   ? 'border-emerald-400 bg-[#b0f0d6]/30 dark:border-emerald-800 dark:bg-emerald-950/20'
-                  : 'border-[#bfc9c3]/60 dark:border-[#232f4f]'
+                  : 'border-[#bfc9c3]/60 dark:border-[#24342f]'
               }`}
             >
               <div className="text-xs font-bold text-[#404944] dark:text-[#bfc9c3]">
                 {t('calc.newRegimeLabel')}
               </div>
-              <div className="mt-1 text-2xl font-bold text-[#131b2e] dark:text-white">
+              <div className="mt-1 text-2xl font-bold text-[#18201d] dark:text-white">
                 {formatMoney(taxResult.newRegimeTax, 'INR', false)}
               </div>
               <div className="mt-1 text-[11px] text-[#404944]">
@@ -469,13 +469,13 @@ export const CalculatorsFireView: React.FC<{
               className={`rounded-xl border p-4 ${
                 taxResult.recommended === 'old'
                   ? 'border-emerald-400 bg-[#b0f0d6]/30 dark:border-emerald-800 dark:bg-emerald-950/20'
-                  : 'border-[#bfc9c3]/60 dark:border-[#232f4f]'
+                  : 'border-[#bfc9c3]/60 dark:border-[#24342f]'
               }`}
             >
               <div className="text-xs font-bold text-[#404944] dark:text-[#bfc9c3]">
                 {t('calc.oldRegimeLabel')}
               </div>
-              <div className="mt-1 text-2xl font-bold text-[#131b2e] dark:text-white">
+              <div className="mt-1 text-2xl font-bold text-[#18201d] dark:text-white">
                 {formatMoney(taxResult.oldRegimeTax, 'INR', false)}
               </div>
               <div className="mt-1 text-[11px] text-[#404944]">
@@ -492,7 +492,7 @@ export const CalculatorsFireView: React.FC<{
       {/* TAB 3: RENT VS BUY */}
       {tab === 'rent-buy' && (
         <div className="wdw-card p-5">
-          <h2 className="mb-3 text-base font-bold text-[#131b2e] dark:text-white">
+          <h2 className="mb-3 text-base font-bold text-[#18201d] dark:text-white">
             {t('calc.rentBuyHeading')}
           </h2>
           <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -502,7 +502,7 @@ export const CalculatorsFireView: React.FC<{
                 type="number"
                 value={homePrice}
                 onChange={(e) => setHomePrice(Number(e.target.value) || 0)}
-                className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                className="w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
               />
             </label>
             <label className="block text-xs">
@@ -511,7 +511,7 @@ export const CalculatorsFireView: React.FC<{
                 type="number"
                 value={downPct}
                 onChange={(e) => setDownPct(Number(e.target.value) || 20)}
-                className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                className="w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
               />
             </label>
             <label className="block text-xs">
@@ -521,7 +521,7 @@ export const CalculatorsFireView: React.FC<{
                 step="0.1"
                 value={loanRate}
                 onChange={(e) => setLoanRate(Number(e.target.value) || 8)}
-                className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                className="w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
               />
             </label>
             <label className="block text-xs">
@@ -530,7 +530,7 @@ export const CalculatorsFireView: React.FC<{
                 type="number"
                 value={monthlyRent}
                 onChange={(e) => setMonthlyRent(Number(e.target.value) || 0)}
-                className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                className="w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
               />
             </label>
             <label className="block text-xs">
@@ -539,18 +539,18 @@ export const CalculatorsFireView: React.FC<{
                 type="number"
                 value={rentBuyYears}
                 onChange={(e) => setRentBuyYears(Number(e.target.value) || 10)}
-                className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                className="w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
               />
             </label>
           </div>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div className="rounded-xl bg-[#f2f3ff] p-4 dark:bg-[#1c2640]">
+            <div className="rounded-xl bg-[#f2ede3] p-4 dark:bg-[#1b2925]">
               <div className="text-[11px] text-[#404944]">{t('calc.estMonthlyEmi')}</div>
               <div className="mt-1 font-numeric text-lg font-bold">
                 {formatMoney(rentBuyResult.monthlyEmi, currency, privacy)}
               </div>
             </div>
-            <div className="rounded-xl bg-[#f2f3ff] p-4 dark:bg-[#1c2640]">
+            <div className="rounded-xl bg-[#f2ede3] p-4 dark:bg-[#1b2925]">
               <div className="text-[11px] text-[#404944]">{t('calc.buyNetWealth')}</div>
               <div className="mt-1 font-numeric text-lg font-bold text-[#0F766E]">
                 {formatMoney(rentBuyResult.buyNetWealth, currency, privacy)}
@@ -575,7 +575,7 @@ export const CalculatorsFireView: React.FC<{
       {tab === 'prepay' && (
         <div className="wdw-card p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-bold text-[#131b2e] dark:text-white">
+            <h2 className="text-base font-bold text-[#18201d] dark:text-white">
               {t('calc.prepayHeading')}
             </h2>
             <span className="rounded-full bg-[#b0f0d6]/35 px-3 py-1 text-xs font-bold text-[#064E3B] dark:bg-emerald-950/50 dark:text-emerald-300">
@@ -592,7 +592,7 @@ export const CalculatorsFireView: React.FC<{
                 type="number"
                 value={loanBal}
                 onChange={(e) => setLoanBal(Number(e.target.value) || 0)}
-                className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                className="w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
               />
             </label>
             <label className="block text-xs">
@@ -602,7 +602,7 @@ export const CalculatorsFireView: React.FC<{
                 step="0.1"
                 value={loanApr}
                 onChange={(e) => setLoanApr(Number(e.target.value) || 8)}
-                className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                className="w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
               />
             </label>
             <label className="block text-xs">
@@ -611,7 +611,7 @@ export const CalculatorsFireView: React.FC<{
                 type="number"
                 value={remMonths}
                 onChange={(e) => setRemMonths(Number(e.target.value) || 12)}
-                className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                className="w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
               />
             </label>
             <label className="block text-xs">
@@ -620,7 +620,7 @@ export const CalculatorsFireView: React.FC<{
                 type="number"
                 value={extraSurplus}
                 onChange={(e) => setExtraSurplus(Number(e.target.value) || 0)}
-                className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                className="w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
               />
             </label>
             <label className="block text-xs">
@@ -630,12 +630,12 @@ export const CalculatorsFireView: React.FC<{
                 step="0.5"
                 value={investReturn}
                 onChange={(e) => setInvestReturn(Number(e.target.value) || 10)}
-                className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                className="w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
               />
             </label>
           </div>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div className="rounded-xl bg-[#f2f3ff] p-4 dark:bg-[#1c2640]">
+            <div className="rounded-xl bg-[#f2ede3] p-4 dark:bg-[#1b2925]">
               <div className="text-[11px] text-[#404944]">{t('calc.interestSavedPrepay')}</div>
               <div className="mt-1 font-numeric text-lg font-bold text-[#0F766E]">
                 {formatMoney(prepayResult.interestSaved, currency, privacy)}
@@ -644,7 +644,7 @@ export const CalculatorsFireView: React.FC<{
                 {t('calc.monthsTrimmed', { m: prepayResult.monthsSaved })}
               </div>
             </div>
-            <div className="rounded-xl bg-[#f2f3ff] p-4 dark:bg-[#1c2640]">
+            <div className="rounded-xl bg-[#f2ede3] p-4 dark:bg-[#1b2925]">
               <div className="text-[11px] text-[#404944]">{t('calc.postTaxInvestGains')}</div>
               <div className="mt-1 font-numeric text-lg font-bold text-[#10B981]">
                 {formatMoney(prepayResult.postTaxInvestGain, currency, privacy)}
@@ -659,6 +659,19 @@ export const CalculatorsFireView: React.FC<{
           </div>
         </div>
       )}
+      {/* Documented Planning Assumptions Footnote (EN / GU) */}
+      <aside className="rounded-2xl border border-[#d7cfc2] bg-[#f2ede3]/70 p-4 text-xs leading-relaxed text-[#4a544f] dark:border-[#2a3b35] dark:bg-[#15211e]/80 dark:text-[#b7c4be]">
+        <div className="font-semibold text-[#003527] dark:text-[#b0f0d6]">
+          {language === 'gu'
+            ? 'ગણતરીની ધારણાઓ (FY 2026–27 અને આયોજન નોંધ)'
+            : 'Model Assumptions (FY 2026–27 & Planning Notes)'}
+        </div>
+        <p className="mt-1">
+          {language === 'gu'
+            ? '• નવી કર વ્યવસ્થા (FY 2026–27): પગારદાર માટે ₹75,000 સ્ટાન્ડર્ડ ડિડક્શન, ₹12 લાખ કરપાત્ર આવક સુધી સેક્શન 87A રિબેટ, માર્જિનલ રિલીફ અને 4% આરોગ્ય-શિક્ષણ સેસ. • જૂની કર વ્યવસ્થા: ₹50,000 સ્ટાન્ડર્ડ ડિડક્શન, 80C (મહત્તમ ₹1.5L), 80D (₹1L), 24(b) (₹2L), 80CCD(1B) (₹50k) અને ₹5L સુધી 87A રિબેટ. • FIRE, ભાડું વિ. ખરીદી અને લોન પ્રીપેમેન્ટ ગણતરીઓ શૈક્ષણિક અંદાજો છે — ફાઇલિંગ પહેલાં CA ની સલાહ લો.'
+            : '• New Regime (FY 2026–27): ₹75,000 salaried standard deduction, Section 87A rebate up to ₹12L taxable income with marginal relief, plus 4% Health & Education Cess. • Old Regime: ₹50,000 standard deduction, statutory caps for 80C (₹1.5L), 80D (₹1L), 24(b) (₹2L), 80CCD(1B) (₹50k), and 87A rebate up to ₹5L. • FIRE, Rent vs Buy, and Prepay vs Invest outputs are educational projections using real inflation-adjusted compounding; verify tax filings with a qualified CA.'}
+        </p>
+      </aside>
     </div>
   );
 };

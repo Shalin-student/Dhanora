@@ -457,6 +457,21 @@ export async function inspectServerInvite(
   return result.status === 'valid' ? result.invite : null;
 }
 
+export interface ServerCheckoutPayload {
+  provider: 'razorpay' | 'stripe';
+  mode: 'live' | 'sandbox';
+  keyId?: string;
+  orderId?: string;
+  sessionId?: string;
+  checkoutUrl?: string;
+  amountMinor: number;
+  currency: 'INR' | 'USD';
+  tier: 'plus' | 'advisor';
+  billingCycle: 'monthly' | 'yearly';
+  planName: string;
+  promoCode?: string;
+}
+
 export async function createBillingCheckout(
   config: SyncClientConfig,
   params: {
@@ -467,20 +482,7 @@ export async function createBillingCheckout(
     promoCode?: string;
   }
 ): Promise<{
-  checkout?: {
-    provider: 'razorpay' | 'stripe';
-    mode: 'live' | 'sandbox';
-    keyId?: string;
-    orderId?: string;
-    sessionId?: string;
-    checkoutUrl?: string;
-    amountMinor: number;
-    currency: 'INR' | 'USD';
-    tier: 'plus' | 'advisor';
-    billingCycle: 'monthly' | 'yearly';
-    planName: string;
-    promoCode?: string;
-  };
+  checkout?: ServerCheckoutPayload;
   error?: string;
 } | null> {
   try {
@@ -495,7 +497,7 @@ export async function createBillingCheckout(
       6000
     );
     if (!res.headers.get('content-type')?.includes('json')) return null;
-    const data = (await res.json()) as { checkout?: any; error?: string };
+    const data = (await res.json()) as { checkout?: ServerCheckoutPayload; error?: string };
     if (!res.ok) return { error: data.error || 'CHECKOUT_FAILED' };
     return { checkout: data.checkout };
   } catch {

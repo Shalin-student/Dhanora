@@ -3,12 +3,14 @@ import type {
   AuthSessionPayload,
   HouseholdRecord,
   InviteRecord,
+  MigrationRecord,
   PendingOrderRecord,
   UpsertGoogleUserInput,
   UpsertGoogleUserResult,
 } from '../db.mjs';
 
 export interface D1Store {
+  getAppliedMigrations: () => Promise<MigrationRecord[]>;
   getHousehold: (householdId: string) => Promise<HouseholdRecord | null>;
   updateHouseholdBilling: (
     householdId: string,
@@ -113,5 +115,5 @@ export interface D1Store {
   deleteHouseholdCascade: (householdId: string) => Promise<boolean>;
 }
 
-export function ensureD1Schema(db: unknown): Promise<void>;
+export function ensureD1Schema(db: unknown, options?: { force?: boolean }): Promise<void>;
 export function createD1Store(db: unknown): D1Store;

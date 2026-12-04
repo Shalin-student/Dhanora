@@ -3,6 +3,7 @@ import type { Account, ActiveView, FamilyMember, MemberRole, SavingsGoal } from 
 export interface RoleCapabilities {
   role: MemberRole;
   isDependent: boolean;
+  canWriteLedger: boolean;
   canViewAllMembers: boolean;
   canManageBudgetsAndBills: boolean;
   canManageSettings: boolean;
@@ -49,6 +50,7 @@ export function getRoleCapabilities(role: MemberRole = 'admin'): RoleCapabilitie
     return {
       role,
       isDependent: true,
+      canWriteLedger: true,
       canViewAllMembers: false,
       canManageBudgetsAndBills: false,
       canManageSettings: false,
@@ -61,8 +63,9 @@ export function getRoleCapabilities(role: MemberRole = 'admin'): RoleCapabilitie
     return {
       role: 'advisor',
       isDependent: false,
+      canWriteLedger: false,
       canViewAllMembers: true,
-      canManageBudgetsAndBills: true,
+      canManageBudgetsAndBills: false,
       canManageSettings: false,
       canDeleteHouseholdData: false,
       allowedViews: ADVISOR_VIEWS,
@@ -73,6 +76,7 @@ export function getRoleCapabilities(role: MemberRole = 'admin'): RoleCapabilitie
     return {
       role,
       isDependent: false,
+      canWriteLedger: true,
       canViewAllMembers: true,
       canManageBudgetsAndBills: true,
       canManageSettings: true,
@@ -84,6 +88,7 @@ export function getRoleCapabilities(role: MemberRole = 'admin'): RoleCapabilitie
   return {
     role: 'admin',
     isDependent: false,
+    canWriteLedger: true,
     canViewAllMembers: true,
     canManageBudgetsAndBills: true,
     canManageSettings: true,

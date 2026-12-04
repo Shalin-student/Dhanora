@@ -160,7 +160,7 @@ export const FamilyView: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-[#131b2e] sm:text-[32px] sm:leading-[40px] dark:text-white">
+        <h1 className="font-editorial text-2xl font-semibold tracking-tight text-[#003527] sm:text-[32px] sm:leading-[40px] dark:text-[#f2f5f3]">
           {t('fam.title')}
         </h1>
         <p className="text-sm text-[#404944] dark:text-[#bfc9c3]">
@@ -200,7 +200,7 @@ export const FamilyView: React.FC = () => {
                       onChange={(e) =>
                         setMemberDraft((d) => (d ? { ...d, name: e.target.value } : d))
                       }
-                      className="rounded-lg border border-[#CBD5E1] px-2.5 py-1.5 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                      className="rounded-lg border border-[#cfc7b8] px-2.5 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
                     />
                     <div className="flex gap-2">
                       <select
@@ -210,7 +210,7 @@ export const FamilyView: React.FC = () => {
                             d ? { ...d, role: e.target.value as MemberRole } : d
                           )
                         }
-                        className="w-full rounded-lg border border-[#CBD5E1] px-2 py-1.5 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                        className="w-full rounded-lg border border-[#cfc7b8] px-2 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
                       >
                         <option value="partner">{roleLabel('partner')}</option>
                         <option value="dependent">{roleLabel('dependent')}</option>
@@ -223,7 +223,7 @@ export const FamilyView: React.FC = () => {
                         onChange={(e) =>
                           setMemberDraft((d) => (d ? { ...d, avatar: e.target.value } : d))
                         }
-                        className="w-14 rounded-lg border border-[#CBD5E1] px-2 py-1.5 text-center text-sm dark:border-[#2f3b52] dark:bg-[#172036]"
+                        className="w-14 rounded-lg border border-[#cfc7b8] px-2 py-1.5 text-center text-sm dark:border-[#2a3b35] dark:bg-[#15211e]"
                       />
                     </div>
                     <input
@@ -236,7 +236,7 @@ export const FamilyView: React.FC = () => {
                         )
                       }
                       placeholder={t('fam.allowancePlaceholder')}
-                      className="font-numeric rounded-lg border border-[#CBD5E1] px-2.5 py-1.5 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                      className="font-numeric rounded-lg border border-[#cfc7b8] px-2.5 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
                     />
                     <input
                       type="number"
@@ -248,7 +248,7 @@ export const FamilyView: React.FC = () => {
                         )
                       }
                       placeholder={t('fam.incomeTargetPlaceholder')}
-                      className="font-numeric rounded-lg border border-[#CBD5E1] px-2.5 py-1.5 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                      className="font-numeric rounded-lg border border-[#cfc7b8] px-2.5 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
                     />
                   </div>
                   <div className="flex justify-end gap-2">
@@ -258,7 +258,7 @@ export const FamilyView: React.FC = () => {
                         setEditingMemberId(null);
                         setMemberDraft(null);
                       }}
-                      className="rounded-lg border border-[#CBD5E1] px-3 py-1 text-xs font-semibold text-[#404944] hover:bg-[#f2f3ff] dark:border-[#2f3b52] dark:text-[#bfc9c3]"
+                      className="rounded-lg border border-[#cfc7b8] px-3 py-1 text-xs font-semibold text-[#404944] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:text-[#bfc9c3]"
                     >
                       {t('layout.cancel')}
                     </button>
@@ -282,7 +282,7 @@ export const FamilyView: React.FC = () => {
                     size="md"
                   />
                   <div>
-                    <h2 className="text-base font-bold text-[#131b2e] dark:text-white">
+                    <h2 className="text-base font-bold text-[#18201d] dark:text-white">
                       {memName(member)}
                     </h2>
                     <span className="rounded-full bg-[#064E3B]/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase text-[#064E3B] dark:bg-[#064E3B]/50 dark:text-[#b0f0d6]">
@@ -294,7 +294,7 @@ export const FamilyView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => startEditMember(member)}
-                    className="rounded p-1 text-[#707974] hover:bg-[#f2f3ff] hover:text-[#064E3B] dark:hover:bg-[#1c2640]"
+                    className="rounded p-1 text-[#707974] hover:bg-[#f2ede3] hover:text-[#064E3B] dark:hover:bg-[#1b2925]"
                     aria-label={t('fam.editAria', { name: member.name })}
                   >
                     <Edit3 className="h-4 w-4" />
@@ -327,7 +327,7 @@ export const FamilyView: React.FC = () => {
                 </div>
                 <div>
                   <div className="text-[11px] text-[#404944] dark:text-[#bfc9c3]">{t('fam.net')}</div>
-                  <div className="text-sm font-bold text-[#131b2e] dark:text-white">
+                  <div className="text-sm font-bold text-[#18201d] dark:text-white">
                     {formatMoney(net, baseCurrency, privacyMode)}
                   </div>
                 </div>
@@ -349,7 +349,7 @@ export const FamilyView: React.FC = () => {
                           monthlyAllowance: parseFloat(e.target.value) || 0,
                         })
                       }
-                      className="font-numeric w-20 rounded-lg border border-[#CBD5E1] px-1.5 py-0.5 text-right text-xs font-bold dark:border-[#2f3b52] dark:bg-[#172036]"
+                      className="font-numeric w-20 rounded-lg border border-[#cfc7b8] px-1.5 py-0.5 text-right text-xs font-bold dark:border-[#2a3b35] dark:bg-[#15211e]"
                       aria-label={t('fam.allowanceAria', { name: member.name })}
                     />
                     <span className="font-numeric text-[11px] font-semibold text-[#404944] dark:text-[#bfc9c3]">
@@ -357,7 +357,7 @@ export const FamilyView: React.FC = () => {
                     </span>
                   </div>
                 </div>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-[#eaedff] dark:bg-[#1c2640]">
+                <div className="h-2 w-full overflow-hidden rounded-full bg-[#e8e1d5] dark:bg-[#1b2925]">
                   <div
                     className={`h-full rounded-full ${
                       allowanceUsedPct > 100 ? 'bg-[#ba1a1a]' : allowanceUsedPct > 80 ? 'bg-[#D97706]' : 'bg-[#10B981]'
@@ -399,7 +399,7 @@ export const FamilyView: React.FC = () => {
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Users className="h-5 w-5 text-[#0F766E]" />
-            <h2 className="text-base font-semibold text-[#131b2e] dark:text-white">
+            <h2 className="text-base font-semibold text-[#18201d] dark:text-white">
               {t('fam.splitsHeading')}
             </h2>
           </div>
@@ -428,7 +428,7 @@ export const FamilyView: React.FC = () => {
               return (
                 <div
                   key={`${iou.fromMemberId}-${iou.toMemberId}`}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-xs shadow-2xs dark:bg-[#131b2e]"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-xs shadow-2xs dark:bg-[#121c19]"
                 >
                   <div>
                     <span className="font-semibold">
@@ -473,11 +473,11 @@ export const FamilyView: React.FC = () => {
               return (
                 <div
                   key={tx.id}
-                  className="rounded-xl border border-[#F1F5F9] p-3.5 dark:border-[#232f4f]"
+                  className="rounded-xl border border-[#e6dfd2] p-3.5 dark:border-[#24342f]"
                 >
                   <div className="mb-2 flex items-center justify-between">
                     <div>
-                      <span className="text-sm font-bold text-[#131b2e] dark:text-white">
+                      <span className="text-sm font-bold text-[#18201d] dark:text-white">
                         {entityText(tx.merchant)}
                       </span>{' '}
                       <span className="text-xs text-[#404944]">
@@ -550,12 +550,12 @@ export const FamilyView: React.FC = () => {
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder={t('fam.memberNamePlaceholder')}
-          className="rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+          className="rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
         />
         <select
           value={role}
           onChange={(e) => setRole(e.target.value as MemberRole)}
-          className="rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+          className="rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
         >
           <option value="partner">{roleLabel('partner')}</option>
           <option value="dependent">{roleLabel('dependent')}</option>
@@ -567,7 +567,7 @@ export const FamilyView: React.FC = () => {
           value={avatar}
           onChange={(e) => setAvatar(e.target.value)}
           placeholder={t('fam.avatarPlaceholder')}
-          className="rounded-xl border border-[#CBD5E1] px-3 py-2 text-center text-sm dark:border-[#2f3b52] dark:bg-[#172036]"
+          className="rounded-xl border border-[#cfc7b8] px-3 py-2 text-center text-sm dark:border-[#2a3b35] dark:bg-[#15211e]"
         />
         <input
           type="number"
@@ -575,7 +575,7 @@ export const FamilyView: React.FC = () => {
           value={allowance}
           onChange={(e) => setAllowance(e.target.value)}
           placeholder={t('fam.allowancePlaceholder')}
-          className="rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+          className="rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
         />
         <input
           type="number"
@@ -583,7 +583,7 @@ export const FamilyView: React.FC = () => {
           value={incomeTarget}
           onChange={(e) => setIncomeTarget(e.target.value)}
           placeholder={t('fam.incomeTargetPlaceholder')}
-          className="rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+          className="rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
         />
         <button
           type="submit"
@@ -598,7 +598,7 @@ export const FamilyView: React.FC = () => {
         <div className="wdw-card p-5">
           <div className="mb-2 flex items-center gap-2">
             <Link2 className="h-4 w-4 text-[#10B981]" />
-            <h2 className="text-base font-bold text-[#131b2e] dark:text-white">
+            <h2 className="text-base font-bold text-[#18201d] dark:text-white">
               {t('fam.inviteHeading')}
             </h2>
           </div>
@@ -613,7 +613,7 @@ export const FamilyView: React.FC = () => {
               onChange={(e) =>
                 setInviteRole(e.target.value as 'partner' | 'dependent' | 'advisor')
               }
-              className="rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs font-semibold dark:border-[#2f3b52] dark:bg-[#172036]"
+              className="rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs font-semibold dark:border-[#2a3b35] dark:bg-[#15211e]"
             >
               <option value="partner">{roleLabel('partner')}</option>
               <option value="dependent">{roleLabel('dependent')}</option>
@@ -624,7 +624,7 @@ export const FamilyView: React.FC = () => {
               value={inviteEmail}
               onChange={(e) => setInviteEmail(e.target.value)}
               placeholder={t('fam.inviteEmailPlaceholder')}
-              className="rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+              className="rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
             />
             <button
               type="submit"
@@ -652,7 +652,7 @@ export const FamilyView: React.FC = () => {
           )}
 
           {invitesList.length > 0 && (
-            <div className="mt-3 divide-y divide-[#F1F5F9] text-xs dark:divide-[#232f4f]">
+            <div className="mt-3 divide-y divide-[#e6dfd2] text-xs dark:divide-[#24342f]">
               {invitesList.slice(0, 5).map((inv) => (
                 <div key={inv.code} className="flex items-center justify-between py-1.5">
                   <span className="font-mono text-[11px] text-[#404944] dark:text-[#bfc9c3]">
@@ -662,7 +662,7 @@ export const FamilyView: React.FC = () => {
                   <span
                     className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                       inv.usedAt
-                        ? 'bg-[#eaedff] text-[#404944] dark:bg-[#172036] dark:text-[#bfc9c3]'
+                        ? 'bg-[#e8e1d5] text-[#404944] dark:bg-[#15211e] dark:text-[#bfc9c3]'
                         : 'bg-[#b0f0d6]/35 text-[#064E3B] dark:bg-emerald-950/50 dark:text-emerald-300'
                     }`}
                   >
@@ -680,11 +680,11 @@ export const FamilyView: React.FC = () => {
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Activity className="h-4 w-4 text-[#0F766E]" />
-            <h2 className="text-base font-bold text-[#131b2e] dark:text-white">
+            <h2 className="text-base font-bold text-[#18201d] dark:text-white">
               {t('fam.auditHeading')}
             </h2>
           </div>
-          <span className="rounded-full bg-[#eaedff] px-2.5 py-0.5 text-[11px] font-semibold text-[#404944] dark:bg-[#172036] dark:text-[#bfc9c3]">
+          <span className="rounded-full bg-[#e8e1d5] px-2.5 py-0.5 text-[11px] font-semibold text-[#404944] dark:bg-[#15211e] dark:text-[#bfc9c3]">
             {syncStatus === 'synced'
               ? t('fam.sqliteSynced', { rev: syncRevision })
               : t('fam.localAuditLog')}
@@ -694,7 +694,7 @@ export const FamilyView: React.FC = () => {
         {(state.auditLog ?? []).length === 0 ? (
           <p className="text-xs text-[#404944]">{t('fam.emptyAudit')}</p>
         ) : (
-          <div className="divide-y divide-[#F1F5F9] dark:divide-[#232f4f]">
+          <div className="divide-y divide-[#e6dfd2] dark:divide-[#24342f]">
             {(state.auditLog ?? []).slice(0, 12).map((entry) => (
               <div
                 key={entry.id}
@@ -703,7 +703,7 @@ export const FamilyView: React.FC = () => {
                 <div className="flex min-w-0 items-center gap-2.5">
                   <span className="text-base">{entry.memberAvatar}</span>
                   <div className="min-w-0">
-                    <span className="font-bold text-[#131b2e] dark:text-white">
+                    <span className="font-bold text-[#18201d] dark:text-white">
                       {entityText(entry.memberName)}
                     </span>{' '}
                     <span className="text-[#404944] dark:text-[#bfc9c3]">{entry.summary}</span>

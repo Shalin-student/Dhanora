@@ -78,7 +78,7 @@ export const BrandWordmark: React.FC<{
         className={`block leading-tight ${size === 'sm' ? 'whitespace-nowrap' : 'truncate'} ${titleSize}`}
       >
         <span
-          className={`font-extrabold tracking-[-0.03em] text-[#131b2e]${
+          className={`font-extrabold tracking-[-0.03em] text-[#18201d]${
             forceLight ? '' : ' dark:text-white'
           }`}
           style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}

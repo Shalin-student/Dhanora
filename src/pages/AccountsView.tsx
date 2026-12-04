@@ -109,7 +109,7 @@ export const AccountsView: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#131b2e] sm:text-[32px] sm:leading-[40px] dark:text-white">
+          <h1 className="font-editorial text-2xl font-semibold tracking-tight text-[#003527] sm:text-[32px] sm:leading-[40px] dark:text-[#f2f5f3]">
             {t('acc.title')}
           </h1>
           <p className="text-sm text-[#404944] dark:text-[#bfc9c3]">
@@ -117,7 +117,7 @@ export const AccountsView: React.FC = () => {
           </p>
         </div>
         {archivedCount > 0 && (
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#bfc9c3]/70 bg-white px-3 py-1.5 text-xs font-semibold text-[#404944] dark:border-[#2f3b52] dark:bg-[#131b2e] dark:text-[#bfc9c3]">
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#bfc9c3]/70 bg-white px-3 py-1.5 text-xs font-semibold text-[#404944] dark:border-[#2a3b35] dark:bg-[#121c19] dark:text-[#bfc9c3]">
             <input
               type="checkbox"
               checked={showArchived}
@@ -158,7 +158,7 @@ export const AccountsView: React.FC = () => {
       {/* 6-Month Net Worth History */}
       <div className="wdw-card p-6">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-base font-semibold text-[#131b2e] dark:text-white">
+          <h2 className="text-base font-semibold text-[#18201d] dark:text-white">
             {t('acc.historyTitle')}
           </h2>
           <span className="text-xs text-[#404944] dark:text-[#bfc9c3]">
@@ -195,8 +195,8 @@ export const AccountsView: React.FC = () => {
               key={acc.id}
               className={`rounded-2xl border p-5 shadow-xs ${
                 acc.isArchived
-                  ? 'border-[#bfc9c3]/60/70 bg-[#f2f3ff]/75 opacity-75 dark:border-[#232f4f] dark:bg-[#131b2e]/90'
-                  : 'border-[#bfc9c3]/60 bg-white dark:border-[#232f4f] dark:bg-[#131b2e]'
+                  ? 'border-[#bfc9c3]/60/70 bg-[#f2ede3]/75 opacity-75 dark:border-[#24342f] dark:bg-[#121c19]/90'
+                  : 'border-[#bfc9c3]/60 bg-white dark:border-[#24342f] dark:bg-[#121c19]'
               }`}
             >
               {isEditing ? (
@@ -207,7 +207,7 @@ export const AccountsView: React.FC = () => {
                     onChange={(e) =>
                       setEditDraft((d) => (d ? { ...d, name: e.target.value } : d))
                     }
-                    className="w-full rounded-lg border border-[#CBD5E1] px-2.5 py-1.5 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                    className="w-full rounded-lg border border-[#cfc7b8] px-2.5 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
                   />
                   <div className="grid grid-cols-2 gap-2">
                     <select
@@ -217,7 +217,7 @@ export const AccountsView: React.FC = () => {
                           d ? { ...d, type: e.target.value as AccountType } : d
                         )
                       }
-                      className="rounded-lg border border-[#CBD5E1] px-2 py-1.5 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                      className="rounded-lg border border-[#cfc7b8] px-2 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
                     >
                       {ACCOUNT_TYPES.map((k) => (
                         <option key={k} value={k}>
@@ -232,7 +232,7 @@ export const AccountsView: React.FC = () => {
                         setEditDraft((d) => (d ? { ...d, institution: e.target.value } : d))
                       }
                       placeholder={t('acc.instPlaceholder')}
-                      className="rounded-lg border border-[#CBD5E1] px-2.5 py-1.5 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                      className="rounded-lg border border-[#cfc7b8] px-2.5 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
                     />
                     <input
                       type="number"
@@ -242,14 +242,14 @@ export const AccountsView: React.FC = () => {
                         setEditDraft((d) => (d ? { ...d, initialBalance: e.target.value } : d))
                       }
                       placeholder={t('acc.openingPlaceholder')}
-                      className="rounded-lg border border-[#CBD5E1] px-2.5 py-1.5 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                      className="rounded-lg border border-[#cfc7b8] px-2.5 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
                     />
                     <select
                       value={editDraft.ownerId}
                       onChange={(e) =>
                         setEditDraft((d) => (d ? { ...d, ownerId: e.target.value } : d))
                       }
-                      className="rounded-lg border border-[#CBD5E1] px-2 py-1.5 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                      className="rounded-lg border border-[#cfc7b8] px-2 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
                     >
                       {state.members.map((m) => (
                         <option key={m.id} value={m.id}>
@@ -264,7 +264,7 @@ export const AccountsView: React.FC = () => {
                           d ? { ...d, currency: e.target.value as CurrencyCode } : d
                         )
                       }
-                      className="rounded-lg border border-[#CBD5E1] px-2 py-1.5 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                      className="rounded-lg border border-[#cfc7b8] px-2 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
                     >
                       {Object.keys(CURRENCY_META).map((c) => (
                         <option key={c} value={c}>
@@ -280,7 +280,7 @@ export const AccountsView: React.FC = () => {
                           setEditDraft((d) => (d ? { ...d, creditLimit: e.target.value } : d))
                         }
                         placeholder={t('acc.creditLimitPlaceholder')}
-                        className="rounded-lg border border-[#CBD5E1] px-2.5 py-1.5 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                        className="rounded-lg border border-[#cfc7b8] px-2.5 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
                       />
                     )}
                   </div>
@@ -291,7 +291,7 @@ export const AccountsView: React.FC = () => {
                         setEditingAccountId(null);
                         setEditDraft(null);
                       }}
-                      className="rounded-lg border border-[#bfc9c3]/60 px-3 py-1 text-xs font-semibold text-[#404944] dark:border-[#2f3b52] dark:text-[#bfc9c3]"
+                      className="rounded-lg border border-[#bfc9c3]/60 px-3 py-1 text-xs font-semibold text-[#404944] dark:border-[#2a3b35] dark:text-[#bfc9c3]"
                     >
                       {t('layout.cancel')}
                     </button>
@@ -322,7 +322,7 @@ export const AccountsView: React.FC = () => {
                   </div>
                   <div>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <h3 className="text-sm font-bold text-[#131b2e] dark:text-white">
+                      <h3 className="text-sm font-bold text-[#18201d] dark:text-white">
                         {accName(acc)}
                       </h3>
                       {acc.isArchived && (
@@ -340,7 +340,7 @@ export const AccountsView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => startEditAccount(acc)}
-                    className="rounded p-1 text-[#707974] hover:bg-[#eaedff] hover:text-[#0F766E] dark:hover:bg-[#1c2640]"
+                    className="rounded p-1 text-[#707974] hover:bg-[#e8e1d5] hover:text-[#0F766E] dark:hover:bg-[#1b2925]"
                     aria-label={t('acc.editAria', { name: acc.name })}
                   >
                     <Edit3 className="h-3.5 w-3.5" />
@@ -348,7 +348,7 @@ export const AccountsView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => upsertAccount({ ...acc, isArchived: !acc.isArchived })}
-                    className="rounded p-1 text-[#707974] hover:bg-[#eaedff] hover:text-[#D97706] dark:hover:bg-[#1c2640]"
+                    className="rounded p-1 text-[#707974] hover:bg-[#e8e1d5] hover:text-[#D97706] dark:hover:bg-[#1b2925]"
                     aria-label={
                       acc.isArchived
                         ? t('acc.unarchiveAria', { name: acc.name })
@@ -377,7 +377,7 @@ export const AccountsView: React.FC = () => {
                   className={`font-numeric text-xl font-bold ${
                     bal < 0
                       ? 'text-[#ba1a1a] dark:text-rose-400'
-                      : 'text-[#131b2e] dark:text-white'
+                      : 'text-[#18201d] dark:text-white'
                   }`}
                 >
                   {formatMoney(bal, acc.currency, privacyMode)}
@@ -398,7 +398,7 @@ export const AccountsView: React.FC = () => {
                       })}
                     </span>
                   </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#eaedff] dark:bg-[#172036]">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#e8e1d5] dark:bg-[#15211e]">
                     <div
                       className={`h-full rounded-full ${
                         utilization > 30 ? 'bg-[#D97706]' : 'bg-[#10B981]'
@@ -409,10 +409,10 @@ export const AccountsView: React.FC = () => {
                 </div>
               )}
 
-              <div className="mt-3 border-t border-[#F1F5F9] pt-2.5 dark:border-[#232f4f]">
+              <div className="mt-3 border-t border-[#e6dfd2] pt-2.5 dark:border-[#24342f]">
                 {isReconciling ? (
-                  <div className="space-y-2 rounded-xl bg-[#f2f3ff] p-2.5 text-xs dark:bg-[#1c2640]">
-                    <div className="flex items-center justify-between font-bold text-[#131b2e] dark:text-[#eef0ff]">
+                  <div className="space-y-2 rounded-xl bg-[#f2ede3] p-2.5 text-xs dark:bg-[#1b2925]">
+                    <div className="flex items-center justify-between font-bold text-[#18201d] dark:text-[#f2f5f3]">
                       <span>{t('acc.reconcileTitle')}</span>
                       <button
                         type="button"
@@ -424,7 +424,7 @@ export const AccountsView: React.FC = () => {
                     </div>
                     <div className="flex justify-between text-[11px] text-[#404944]">
                       <span>{t('acc.clearedBal')}</span>
-                      <span className="font-semibold text-[#131b2e] dark:text-[#eef0ff]">
+                      <span className="font-semibold text-[#18201d] dark:text-[#f2f5f3]">
                         {formatMoney(clearedBal, acc.currency, privacyMode)}
                       </span>
                     </div>
@@ -444,7 +444,7 @@ export const AccountsView: React.FC = () => {
                       onChange={(e) => setStmtBalanceInput(e.target.value)}
                       placeholder={t('acc.stmtBalPlaceholder')}
                       aria-label={t('acc.stmtBalAria')}
-                      className="w-full rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs dark:border-[#2f3b52] dark:bg-[#131b2e]"
+                      className="w-full rounded-lg border border-[#cfc7b8] bg-white px-2.5 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#121c19]"
                     />
                     {reconcileDiff !== null && (
                       <div className="flex items-center justify-between gap-2 pt-0.5">
@@ -508,7 +508,7 @@ export const AccountsView: React.FC = () => {
         onSubmit={handleAddAccount}
         className="wdw-card p-5"
       >
-        <h2 className="mb-4 text-base font-bold text-[#131b2e] dark:text-white">
+        <h2 className="mb-4 text-base font-bold text-[#18201d] dark:text-white">
           {t('acc.addFormTitle')}
         </h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -518,12 +518,12 @@ export const AccountsView: React.FC = () => {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={t('acc.namePlaceholder')}
-            className="rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+            className="rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
           />
           <select
             value={type}
             onChange={(e) => setType(e.target.value as AccountType)}
-            className="rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+            className="rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
           >
             {ACCOUNT_TYPES.map((k) => (
               <option key={k} value={k}>
@@ -536,7 +536,7 @@ export const AccountsView: React.FC = () => {
             value={institution}
             onChange={(e) => setInstitution(e.target.value)}
             placeholder={t('acc.instPlaceholder')}
-            className="rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+            className="rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
           />
           <input
             type="number"
@@ -544,12 +544,12 @@ export const AccountsView: React.FC = () => {
             value={initialBalance}
             onChange={(e) => setInitialBalance(e.target.value)}
             placeholder={t('acc.openingPlaceholder')}
-            className="rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+            className="rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
           />
           <select
             value={ownerId}
             onChange={(e) => setOwnerId(e.target.value)}
-            className="rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+            className="rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
           >
             {state.members.map((m) => (
               <option key={m.id} value={m.id}>
@@ -560,7 +560,7 @@ export const AccountsView: React.FC = () => {
           <select
             value={currency}
             onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-            className="rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+            className="rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
           >
             {Object.keys(CURRENCY_META).map((c) => (
               <option key={c} value={c}>
@@ -574,7 +574,7 @@ export const AccountsView: React.FC = () => {
               value={creditLimit}
               onChange={(e) => setCreditLimit(e.target.value)}
               placeholder={t('acc.creditLimitPlaceholder')}
-              className="rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+              className="rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
             />
           )}
           <button

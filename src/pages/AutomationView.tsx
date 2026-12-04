@@ -105,7 +105,7 @@ export const AutomationView: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#131b2e] dark:text-white">
+          <h1 className="font-editorial text-2xl font-semibold tracking-tight text-[#003527] sm:text-[32px] sm:leading-[40px] dark:text-[#f2f5f3]">
             {t('auto.title')}
           </h1>
           <p className="text-sm text-[#404944] dark:text-[#707974]">
@@ -117,7 +117,7 @@ export const AutomationView: React.FC = () => {
           <button
             type="button"
             onClick={() => runAutoPostNow()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#bfc9c3]/60 bg-white px-3.5 py-2 text-xs font-semibold text-[#131b2e] hover:bg-[#f2f3ff] dark:border-[#2f3b52] dark:bg-[#131b2e] dark:text-[#eef0ff] dark:hover:bg-[#1c2640]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#bfc9c3]/60 bg-white px-3.5 py-2 text-xs font-semibold text-[#18201d] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:bg-[#121c19] dark:text-[#f2f5f3] dark:hover:bg-[#1b2925]"
           >
             <Sparkles className="h-3.5 w-3.5 text-[#0F766E]" />
             {t('auto.runAutoCount', { count: dueAutoPostCount })}
@@ -137,7 +137,7 @@ export const AutomationView: React.FC = () => {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="wdw-card p-4">
           <div className="text-xs font-semibold text-[#404944]">{t('auto.activeRules')}</div>
-          <div className="mt-1 text-2xl font-bold text-[#131b2e] dark:text-white">
+          <div className="mt-1 text-2xl font-bold text-[#18201d] dark:text-white">
             {(state.rules ?? []).filter((r) => r.isActive).length}
           </div>
         </div>
@@ -162,7 +162,7 @@ export const AutomationView: React.FC = () => {
       <section className="wdw-card p-5">
         <div className="mb-3 flex items-center gap-2">
           <BellRing className="h-4 w-4 text-amber-500" />
-          <h2 className="text-base font-bold text-[#131b2e] dark:text-white">
+          <h2 className="text-base font-bold text-[#18201d] dark:text-white">
             {t('auto.alertsTitle')}
           </h2>
         </div>
@@ -180,7 +180,7 @@ export const AutomationView: React.FC = () => {
                 className={`flex items-start gap-3 rounded-xl border p-3.5 ${
                   alert.severity === 'warning'
                     ? 'border-[#FCD34D] bg-[#FEF3C7]/70 dark:border-amber-900/60 dark:bg-amber-950/20'
-                    : 'border-[#0F766E]/25 bg-[#f2f3ff] dark:border-[#0F766E]/50 dark:bg-[#004d47]/40'
+                    : 'border-[#0F766E]/25 bg-[#f2ede3] dark:border-[#0F766E]/50 dark:bg-[#004d47]/40'
                 }`}
               >
                 <AlertTriangle
@@ -189,7 +189,7 @@ export const AutomationView: React.FC = () => {
                   }`}
                 />
                 <div>
-                  <div className="text-xs font-bold text-[#131b2e] dark:text-white">
+                  <div className="text-xs font-bold text-[#18201d] dark:text-white">
                     {alert.title}
                   </div>
                   <div className="mt-0.5 text-xs text-[#404944] dark:text-[#bfc9c3]">
@@ -207,7 +207,7 @@ export const AutomationView: React.FC = () => {
         onSubmit={handleAddRule}
         className="wdw-card p-5"
       >
-        <h2 className="mb-4 text-base font-bold text-[#131b2e] dark:text-white">
+        <h2 className="mb-4 text-base font-bold text-[#18201d] dark:text-white">
           {t('auto.createRuleTitle')}
         </h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -218,13 +218,13 @@ export const AutomationView: React.FC = () => {
             onChange={(e) => setPattern(e.target.value)}
             placeholder={t('auto.patternPlaceholder')}
             aria-label={t('auto.patternAria')}
-            className="rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+            className="rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
           />
           <select
             aria-label={t('auto.matchAria')}
             value={matchType}
             onChange={(e) => setMatchType(e.target.value as RuleMatchType)}
-            className="rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+            className="rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
           >
             <option value="contains">{matchTypeLabel('contains')}</option>
             <option value="startsWith">{matchTypeLabel('startsWith')}</option>
@@ -234,7 +234,7 @@ export const AutomationView: React.FC = () => {
             aria-label={t('auto.catAria')}
             value={categoryId}
             onChange={(e) => setCategoryId(e.target.value)}
-            className="rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+            className="rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
           >
             {state.categories.map((c) => (
               <option key={c.id} value={c.id}>
@@ -246,7 +246,7 @@ export const AutomationView: React.FC = () => {
             aria-label={t('auto.memberAria')}
             value={memberId}
             onChange={(e) => setMemberId(e.target.value)}
-            className="rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+            className="rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
           >
             <option value="">{t('auto.keepMember')}</option>
             {state.members.map((m) => (
@@ -261,7 +261,7 @@ export const AutomationView: React.FC = () => {
             onChange={(e) => setTagsText(e.target.value)}
             placeholder={t('auto.tagsPlaceholder')}
             aria-label={t('auto.tagsAria')}
-            className="rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+            className="rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
           />
         </div>
 
@@ -278,13 +278,13 @@ export const AutomationView: React.FC = () => {
 
       {/* Existing Rules */}
       <div className="wdw-card p-5">
-        <h2 className="mb-3 text-base font-bold text-[#131b2e] dark:text-white">
+        <h2 className="mb-3 text-base font-bold text-[#18201d] dark:text-white">
           {t('auto.configuredRules')}
         </h2>
         {(state.rules ?? []).length === 0 ? (
           <p className="text-xs text-[#404944]">{t('auto.noRules')}</p>
         ) : (
-          <div className="divide-y divide-[#F1F5F9] dark:divide-[#232f4f]">
+          <div className="divide-y divide-[#e6dfd2] dark:divide-[#24342f]">
             {(state.rules ?? []).map((rule) => {
               const cat = state.categories.find((c) => c.id === rule.categoryId);
               const mem = rule.memberId
@@ -298,7 +298,7 @@ export const AutomationView: React.FC = () => {
                   className={`py-3 ${rule.isActive ? '' : 'opacity-60'}`}
                 >
                   {isEditing ? (
-                    <div className="space-y-2 rounded-xl border border-[#0F766E]/25 bg-[#f2f3ff] p-3 dark:border-[#0F766E]/50 dark:bg-[#004d47]/40">
+                    <div className="space-y-2 rounded-xl border border-[#0F766E]/25 bg-[#f2ede3] p-3 dark:border-[#0F766E]/50 dark:bg-[#004d47]/40">
                       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
                         <input
                           type="text"
@@ -306,7 +306,7 @@ export const AutomationView: React.FC = () => {
                           onChange={(e) =>
                             setRuleDraft((d) => (d ? { ...d, pattern: e.target.value } : d))
                           }
-                          className="rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                          className="rounded-lg border border-[#cfc7b8] bg-white px-2.5 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
                         />
                         <select
                           value={ruleDraft.matchType}
@@ -315,7 +315,7 @@ export const AutomationView: React.FC = () => {
                               d ? { ...d, matchType: e.target.value as RuleMatchType } : d
                             )
                           }
-                          className="rounded-lg border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                          className="rounded-lg border border-[#cfc7b8] bg-white px-2 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
                         >
                           <option value="contains">{matchTypeLabel('contains')}</option>
                           <option value="startsWith">{matchTypeLabel('startsWith')}</option>
@@ -326,7 +326,7 @@ export const AutomationView: React.FC = () => {
                           onChange={(e) =>
                             setRuleDraft((d) => (d ? { ...d, categoryId: e.target.value } : d))
                           }
-                          className="rounded-lg border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                          className="rounded-lg border border-[#cfc7b8] bg-white px-2 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
                         >
                           {state.categories.map((c) => (
                             <option key={c.id} value={c.id}>
@@ -339,7 +339,7 @@ export const AutomationView: React.FC = () => {
                           onChange={(e) =>
                             setRuleDraft((d) => (d ? { ...d, memberId: e.target.value } : d))
                           }
-                          className="rounded-lg border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                          className="rounded-lg border border-[#cfc7b8] bg-white px-2 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
                         >
                           <option value="">{t('auto.keepMember')}</option>
                           {state.members.map((m) => (
@@ -355,7 +355,7 @@ export const AutomationView: React.FC = () => {
                             setRuleDraft((d) => (d ? { ...d, tagsText: e.target.value } : d))
                           }
                           placeholder={t('auto.tagsPlaceholder')}
-                          className="rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                          className="rounded-lg border border-[#cfc7b8] bg-white px-2.5 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
                         />
                       </div>
                       <div className="flex justify-end gap-2">
@@ -365,7 +365,7 @@ export const AutomationView: React.FC = () => {
                             setEditingRuleId(null);
                             setRuleDraft(null);
                           }}
-                          className="rounded-lg border border-[#bfc9c3]/60 bg-white px-3 py-1 text-xs font-semibold text-[#404944] dark:border-[#2f3b52] dark:bg-[#172036] dark:text-[#bfc9c3]"
+                          className="rounded-lg border border-[#bfc9c3]/60 bg-white px-3 py-1 text-xs font-semibold text-[#404944] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-[#bfc9c3]"
                         >
                           {t('layout.cancel')}
                         </button>
@@ -382,10 +382,10 @@ export const AutomationView: React.FC = () => {
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="space-y-0.5">
                         <div className="flex flex-wrap items-center gap-2 text-xs">
-                          <span className="rounded bg-[#eaedff] px-2 py-0.5 font-semibold uppercase text-[#404944] dark:bg-[#172036] dark:text-[#bfc9c3]">
+                          <span className="rounded bg-[#e8e1d5] px-2 py-0.5 font-semibold uppercase text-[#404944] dark:bg-[#15211e] dark:text-[#bfc9c3]">
                             {matchTypeLabel(rule.matchType)}
                           </span>
-                          <span className="text-sm font-bold text-[#131b2e] dark:text-white">
+                          <span className="text-sm font-bold text-[#18201d] dark:text-white">
                             &ldquo;{rule.pattern}&rdquo;
                           </span>
                           <span className="text-[#707974]">→</span>
@@ -393,14 +393,14 @@ export const AutomationView: React.FC = () => {
                             {cat?.icon} {catName(cat)}
                           </span>
                           {mem && (
-                            <span className="rounded bg-[#eaedff]/70 px-2 py-0.5 text-[11px] font-semibold text-[#004d47] dark:bg-violet-950/40 dark:text-[#9cf2e8]">
+                            <span className="rounded bg-[#e8e1d5]/70 px-2 py-0.5 text-[11px] font-semibold text-[#004d47] dark:bg-violet-950/40 dark:text-[#9cf2e8]">
                               {mem.avatar} {memName(mem)}
                             </span>
                           )}
                           {rule.tags?.map((tag) => (
                             <span
                               key={tag}
-                              className="rounded bg-[#eaedff] px-1.5 py-0.5 text-[10px] dark:bg-[#172036]"
+                              className="rounded bg-[#e8e1d5] px-1.5 py-0.5 text-[10px] dark:bg-[#15211e]"
                             >
                               #{tag}
                             </span>
@@ -412,7 +412,7 @@ export const AutomationView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => startEditRule(rule)}
-                          className="rounded-lg p-1.5 text-[#707974] hover:bg-[#eaedff] hover:text-[#0F766E] dark:hover:bg-[#1c2640]"
+                          className="rounded-lg p-1.5 text-[#707974] hover:bg-[#e8e1d5] hover:text-[#0F766E] dark:hover:bg-[#1b2925]"
                           aria-label={t('auto.editRuleAria', { pattern: rule.pattern })}
                         >
                           <Edit3 className="h-3.5 w-3.5" />
@@ -420,7 +420,7 @@ export const AutomationView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => upsertRule({ ...rule, isActive: !rule.isActive })}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#bfc9c3]/60 px-2.5 py-1 text-xs font-semibold text-[#404944] hover:bg-[#f2f3ff] dark:border-[#2f3b52] dark:text-[#bfc9c3] dark:hover:bg-[#1c2640]"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#bfc9c3]/60 px-2.5 py-1 text-xs font-semibold text-[#404944] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:text-[#bfc9c3] dark:hover:bg-[#1b2925]"
                         >
                           {rule.isActive ? (
                             <>

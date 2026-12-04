@@ -63,9 +63,9 @@ export const LegalPagesView: React.FC<{
   const sections = LEGAL_DOCUMENT_SECTIONS[activePage] ?? [];
 
   return (
-    <div className="bg-mesh-hero min-h-screen overflow-x-clip text-[#131b2e] dark:text-[#eef0ff]">
+    <div className="bg-mesh-hero min-h-screen overflow-x-clip text-[#18201d] dark:text-[#f2f5f3]">
       {/* Sticky Mobbin-Clean Top Navigation Bar (1280px container, Warm Domestic Wealth surfaces) */}
-      <header className="sticky top-0 z-30 border-b border-[#bfc9c3]/40 bg-[#faf8ff]/95 backdrop-blur-md dark:border-[#232f4f] dark:bg-[#0b1120]/95">
+      <header className="sticky top-0 z-30 border-b border-[#bfc9c3]/40 bg-[#f7f4ee]/95 backdrop-blur-md dark:border-[#24342f] dark:bg-[#0d1412]/95">
         <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-2 px-4 py-3 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <BrandLogoButton
@@ -76,7 +76,7 @@ export const LegalPagesView: React.FC<{
             <button
               type="button"
               onClick={onBackHome}
-              className="hidden min-h-[44px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-[#404944] transition hover:bg-[#f2f3ff] hover:text-[#003527] sm:inline-flex dark:text-[#bfc9c3] dark:hover:bg-[#172036] dark:hover:text-[#b0f0d6]"
+              className="hidden min-h-[44px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-[#404944] transition hover:bg-[#f2ede3] hover:text-[#003527] sm:inline-flex dark:text-[#bfc9c3] dark:hover:bg-[#15211e] dark:hover:text-[#b0f0d6]"
             >
               <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
               <span>{t('auth.backHome')}</span>
@@ -90,7 +90,7 @@ export const LegalPagesView: React.FC<{
                 <button
                   type="button"
                   onClick={() => onOpenAuth('signin')}
-                  className="hidden min-h-[44px] items-center rounded-lg px-3 text-xs font-semibold text-[#131b2e] transition hover:bg-[#f2f3ff] sm:inline-flex dark:text-[#eef0ff] dark:hover:bg-[#172036]"
+                  className="hidden min-h-[44px] items-center rounded-lg px-3 text-xs font-semibold text-[#18201d] transition hover:bg-[#f2ede3] sm:inline-flex dark:text-[#f2f5f3] dark:hover:bg-[#15211e]"
                 >
                   {t('pub.signInBtn')}
                 </button>
@@ -139,7 +139,7 @@ export const LegalPagesView: React.FC<{
                 className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition ${
                   selected
                     ? 'bg-[#003527] text-white shadow-xs dark:bg-[#0F766E]'
-                    : 'border border-[#bfc9c3]/70 bg-white text-[#404944] hover:border-[#064E3B]/40 hover:bg-[#f2f3ff] dark:border-[#2f3b52] dark:bg-[#131b2e] dark:text-[#bfc9c3]'
+                    : 'border border-[#bfc9c3]/70 bg-white text-[#404944] hover:border-[#064E3B]/40 hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:bg-[#121c19] dark:text-[#bfc9c3]'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -152,8 +152,8 @@ export const LegalPagesView: React.FC<{
         {/* Contact Us Highlight Grid (preserved unique matches for tested strings) */}
         {activePage === 'contact' ? (
           <article className="wdw-card-elevated space-y-6 rounded-3xl p-6 sm:p-10">
-            <div className="space-y-3 border-b border-[#F1F5F9] pb-6 dark:border-[#232f4f]">
-              <p className="text-[15px] leading-[1.75] text-[#131b2e] sm:text-[16px] dark:text-[#eef0ff]">
+            <div className="space-y-3 border-b border-[#e6dfd2] pb-6 dark:border-[#24342f]">
+              <p className="text-[15px] leading-[1.75] text-[#18201d] sm:text-[16px] dark:text-[#f2f5f3]">
                 {activeContent.p1}
               </p>
               <p className="text-[15px] leading-[1.75] text-[#404944] sm:text-[16px] dark:text-[#bfc9c3]">
@@ -209,7 +209,7 @@ export const LegalPagesView: React.FC<{
                     {(language === 'gu' ? sec.bulletsGu : sec.bulletsEn)!.map((bullet) => (
                       <li
                         key={bullet}
-                        className="flex items-start gap-2.5 text-[15px] leading-[1.7] text-[#131b2e] dark:text-[#eef0ff]"
+                        className="flex items-start gap-2.5 text-[15px] leading-[1.7] text-[#18201d] dark:text-[#f2f5f3]"
                       >
                         <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#064E3B] dark:bg-[#10B981]" />
                         <span>{bullet}</span>
@@ -220,7 +220,7 @@ export const LegalPagesView: React.FC<{
               </section>
             ))}
 
-            <div className="flex flex-wrap items-center gap-3 border-t border-[#F1F5F9] pt-5 dark:border-[#232f4f]">
+            <div className="flex flex-wrap items-center gap-3 border-t border-[#e6dfd2] pt-5 dark:border-[#24342f]">
               <a
                 href="mailto:shalinpatel1102@gmail.com"
                 className="wdw-btn-primary inline-flex min-h-[44px] items-center gap-2 px-5 py-2.5 text-xs font-bold shadow-xs"
@@ -230,7 +230,7 @@ export const LegalPagesView: React.FC<{
               </a>
               <a
                 href="tel:+918160982125"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[#bfc9c3] bg-white px-4 py-2.5 text-xs font-semibold text-[#131b2e] transition hover:bg-[#f2f3ff] dark:border-[#2f3b52] dark:bg-[#172036] dark:text-[#eef0ff]"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[#bfc9c3] bg-white px-4 py-2.5 text-xs font-semibold text-[#18201d] transition hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-[#f2f5f3]"
               >
                 <Phone className="h-4 w-4 text-[#064E3B] dark:text-[#b0f0d6]" />
                 <span>Call Desk</span>
@@ -240,8 +240,8 @@ export const LegalPagesView: React.FC<{
         ) : (
           <article className="wdw-card-elevated space-y-8 rounded-3xl p-6 sm:p-10">
             {/* Lead Executive Summary */}
-            <div className="space-y-4 border-b border-[#F1F5F9] pb-6 dark:border-[#232f4f]">
-              <p className="text-[16px] leading-[1.75] font-medium text-[#131b2e] sm:text-[17px] dark:text-[#eef0ff]">
+            <div className="space-y-4 border-b border-[#e6dfd2] pb-6 dark:border-[#24342f]">
+              <p className="text-[16px] leading-[1.75] font-medium text-[#18201d] sm:text-[17px] dark:text-[#f2f5f3]">
                 {activeContent.p1}
               </p>
               <p className="text-[15px] leading-[1.75] text-[#404944] sm:text-[16px] dark:text-[#bfc9c3]">
@@ -260,7 +260,7 @@ export const LegalPagesView: React.FC<{
                     <a
                       key={sec.id}
                       href={`#${sec.id}`}
-                      className="inline-flex min-h-[36px] items-center rounded-lg border border-[#bfc9c3]/50 bg-white px-3 py-1 text-xs font-semibold text-[#003527] transition hover:border-[#064E3B] hover:bg-[#f2f3ff] dark:border-[#2f3b52] dark:bg-[#131b2e] dark:text-[#b0f0d6]"
+                      className="inline-flex min-h-[36px] items-center rounded-lg border border-[#bfc9c3]/50 bg-white px-3 py-1 text-xs font-semibold text-[#003527] transition hover:border-[#064E3B] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:bg-[#121c19] dark:text-[#b0f0d6]"
                     >
                       {language === 'gu' ? sec.headingGu : sec.headingEn}
                     </a>
@@ -275,7 +275,7 @@ export const LegalPagesView: React.FC<{
                 <section
                   key={sec.id}
                   id={sec.id}
-                  className="scroll-mt-24 space-y-3 border-b border-[#F1F5F9]/80 pb-7 last:border-b-0 last:pb-0 dark:border-[#232f4f]"
+                  className="scroll-mt-24 space-y-3 border-b border-[#e6dfd2]/80 pb-7 last:border-b-0 last:pb-0 dark:border-[#24342f]"
                 >
                   <h2 className="font-display text-lg font-bold tracking-tight text-[#003527] sm:text-xl dark:text-white">
                     {language === 'gu' ? sec.headingGu : sec.headingEn}
@@ -293,7 +293,7 @@ export const LegalPagesView: React.FC<{
                       {(language === 'gu' ? sec.bulletsGu : sec.bulletsEn)!.map((bullet) => (
                         <li
                           key={bullet}
-                          className="flex items-start gap-3 text-[15px] leading-[1.72] text-[#131b2e] dark:text-[#eef0ff]"
+                          className="flex items-start gap-3 text-[15px] leading-[1.72] text-[#18201d] dark:text-[#f2f5f3]"
                         >
                           <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#064E3B] dark:bg-[#10B981]" />
                           <span>{bullet}</span>
@@ -309,7 +309,7 @@ export const LegalPagesView: React.FC<{
       </main>
 
       {/* Clean Minimal Editorial Footer */}
-      <footer className="border-t border-[#bfc9c3]/40 bg-[#f2f3ff]/80 py-8 text-xs text-[#404944] dark:border-[#232f4f] dark:bg-[#131b2e] dark:text-[#bfc9c3]">
+      <footer className="border-t border-[#bfc9c3]/40 bg-[#f2ede3]/80 py-8 text-xs text-[#404944] dark:border-[#24342f] dark:bg-[#121c19] dark:text-[#bfc9c3]">
         <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center gap-2.5">
             <button

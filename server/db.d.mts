@@ -71,7 +71,14 @@ export interface InviteRecord {
   expired?: boolean;
 }
 
+export interface MigrationRecord {
+  version: number;
+  name: string;
+  appliedAt: string;
+}
+
 export interface SyncDatabase {
+  getAppliedMigrations: () => MigrationRecord[];
   getHousehold: (householdId: string) => HouseholdRecord | null;
   updateHouseholdBilling: (
     householdId: string,

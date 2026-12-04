@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeftRight,
   BarChart3,
   Calculator,
@@ -105,7 +106,10 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     signOut,
     syncStatus,
     syncRevision,
+    syncConflict,
     syncNow,
+    resolveSyncConflict,
+    downloadEmergencyBackup,
     openQuickAdd,
     openCommandPalette,
     isOnline,
@@ -174,7 +178,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           />
           <button
             type="button"
-            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg text-[#404944] hover:bg-[#f2f3ff] dark:text-[#bfc9c3] dark:hover:bg-[#1c2640] lg:hidden"
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg text-[#404944] hover:bg-[#f2ede3] dark:text-[#bfc9c3] dark:hover:bg-[#1b2925] lg:hidden"
             onClick={() => setMobileMenuOpen(false)}
             aria-label={t('a11y.closeNav')}
           >
@@ -239,7 +243,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           })}
         </nav>
 
-        <div className="space-y-2.5 border-t border-[#F1F5F9] p-4 dark:border-[#232f4f]">
+        <div className="space-y-2.5 border-t border-[#e6dfd2] p-4 dark:border-[#24342f]">
           {/* Authenticated Account Badge */}
           <div className="wdw-surface-tier rounded-xl p-2.5">
             <div className="flex items-center justify-between gap-2">
@@ -251,7 +255,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   size="sm"
                 />
                 <div className="min-w-0">
-                  <div className="truncate text-xs font-semibold text-[#131b2e] dark:text-white">
+                  <div className="truncate text-xs font-semibold text-[#18201d] dark:text-white">
                     {memName(activeProfile)}
                   </div>
                   <div className="truncate text-[10px] text-[#404944] dark:text-[#bfc9c3]">
@@ -263,7 +267,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 {roleBadge(activeProfile.role)}
               </span>
             </div>
-            <div className="mt-2 flex items-center justify-between border-t border-[#bfc9c3]/35 pt-2 text-[11px] dark:border-[#2f3b52]">
+            <div className="mt-2 flex items-center justify-between border-t border-[#bfc9c3]/35 pt-2 text-[11px] dark:border-[#2a3b35]">
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
@@ -299,7 +303,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             </div>
           </div>
 
-          {activeView !== 'dashboard' && activeView !== 'transactions' && (
+          {roleCapabilities.canWriteLedger && activeView !== 'dashboard' && activeView !== 'transactions' && (
             <button
               type="button"
               onClick={() => openQuickAdd(null)}
@@ -334,7 +338,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg border border-[#bfc9c3]/70 bg-white text-[#404944] lg:hidden dark:border-[#2f3b52] dark:bg-[#131b2e] dark:text-[#eef0ff]"
+              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg border border-[#bfc9c3]/70 bg-white text-[#404944] lg:hidden dark:border-[#2a3b35] dark:bg-[#121c19] dark:text-[#f2f5f3]"
               aria-label={t('a11y.openNav')}
             >
               <Menu className="h-5 w-5" />
@@ -351,22 +355,22 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             />
 
             {/* Month Selector */}
-            <div className="flex min-h-[44px] items-center gap-0.5 rounded-lg border border-[#bfc9c3]/60 bg-white px-1 dark:border-[#2f3b52] dark:bg-[#131b2e]">
+            <div className="flex min-h-[44px] items-center gap-0.5 rounded-lg border border-[#bfc9c3]/60 bg-white px-1 dark:border-[#2a3b35] dark:bg-[#121c19]">
               <button
                 type="button"
                 onClick={() => setSelectedMonth(shiftMonth(selectedMonth, -1))}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-[#404944] hover:bg-[#f2f3ff] dark:text-[#bfc9c3] dark:hover:bg-[#1c2640]"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-[#404944] hover:bg-[#f2ede3] dark:text-[#bfc9c3] dark:hover:bg-[#1b2925]"
                 aria-label={t('a11y.prevMonth')}
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              <span className="font-numeric min-w-[78px] text-center text-xs font-semibold text-[#131b2e] dark:text-white">
+              <span className="font-numeric min-w-[78px] text-center text-xs font-semibold text-[#18201d] dark:text-white">
                 {formatMonth(selectedMonth)}
               </span>
               <button
                 type="button"
                 onClick={() => setSelectedMonth(shiftMonth(selectedMonth, 1))}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-[#404944] hover:bg-[#f2f3ff] dark:text-[#bfc9c3] dark:hover:bg-[#1c2640]"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-[#404944] hover:bg-[#f2ede3] dark:text-[#bfc9c3] dark:hover:bg-[#1b2925]"
                 aria-label={t('a11y.nextMonth')}
               >
                 <ChevronRight className="h-4 w-4" />
@@ -386,7 +390,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 aria-label={t('a11y.filterMember')}
                 value={selectedMemberId}
                 onChange={(e) => setSelectedMemberId(e.target.value)}
-                className="min-h-[44px] max-w-full min-w-0 rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#131b2e] dark:border-[#2f3b52] dark:bg-[#131b2e] dark:text-[#eef0ff]"
+                className="min-h-[44px] max-w-full min-w-0 rounded-lg border border-[#cfc7b8] bg-white px-3 py-1.5 text-xs font-semibold text-[#18201d] dark:border-[#2a3b35] dark:bg-[#121c19] dark:text-[#f2f5f3]"
               >
                 <option value="all">👨‍👩‍👧‍👦 {t('layout.allMembers')}</option>
                 {state.members.map((m) => (
@@ -411,20 +415,32 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 type="button"
                 onClick={() => void syncNow(false, true)}
                 className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition ${
-                  syncStatus === 'synced'
+                  syncStatus === 'conflict'
+                    ? 'border-[#b42318]/40 bg-[#fee4e2] text-[#912018] dark:border-[#f97066]/40 dark:bg-[#55160c]/60 dark:text-[#fda29b]'
+                    : syncStatus === 'synced'
                     ? 'border-[#10B981]/30 bg-[#b0f0d6]/30 text-[#064E3B] dark:border-[#0F766E] dark:bg-[#064E3B]/40 dark:text-[#b0f0d6]'
                     : syncStatus === 'connecting'
                     ? 'border-[#FCD34D] bg-[#FEF3C7] text-[#904d00]'
-                    : 'border-[#bfc9c3]/70 bg-white text-[#404944] dark:border-[#2f3b52] dark:bg-[#131b2e] dark:text-[#bfc9c3]'
+                    : 'border-[#d7cfc2] bg-white text-[#4a544f] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-[#b7c4be]'
                 }`}
                 title={
-                  syncStatus === 'synced'
+                  syncStatus === 'conflict'
+                    ? language === 'gu'
+                      ? 'સિંક વિવાદ — પગલું જરૂરી'
+                      : 'Sync conflict — action needed'
+                    : syncStatus === 'synced'
                     ? t('layout.syncTitleSynced', { rev: syncRevision })
+                    : syncStatus === 'offline'
+                    ? language === 'gu'
+                      ? 'ઑફલાઇન (આ ઉપકરણ પર સાચવાયેલ)'
+                      : 'Offline (saved on device)'
                     : t('layout.syncTitleLocal')
                 }
                 aria-label={t('a11y.syncStatus')}
               >
-                {syncStatus === 'synced' ? (
+                {syncStatus === 'conflict' ? (
+                  <AlertTriangle className="h-4 w-4" />
+                ) : syncStatus === 'synced' ? (
                   <Cloud className="h-4 w-4" />
                 ) : syncStatus === 'connecting' ? (
                   <RefreshCw className="h-4 w-4 animate-spin" />
@@ -432,10 +448,18 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   <CloudOff className="h-4 w-4" />
                 )}
                 <span className="font-numeric hidden sm:inline">
-                  {syncStatus === 'synced'
+                  {syncStatus === 'conflict'
+                    ? language === 'gu'
+                      ? 'સિંક વિવાદ'
+                      : 'Sync conflict'
+                    : syncStatus === 'synced'
                     ? t('layout.syncedRev', { rev: syncRevision })
                     : syncStatus === 'connecting'
                     ? t('layout.syncing')
+                    : syncStatus === 'offline'
+                    ? language === 'gu'
+                      ? 'ઉપકરણ પર સાચવેલ'
+                      : 'Saved on device'
                     : t('layout.localSync')}
                 </span>
               </button>
@@ -466,13 +490,13 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             <button
               type="button"
               onClick={openCommandPalette}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-lg border border-[#bfc9c3]/70 bg-white px-2.5 text-xs font-semibold text-[#404944] hover:bg-[#f2f3ff] dark:border-[#2f3b52] dark:bg-[#131b2e] dark:text-[#bfc9c3] dark:hover:bg-[#1c2640]"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-lg border border-[#bfc9c3]/70 bg-white px-2.5 text-xs font-semibold text-[#404944] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:bg-[#121c19] dark:text-[#bfc9c3] dark:hover:bg-[#1b2925]"
               aria-label={t('a11y.commandPalette')}
               title={t('layout.jumpTitle')}
             >
               <Search className="h-4 w-4" />
               <span className="hidden md:inline">{t('layout.jump')}</span>
-              <kbd className="font-numeric hidden rounded bg-[#f2f3ff] px-1 py-0.5 text-[10px] font-bold text-[#404944] sm:inline dark:bg-[#1c2640] dark:text-[#bfc9c3]">
+              <kbd className="font-numeric hidden rounded bg-[#f2ede3] px-1 py-0.5 text-[10px] font-bold text-[#404944] sm:inline dark:bg-[#1b2925] dark:text-[#bfc9c3]">
                 ⌘K
               </kbd>
             </button>
@@ -480,7 +504,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             <button
               type="button"
               onClick={() => updateSettings({ privacyMode: !state.settings.privacyMode })}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-lg border border-[#bfc9c3]/70 bg-white px-2.5 text-xs font-semibold text-[#131b2e] hover:bg-[#f2f3ff] dark:border-[#2f3b52] dark:bg-[#131b2e] dark:text-[#eef0ff] dark:hover:bg-[#1c2640]"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-lg border border-[#bfc9c3]/70 bg-white px-2.5 text-xs font-semibold text-[#18201d] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:bg-[#121c19] dark:text-[#f2f5f3] dark:hover:bg-[#1b2925]"
               title={t('layout.privacyTitle')}
               aria-label={t('a11y.privacyToggle')}
             >
@@ -497,7 +521,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             <button
               type="button"
               onClick={handleToggleTheme}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[#bfc9c3]/70 bg-white text-[#131b2e] hover:bg-[#f2f3ff] dark:border-[#2f3b52] dark:bg-[#131b2e] dark:text-[#eef0ff] dark:hover:bg-[#1c2640]"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[#bfc9c3]/70 bg-white text-[#18201d] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:bg-[#121c19] dark:text-[#f2f5f3] dark:hover:bg-[#1b2925]"
               aria-label={t('a11y.darkToggle')}
               title={t('layout.themeTitle')}
             >
@@ -508,7 +532,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               <button
                 type="button"
                 onClick={lockApp}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[#bfc9c3]/70 bg-white text-[#131b2e] hover:bg-[#f2f3ff] dark:border-[#2f3b52] dark:bg-[#131b2e] dark:text-[#eef0ff] dark:hover:bg-[#1c2640]"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[#bfc9c3]/70 bg-white text-[#18201d] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:bg-[#121c19] dark:text-[#f2f5f3] dark:hover:bg-[#1b2925]"
                 aria-label={t('a11y.lockApp')}
                 title={t('layout.lockTitle')}
               >
@@ -516,18 +540,85 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={() => openQuickAdd(null)}
-              className="wdw-btn-primary hidden min-h-[44px] items-center gap-1.5 px-3 text-xs font-semibold shadow-xs sm:inline-flex lg:hidden"
-            >
-              <Plus className="h-4 w-4" />
-              {t('layout.addShort')}
-            </button>
+            {roleCapabilities.canWriteLedger && (
+              <button
+                type="button"
+                onClick={() => openQuickAdd(null)}
+                className="wdw-btn-primary hidden min-h-[44px] items-center gap-1.5 px-3 text-xs font-semibold shadow-xs sm:inline-flex lg:hidden"
+              >
+                <Plus className="h-4 w-4" />
+                {t('layout.addShort')}
+              </button>
+            )}
           </div>
         </header>
 
         <main id="main-content" className="mx-auto w-full max-w-[1280px] flex-1 p-4 pb-24 sm:p-6 lg:px-10 lg:pb-8">
+          {activeProfile.role === 'advisor' && (
+            <div
+              role="status"
+              className="no-print mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#d7cfc2] bg-[#fdfbf7] px-4 py-2.5 text-xs text-[#003527] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-[#b0f0d6]"
+            >
+              <div className="flex items-center gap-2 font-semibold">
+                <Eye className="h-4 w-4 shrink-0 text-[#d97706]" aria-hidden="true" />
+                <span>
+                  {language === 'gu'
+                    ? 'સલાહકાર વાંચન-માત્ર દૃશ્ય — તમે પરિવારના હિસાબ, બજેટ અને રિપોર્ટ્સ જોઈ શકો છો, પરંતુ વ્યવહારોમાં ફેરફાર અવરોધિત છે.'
+                    : 'Read-only advisor view — you can review ledgers, budgets, and reports, while editing household records is disabled.'}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {syncConflict && (
+            <div
+              role="alert"
+              className="no-print mb-5 rounded-2xl border border-[#b42318]/35 bg-[#fef3f2] p-4 text-xs text-[#7a271a] shadow-xs dark:border-[#f97066]/40 dark:bg-[#3a1612] dark:text-[#fecdca]"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex items-start gap-2.5">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#b42318] dark:text-[#fda29b]" />
+                  <div>
+                    <div className="font-bold text-[#7a271a] dark:text-white">
+                      {language === 'gu'
+                        ? 'સિંક વિવાદ — બીજા ઉપકરણે નવા ફેરફારો સાચવ્યા છે'
+                        : 'Sync conflict — another device saved newer household updates'}
+                    </div>
+                    <p className="mt-0.5 leading-relaxed">
+                      {language === 'gu'
+                        ? `આ ઉપકરણ આવૃત્તિ #${syncConflict.localRevision} પર છે જ્યારે સર્વર આવૃત્તિ #${syncConflict.serverRevision} પર છે${syncConflict.serverUpdatedAt ? ` (${new Date(syncConflict.serverUpdatedAt).toLocaleString()})` : ''}. કોઈપણ ડેટા ખોવાયા વિના આગળ વધવા માટે વિકલ્પ પસંદ કરો.`
+                        : `This device is at revision #${syncConflict.localRevision} while the household server is at revision #${syncConflict.serverRevision}${syncConflict.serverUpdatedAt ? ` (updated ${new Date(syncConflict.serverUpdatedAt).toLocaleString()})` : ''}. Choose how to resolve without losing entries.`}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={downloadEmergencyBackup}
+                    className="wdw-btn-secondary inline-flex min-h-[36px] items-center gap-1.5 px-3 py-1.5 text-xs font-semibold"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    {language === 'gu' ? 'પહેલાં JSON બેકઅપ લો' : 'Download JSON backup first'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void resolveSyncConflict('load-server')}
+                    className="wdw-btn-primary inline-flex min-h-[36px] items-center gap-1.5 px-3 py-1.5 text-xs font-semibold"
+                  >
+                    {language === 'gu' ? 'નવીનતમ પરિવાર ડેટા લોડ કરો' : 'Load latest household state'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void resolveSyncConflict('keep-local')}
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#b42318]/40 bg-white px-3 py-1.5 text-xs font-semibold text-[#912018] hover:bg-[#fee4e2] dark:border-[#f97066]/40 dark:bg-[#15211e] dark:text-[#fda29b]"
+                  >
+                    {language === 'gu' ? 'મારા ઉપકરણના ફેરફારો રાખો' : 'Keep my device changes'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
           {children}
         </main>
       </div>
@@ -559,14 +650,16 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           <ArrowLeftRight className="h-4 w-4" />
           <span aria-hidden="true">{language === 'gu' ? 'ખાતાવહી' : 'Ledger'}</span>
         </button>
-        <button
-          type="button"
-          aria-label="Bottom bar quick entry"
-          onClick={() => openQuickAdd(null)}
-          className="flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-[#064E3B] text-white shadow-md hover:bg-[#043D2E]"
-        >
-          <Plus className="h-5 w-5" />
-        </button>
+        {roleCapabilities.canWriteLedger && (
+          <button
+            type="button"
+            aria-label="Bottom bar quick entry"
+            onClick={() => openQuickAdd(null)}
+            className="flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-[#064E3B] text-white shadow-md hover:bg-[#043D2E]"
+          >
+            <Plus className="h-5 w-5" />
+          </button>
+        )}
         <button
           type="button"
           aria-label="Bottom bar targets"

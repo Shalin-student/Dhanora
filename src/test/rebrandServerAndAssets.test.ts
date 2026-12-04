@@ -109,7 +109,7 @@ describe('M2 Server Emails, Stripe Product Name & Public Assets', () => {
     expect(JSON.stringify(manifest)).not.toMatch(/HearthLedger/i);
 
     const sw = fs.readFileSync(workspaceUrl('public/sw.js'), 'utf8') as string;
-    expect(sw).toContain('dhanora-cache-v3');
+    expect(sw).toContain('dhanora-cache-v4');
     expect(sw).not.toMatch(/hearthledger/i);
 
     const requiredAssets = [

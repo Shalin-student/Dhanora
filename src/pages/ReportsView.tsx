@@ -85,7 +85,7 @@ export const ReportsView: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#131b2e] dark:text-white">
+          <h1 className="font-editorial text-2xl font-semibold tracking-tight text-[#003527] sm:text-[32px] sm:leading-[40px] dark:text-[#f2f5f3]">
             {t('rep.title')}
           </h1>
           <p className="text-sm text-[#404944] dark:text-[#707974]">
@@ -97,7 +97,7 @@ export const ReportsView: React.FC = () => {
           <button
             type="button"
             onClick={handleDownloadMonthlyCsv}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#bfc9c3]/60 bg-white px-3.5 py-2 text-xs font-semibold text-[#131b2e] hover:bg-[#f2f3ff] dark:border-[#2f3b52] dark:bg-[#131b2e] dark:text-[#eef0ff]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#bfc9c3]/60 bg-white px-3.5 py-2 text-xs font-semibold text-[#18201d] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:bg-[#121c19] dark:text-[#f2f5f3]"
           >
             <Download className="h-4 w-4" />
             {t('tx.exportCsv')}
@@ -118,7 +118,7 @@ export const ReportsView: React.FC = () => {
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Calendar className="h-4 w-4 text-[#0F766E]" />
-            <h2 className="text-base font-bold text-[#131b2e] dark:text-white">
+            <h2 className="text-base font-bold text-[#18201d] dark:text-white">
               {t('rep.heatmapTitle', { month: formatMonth(selectedMonth) })}
             </h2>
           </div>
@@ -164,10 +164,10 @@ export const ReportsView: React.FC = () => {
       {/* Statement Summary + Tag Breakdown */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="wdw-card p-5">
-          <h2 className="mb-4 text-base font-bold text-[#131b2e] dark:text-white">
+          <h2 className="mb-4 text-base font-bold text-[#18201d] dark:text-white">
             {t('rep.breakdownTitle')}
           </h2>
-          <div className="mb-4 grid grid-cols-3 gap-3 rounded-xl bg-[#f2f3ff] p-3 text-center dark:bg-[#1c2640]">
+          <div className="mb-4 grid grid-cols-3 gap-3 rounded-xl bg-[#f2ede3] p-3 text-center dark:bg-[#1b2925]">
             <div>
               <div className="text-[11px] text-[#404944]">{t('rep.totalIncome')}</div>
               <div className="text-sm font-bold text-[#10B981]">
@@ -209,7 +209,7 @@ export const ReportsView: React.FC = () => {
                   }
                   className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs transition hover:bg-[#f2ede3] dark:hover:bg-[#1b2925]"
                 >
-                  <span className="flex items-center gap-1.5 font-medium text-[#18201d] dark:text-[#eef0ff]">
+                  <span className="flex items-center gap-1.5 font-medium text-[#18201d] dark:text-[#f2f5f3]">
                     <span>{c.category.icon}</span>
                     <span>{catName(c.category)}</span>
                   </span>
@@ -240,7 +240,7 @@ export const ReportsView: React.FC = () => {
                   }
                   className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs transition hover:bg-[#f2ede3] dark:hover:bg-[#1b2925]"
                 >
-                  <span className="flex items-center gap-1.5 font-medium text-[#18201d] dark:text-[#eef0ff]">
+                  <span className="flex items-center gap-1.5 font-medium text-[#18201d] dark:text-[#f2f5f3]">
                     <span>{c.category.icon}</span>
                     <span>{catName(c.category)}</span>
                   </span>
@@ -255,7 +255,7 @@ export const ReportsView: React.FC = () => {
 
         <div className="space-y-6">
           <div className="wdw-card p-5">
-            <h2 className="mb-3 text-base font-bold text-[#131b2e] dark:text-white">
+            <h2 className="mb-3 text-base font-bold text-[#18201d] dark:text-white">
               {t('rep.tagTitle')}
             </h2>
             {topTags.length === 0 ? (
@@ -265,7 +265,7 @@ export const ReportsView: React.FC = () => {
                 {topTags.map(([tag, amt]) => (
                   <div
                     key={tag}
-                    className="rounded-xl border border-[#bfc9c3]/60 bg-[#f2f3ff] px-3 py-1.5 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                    className="rounded-xl border border-[#bfc9c3]/60 bg-[#f2ede3] px-3 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
                   >
                     <span className="font-semibold text-[#0F766E] dark:text-[#6ac0b6]">#{tag}</span>{' '}
                     <span className="font-bold">
@@ -278,11 +278,11 @@ export const ReportsView: React.FC = () => {
           </div>
 
           <div className="wdw-card p-5">
-            <h2 className="mb-3 text-base font-bold text-[#131b2e] dark:text-white">
+            <h2 className="mb-3 text-base font-bold text-[#18201d] dark:text-white">
               {t('rep.ledger6MoTitle')}
             </h2>
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#bfc9c3]/60 text-[11px] text-[#404944] dark:border-[#232f4f]">
+              <thead className="border-b border-[#bfc9c3]/60 text-[11px] text-[#404944] dark:border-[#24342f]">
                 <tr>
                   <th className="py-2">{t('rep.thMonth')}</th>
                   <th className="py-2 text-right">{t('rep.thIncome')}</th>
@@ -291,7 +291,7 @@ export const ReportsView: React.FC = () => {
                   <th className="py-2 text-right">{t('rep.thRate')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F5F9] dark:divide-[#232f4f]">
+              <tbody className="divide-y divide-[#e6dfd2] dark:divide-[#24342f]">
                 {annualRows.map((row) => (
                   <tr key={row.month}>
                     <td className="py-2 font-semibold">{formatMonth(row.month)}</td>
@@ -312,7 +312,7 @@ export const ReportsView: React.FC = () => {
           </div>
 
           <div className="wdw-card p-5">
-            <h2 className="mb-3 text-base font-bold text-[#131b2e] dark:text-white">
+            <h2 className="mb-3 text-base font-bold text-[#18201d] dark:text-white">
               {t('rep.netWorth6MoTitle')}
             </h2>
             <NetWorthHistoryChart

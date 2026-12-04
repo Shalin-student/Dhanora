@@ -35,6 +35,7 @@ const PAGE_SIZE = 20;
 export const TransactionsView: React.FC = () => {
   const {
     state,
+    roleCapabilities,
     selectedMonth,
     setSelectedMonth,
     selectedMemberId,
@@ -390,11 +391,13 @@ export const TransactionsView: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <label className="wdw-btn-secondary inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 px-3 py-2 text-xs font-semibold">
-            <Upload className="h-3.5 w-3.5" />
-            {t('tx.importCsv')}
-            <input type="file" accept=".csv,text/csv" className="hidden" onChange={handleCsvFile} />
-          </label>
+          {roleCapabilities.canWriteLedger && (
+            <label className="wdw-btn-secondary inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 px-3 py-2 text-xs font-semibold">
+              <Upload className="h-3.5 w-3.5" />
+              {t('tx.importCsv')}
+              <input type="file" accept=".csv,text/csv" className="hidden" onChange={handleCsvFile} />
+            </label>
+          )}
           <button
             type="button"
             onClick={handleExportCsv}
@@ -403,14 +406,16 @@ export const TransactionsView: React.FC = () => {
             <Download className="h-3.5 w-3.5" />
             {t('tx.exportCsv')}
           </button>
-          <button
-            type="button"
-            onClick={() => openQuickAdd(null)}
-            className="wdw-btn-primary inline-flex min-h-[44px] items-center gap-1.5 px-4 py-2 text-xs font-bold shadow-xs"
-          >
-            <Plus className="h-4 w-4" />
-            {t('tx.addEntry')}
-          </button>
+          {roleCapabilities.canWriteLedger && (
+            <button
+              type="button"
+              onClick={() => openQuickAdd(null)}
+              className="wdw-btn-primary inline-flex min-h-[44px] items-center gap-1.5 px-4 py-2 text-xs font-bold shadow-xs"
+            >
+              <Plus className="h-4 w-4" />
+              {t('tx.addEntry')}
+            </button>
+          )}
         </div>
       </div>
 
@@ -450,7 +455,7 @@ export const TransactionsView: React.FC = () => {
                   })}
             </span>
             {monthScope === 'selected' && lastSaveNotice.monthKey !== selectedMonth && (
-              <span className="rounded-full bg-white/80 px-2 py-0.5 text-[11px] font-bold text-[#78350F] dark:bg-[#131b2e] dark:text-[#fde68a]">
+              <span className="rounded-full bg-white/80 px-2 py-0.5 text-[11px] font-bold text-[#78350F] dark:bg-[#121c19] dark:text-[#fde68a]">
                 {t('save.addedToOtherMonth', { month: formatMonth(lastSaveNotice.monthKey) })}
               </span>
             )}
@@ -498,7 +503,7 @@ export const TransactionsView: React.FC = () => {
 
       {/* CSV Mapper */}
       {csvRows && (
-        <div className="wdw-card-elevated rounded-2xl border border-[#0F766E]/25 bg-[#f2f3ff] p-4 dark:border-[#0F766E]/40 dark:bg-[#172036]">
+        <div className="wdw-card-elevated rounded-2xl border border-[#0F766E]/25 bg-[#f2ede3] p-4 dark:border-[#0F766E]/40 dark:bg-[#15211e]">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-bold text-[#003430] dark:text-[#9cf2e8]">
@@ -537,7 +542,7 @@ export const TransactionsView: React.FC = () => {
                         });
                       }
                     }}
-                    className="rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1 text-xs dark:border-[#2f3b52] dark:bg-[#131b2e]"
+                    className="rounded-lg border border-[#cfc7b8] bg-white px-2.5 py-1 text-xs dark:border-[#2a3b35] dark:bg-[#121c19]"
                   >
                     <option value="">{t('tx.loadPresetPlaceholder')}</option>
                     {(state.settings.csvPresets ?? []).map((p) => (
@@ -591,7 +596,7 @@ export const TransactionsView: React.FC = () => {
                   onChange={(e) =>
                     setMapping((m) => ({ ...m, [key]: Number(e.target.value) }))
                   }
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs dark:border-[#2f3b52] dark:bg-[#131b2e]"
+                  className="w-full rounded-lg border border-[#cfc7b8] bg-white px-2.5 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#121c19]"
                 >
                   <option value={-1}>{t('tx.none')}</option>
                   {csvRows[0].map((colName, idx) => (
@@ -605,7 +610,7 @@ export const TransactionsView: React.FC = () => {
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3">
-              <label className="flex items-center gap-1.5 text-xs font-semibold text-[#131b2e] dark:text-[#eef0ff]">
+              <label className="flex items-center gap-1.5 text-xs font-semibold text-[#18201d] dark:text-[#f2f5f3]">
                 <input
                   type="checkbox"
                   checked={skipDuplicates}
@@ -620,7 +625,7 @@ export const TransactionsView: React.FC = () => {
                   value={presetName}
                   onChange={(e) => setPresetName(e.target.value)}
                   placeholder={t('tx.presetPlaceholder')}
-                  className="w-36 rounded-lg border border-[#CBD5E1] bg-white px-2 py-1 text-xs dark:border-[#2f3b52] dark:bg-[#131b2e]"
+                  className="w-36 rounded-lg border border-[#cfc7b8] bg-white px-2 py-1 text-xs dark:border-[#2a3b35] dark:bg-[#121c19]"
                 />
                 <button
                   type="button"
@@ -651,25 +656,25 @@ export const TransactionsView: React.FC = () => {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('tx.searchPlaceholder')}
-            className="min-h-[40px] w-full rounded-lg border border-[#CBD5E1] bg-white py-2 pr-3 pl-9 text-xs text-[#131b2e] dark:border-[#2f3b52] dark:bg-[#172036] dark:text-white"
+            className="min-h-[40px] w-full rounded-lg border border-[#cfc7b8] bg-white py-2 pr-3 pl-9 text-xs text-[#18201d] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-white"
           />
         </div>
         <div className="flex items-center gap-1 md:col-span-3">
           <select
             value={monthScope}
             onChange={(e) => setMonthScope(e.target.value as 'selected' | 'all')}
-            className="min-h-[40px] flex-1 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-2 text-xs text-[#131b2e] dark:border-[#2f3b52] dark:bg-[#172036] dark:text-white"
+            className="min-h-[40px] flex-1 rounded-lg border border-[#cfc7b8] bg-white px-2.5 py-2 text-xs text-[#18201d] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-white"
           >
             <option value="selected">{t('tx.selectedMonth')} ({formatMonth(selectedMonth)})</option>
             <option value="all">{t('tx.allTime')}</option>
           </select>
           {monthScope === 'selected' && (
-            <div className="flex shrink-0 items-center rounded-lg border border-[#CBD5E1] bg-white dark:border-[#2f3b52] dark:bg-[#172036]">
+            <div className="flex shrink-0 items-center rounded-lg border border-[#cfc7b8] bg-white dark:border-[#2a3b35] dark:bg-[#15211e]">
               <button
                 type="button"
                 aria-label={t('a11y.prevMonth')}
                 onClick={() => setSelectedMonth(shiftMonth(selectedMonth, -1))}
-                className="inline-flex min-h-[38px] min-w-[34px] items-center justify-center rounded-l-lg hover:bg-[#f2f3ff] dark:hover:bg-[#1c2640]"
+                className="inline-flex min-h-[38px] min-w-[34px] items-center justify-center rounded-l-lg hover:bg-[#f2ede3] dark:hover:bg-[#1b2925]"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
               </button>
@@ -677,7 +682,7 @@ export const TransactionsView: React.FC = () => {
                 type="button"
                 aria-label={t('a11y.nextMonth')}
                 onClick={() => setSelectedMonth(shiftMonth(selectedMonth, 1))}
-                className="inline-flex min-h-[38px] min-w-[34px] items-center justify-center rounded-r-lg hover:bg-[#f2f3ff] dark:hover:bg-[#1c2640]"
+                className="inline-flex min-h-[38px] min-w-[34px] items-center justify-center rounded-r-lg hover:bg-[#f2ede3] dark:hover:bg-[#1b2925]"
               >
                 <ChevronRight className="h-3.5 w-3.5" />
               </button>
@@ -688,7 +693,7 @@ export const TransactionsView: React.FC = () => {
           <select
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value as 'all' | TransactionType)}
-            className="min-h-[40px] w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#131b2e] dark:border-[#2f3b52] dark:bg-[#172036] dark:text-white"
+            className="min-h-[40px] w-full rounded-lg border border-[#cfc7b8] bg-white px-3 py-2 text-xs text-[#18201d] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-white"
           >
             <option value="all">{t('tx.allTypes')}</option>
             <option value="income">{t('tx.income')}</option>
@@ -701,7 +706,7 @@ export const TransactionsView: React.FC = () => {
             aria-label={t('tx.thStatus')}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'all' | TransactionStatus)}
-            className="min-h-[40px] w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#131b2e] dark:border-[#2f3b52] dark:bg-[#172036] dark:text-white"
+            className="min-h-[40px] w-full rounded-lg border border-[#cfc7b8] bg-white px-3 py-2 text-xs text-[#18201d] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-white"
           >
             <option value="all">{t('tx.statusAll')}</option>
             <option value="cleared">{t('tx.statusCleared')}</option>
@@ -712,7 +717,7 @@ export const TransactionsView: React.FC = () => {
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="min-h-[40px] w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#131b2e] dark:border-[#2f3b52] dark:bg-[#172036] dark:text-white"
+            className="min-h-[40px] w-full rounded-lg border border-[#cfc7b8] bg-white px-3 py-2 text-xs text-[#18201d] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-white"
           >
             <option value="all">{t('tx.allCategories')}</option>
             {state.categories.map((c) => (
@@ -726,7 +731,7 @@ export const TransactionsView: React.FC = () => {
           <select
             value={accountFilter}
             onChange={(e) => setAccountFilter(e.target.value)}
-            className="min-h-[40px] w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#131b2e] dark:border-[#2f3b52] dark:bg-[#172036] dark:text-white"
+            className="min-h-[40px] w-full rounded-lg border border-[#cfc7b8] bg-white px-3 py-2 text-xs text-[#18201d] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-white"
           >
             <option value="all">{t('tx.allAccounts')}</option>
             {state.accounts.map((a) => (
@@ -752,7 +757,7 @@ export const TransactionsView: React.FC = () => {
               className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
                 sortBy === field
                   ? 'border-[#064E3B] bg-[#064E3B]/10 text-[#064E3B] dark:border-[#80bea6] dark:bg-[#064E3B]/50 dark:text-[#b0f0d6]'
-                  : 'border-[#bfc9c3]/70 bg-[#f2f3ff] text-[#404944] dark:border-[#2f3b52] dark:bg-[#172036] dark:text-[#bfc9c3]'
+                  : 'border-[#bfc9c3]/70 bg-[#f2ede3] text-[#404944] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-[#bfc9c3]'
               }`}
             >
               <ArrowUpDown className="h-3 w-3" />
@@ -804,7 +809,7 @@ export const TransactionsView: React.FC = () => {
       {/* Ledger Table / Zero-Overflow Mobile Card List */}
       <div className="wdw-card overflow-hidden">
         {isMobileViewport ? (
-          <div className="divide-y divide-[#F1F5F9] dark:divide-[#232f4f]">
+          <div className="divide-y divide-[#e6dfd2] dark:divide-[#24342f]">
             {paginatedRows.length === 0 ? (
               <div className="space-y-3 px-4 py-10 text-center text-sm text-[#404944] dark:text-[#bfc9c3]">
                 <p>{t('tx.emptyTable')}</p>
@@ -839,20 +844,22 @@ export const TransactionsView: React.FC = () => {
                   <div key={tx.id} className="space-y-3 p-4">
                     <div className="flex items-start justify-between gap-2.5">
                       <div className="flex min-w-0 items-start gap-2.5">
-                        <button
-                          type="button"
-                          onClick={() => toggleSelect(tx.id)}
-                          aria-label={t('tx.selectItem', { merchant: tx.merchant })}
-                          className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg hover:bg-[#f2f3ff] dark:hover:bg-[#1c2640]"
-                        >
-                          {checked ? (
-                            <CheckSquare className="h-4 w-4 text-[#064E3B] dark:text-[#b0f0d6]" />
-                          ) : (
-                            <Square className="h-4 w-4 text-[#707974]" />
-                          )}
-                        </button>
+                        {roleCapabilities.canWriteLedger && (
+                          <button
+                            type="button"
+                            onClick={() => toggleSelect(tx.id)}
+                            aria-label={t('tx.selectItem', { merchant: tx.merchant })}
+                            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg hover:bg-[#f2ede3] dark:hover:bg-[#1b2925]"
+                          >
+                            {checked ? (
+                              <CheckSquare className="h-4 w-4 text-[#064E3B] dark:text-[#b0f0d6]" />
+                            ) : (
+                              <Square className="h-4 w-4 text-[#707974]" />
+                            )}
+                          </button>
+                        )}
                         <div className="min-w-0 pt-1">
-                          <div className="truncate text-sm font-semibold text-[#131b2e] dark:text-white">
+                          <div className="truncate text-sm font-semibold text-[#18201d] dark:text-white">
                             {entityText(tx.merchant)}
                           </div>
                           <div className="font-numeric mt-0.5 text-[11px] text-[#404944] dark:text-[#bfc9c3]">
@@ -866,7 +873,7 @@ export const TransactionsView: React.FC = () => {
                             ? 'text-[#10B981]'
                             : tx.type === 'transfer'
                             ? 'text-[#0F766E] dark:text-[#6ac0b6]'
-                            : 'text-[#131b2e] dark:text-white'
+                            : 'text-[#18201d] dark:text-white'
                         }`}
                       >
                         {tx.type === 'income' ? '+' : tx.type === 'expense' ? '-' : ''}
@@ -902,39 +909,58 @@ export const TransactionsView: React.FC = () => {
                             <span>{t('tx.receiptBadge')}</span>
                           </button>
                         )}
-                        <button
-                          type="button"
-                          onClick={() => toggleTransactionStatus(tx.id)}
-                          aria-label={t('tx.toggleStatusAria', { merchant: tx.merchant })}
-                          className={`inline-flex min-h-[44px] items-center gap-1 rounded-full px-3 text-[11px] font-semibold transition ${
-                            tx.status === 'cleared'
-                              ? 'bg-[#b0f0d6]/50 text-[#064E3B] dark:bg-[#064E3B]/50 dark:text-[#b0f0d6]'
-                              : 'bg-[#FEF3C7] text-[#904d00]'
-                          }`}
-                        >
-                          {tx.status === 'cleared' ? (
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                          ) : (
-                            <Clock className="h-3.5 w-3.5" />
-                          )}
-                          {txStatusLabel(tx.status)}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openQuickAdd(tx)}
-                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#404944] hover:bg-[#f2f3ff] hover:text-[#064E3B] dark:hover:bg-[#1c2640]"
-                          aria-label={t('tx.editItem', { merchant: tx.merchant })}
-                        >
-                          <Edit3 className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => deleteTransactions([tx.id])}
-                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#404944] hover:bg-[#ffdad6]/50 hover:text-[#ba1a1a] dark:hover:bg-[#1c2640]"
-                          aria-label={t('tx.deleteItem', { merchant: tx.merchant })}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+                        {roleCapabilities.canWriteLedger ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => toggleTransactionStatus(tx.id)}
+                              aria-label={t('tx.toggleStatusAria', { merchant: tx.merchant })}
+                              className={`inline-flex min-h-[44px] items-center gap-1 rounded-full px-3 text-[11px] font-semibold transition ${
+                                tx.status === 'cleared'
+                                  ? 'bg-[#b0f0d6]/50 text-[#064E3B] dark:bg-[#064E3B]/50 dark:text-[#b0f0d6]'
+                                  : 'bg-[#FEF3C7] text-[#904d00]'
+                              }`}
+                            >
+                              {tx.status === 'cleared' ? (
+                                <CheckCircle2 className="h-3.5 w-3.5" />
+                              ) : (
+                                <Clock className="h-3.5 w-3.5" />
+                              )}
+                              {txStatusLabel(tx.status)}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openQuickAdd(tx)}
+                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#404944] hover:bg-[#f2ede3] hover:text-[#064E3B] dark:hover:bg-[#1b2925]"
+                              aria-label={t('tx.editItem', { merchant: tx.merchant })}
+                            >
+                              <Edit3 className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => deleteTransactions([tx.id])}
+                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#404944] hover:bg-[#ffdad6]/50 hover:text-[#ba1a1a] dark:hover:bg-[#1b2925]"
+                              aria-label={t('tx.deleteItem', { merchant: tx.merchant })}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </>
+                        ) : (
+                          <span
+                            className={`inline-flex min-h-[32px] items-center gap-1 rounded-full px-3 text-[11px] font-semibold ${
+                              tx.status === 'cleared'
+                                ? 'bg-[#b0f0d6]/50 text-[#064E3B] dark:bg-[#064E3B]/50 dark:text-[#b0f0d6]'
+                                : 'bg-[#FEF3C7] text-[#904d00]'
+                            }`}
+                          >
+                            {tx.status === 'cleared' ? (
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                            ) : (
+                              <Clock className="h-3.5 w-3.5" />
+                            )}
+                            {txStatusLabel(tx.status)}
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -945,21 +971,23 @@ export const TransactionsView: React.FC = () => {
         ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="label-caps border-b border-[#F1F5F9] bg-[#f2f3ff] text-[#404944] dark:border-[#232f4f] dark:bg-[#172036] dark:text-[#bfc9c3]">
+            <thead className="label-caps border-b border-[#e6dfd2] bg-[#f2ede3] text-[#404944] dark:border-[#24342f] dark:bg-[#15211e] dark:text-[#bfc9c3]">
               <tr>
-                <th className="w-8 px-2 py-3 xl:px-3">
-                  <button
-                    type="button"
-                    onClick={toggleSelectAll}
-                    aria-label={t('tx.selectAll')}
-                  >
-                    {selectedIds.length === filtered.length && filtered.length > 0 ? (
-                      <CheckSquare className="h-4 w-4 text-[#064E3B] dark:text-[#b0f0d6]" />
-                    ) : (
-                      <Square className="h-4 w-4" />
-                    )}
-                  </button>
-                </th>
+                {roleCapabilities.canWriteLedger && (
+                  <th className="w-8 px-2 py-3 xl:px-3">
+                    <button
+                      type="button"
+                      onClick={toggleSelectAll}
+                      aria-label={t('tx.selectAll')}
+                    >
+                      {selectedIds.length === filtered.length && filtered.length > 0 ? (
+                        <CheckSquare className="h-4 w-4 text-[#064E3B] dark:text-[#b0f0d6]" />
+                      ) : (
+                        <Square className="h-4 w-4" />
+                      )}
+                    </button>
+                  </th>
+                )}
                 <th className="px-2 py-3 xl:px-3">{t('tx.thDate')}</th>
                 <th className="px-2 py-3 xl:px-3">{t('tx.thMerchant')}</th>
                 <th className="px-2 py-3 xl:px-3">{t('tx.thCategory')}</th>
@@ -967,10 +995,12 @@ export const TransactionsView: React.FC = () => {
                 <th className="px-2 py-3 xl:px-3">{t('tx.thAccount')}</th>
                 <th className="px-2 py-3 xl:px-3">{t('tx.thStatus')}</th>
                 <th className="px-2 py-3 text-right xl:px-3">{t('tx.thAmount')}</th>
-                <th className="px-2 py-3 text-right xl:px-3">{t('tx.thActions')}</th>
+                {roleCapabilities.canWriteLedger && (
+                  <th className="px-2 py-3 text-right xl:px-3">{t('tx.thActions')}</th>
+                )}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F1F5F9] dark:divide-[#232f4f]">
+            <tbody className="divide-y divide-[#e6dfd2] dark:divide-[#24342f]">
               {paginatedRows.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="px-4 py-10 text-center text-sm text-[#404944] dark:text-[#bfc9c3]">
@@ -1009,21 +1039,23 @@ export const TransactionsView: React.FC = () => {
                   return (
                     <tr
                       key={tx.id}
-                      className="transition hover:bg-[#f2f3ff]/60 dark:hover:bg-[#1c2640]/50"
+                      className="transition hover:bg-[#f2ede3]/60 dark:hover:bg-[#1b2925]/50"
                     >
-                      <td className="px-2 py-3 xl:px-3">
-                        <button
-                          type="button"
-                          onClick={() => toggleSelect(tx.id)}
-                          aria-label={t('tx.selectItem', { merchant: tx.merchant })}
-                        >
-                          {checked ? (
-                            <CheckSquare className="h-4 w-4 text-[#064E3B] dark:text-[#b0f0d6]" />
-                          ) : (
-                            <Square className="h-4 w-4 text-[#707974]" />
-                          )}
-                        </button>
-                      </td>
+                      {roleCapabilities.canWriteLedger && (
+                        <td className="px-2 py-3 xl:px-3">
+                          <button
+                            type="button"
+                            onClick={() => toggleSelect(tx.id)}
+                            aria-label={t('tx.selectItem', { merchant: tx.merchant })}
+                          >
+                            {checked ? (
+                              <CheckSquare className="h-4 w-4 text-[#064E3B] dark:text-[#b0f0d6]" />
+                            ) : (
+                              <Square className="h-4 w-4 text-[#707974]" />
+                            )}
+                          </button>
+                        </td>
+                      )}
                       <td className="font-numeric whitespace-nowrap px-2 py-3 font-medium text-[#404944] xl:px-3 dark:text-[#bfc9c3]">
                         {tx.date}
                       </td>
@@ -1039,7 +1071,7 @@ export const TransactionsView: React.FC = () => {
                             {cat?.icon ?? '💳'}
                           </span>
                           <div className="min-w-0">
-                            <div className="truncate font-semibold text-[#131b2e] dark:text-white">
+                            <div className="truncate font-semibold text-[#18201d] dark:text-white">
                               {entityText(tx.merchant)}
                             </div>
                             <div className="flex flex-wrap items-center gap-1 text-[11px] text-[#404944] dark:text-[#bfc9c3]">
@@ -1067,7 +1099,7 @@ export const TransactionsView: React.FC = () => {
                               {tx.tags.slice(0, 2).map((tag) => (
                                 <span
                                   key={tag}
-                                  className="rounded-full bg-[#f2f3ff] px-1.5 py-0.5 text-[10px] dark:bg-[#1c2640]"
+                                  className="rounded-full bg-[#f2ede3] px-1.5 py-0.5 text-[10px] dark:bg-[#1b2925]"
                                 >
                                   #{tag}
                                 </span>
@@ -1106,23 +1138,40 @@ export const TransactionsView: React.FC = () => {
                         {toAcc ? ` → ${accName(toAcc)}` : ''}
                       </td>
                       <td className="whitespace-nowrap px-2 py-3 xl:px-3">
-                        <button
-                          type="button"
-                          onClick={() => toggleTransactionStatus(tx.id)}
-                          aria-label={t('tx.toggleStatusAria', { merchant: tx.merchant })}
-                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold transition ${
-                            tx.status === 'cleared'
-                              ? 'bg-[#b0f0d6]/50 text-[#064E3B] hover:bg-[#b0f0d6] dark:bg-[#064E3B]/50 dark:text-[#b0f0d6]'
-                              : 'bg-[#FEF3C7] text-[#904d00] hover:bg-[#fde68a]'
-                          }`}
-                        >
-                          {tx.status === 'cleared' ? (
-                            <CheckCircle2 className="h-3 w-3" />
-                          ) : (
-                            <Clock className="h-3 w-3" />
-                          )}
-                          {txStatusLabel(tx.status)}
-                        </button>
+                        {roleCapabilities.canWriteLedger ? (
+                          <button
+                            type="button"
+                            onClick={() => toggleTransactionStatus(tx.id)}
+                            aria-label={t('tx.toggleStatusAria', { merchant: tx.merchant })}
+                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold transition ${
+                              tx.status === 'cleared'
+                                ? 'bg-[#b0f0d6]/50 text-[#064E3B] hover:bg-[#b0f0d6] dark:bg-[#064E3B]/50 dark:text-[#b0f0d6]'
+                                : 'bg-[#FEF3C7] text-[#904d00] hover:bg-[#fde68a]'
+                            }`}
+                          >
+                            {tx.status === 'cleared' ? (
+                              <CheckCircle2 className="h-3 w-3" />
+                            ) : (
+                              <Clock className="h-3 w-3" />
+                            )}
+                            {txStatusLabel(tx.status)}
+                          </button>
+                        ) : (
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                              tx.status === 'cleared'
+                                ? 'bg-[#b0f0d6]/50 text-[#064E3B] dark:bg-[#064E3B]/50 dark:text-[#b0f0d6]'
+                                : 'bg-[#FEF3C7] text-[#904d00]'
+                            }`}
+                          >
+                            {tx.status === 'cleared' ? (
+                              <CheckCircle2 className="h-3 w-3" />
+                            ) : (
+                              <Clock className="h-3 w-3" />
+                            )}
+                            {txStatusLabel(tx.status)}
+                          </span>
+                        )}
                       </td>
                       <td
                         className={`font-numeric whitespace-nowrap px-2 py-3 text-right text-sm font-semibold xl:px-3 ${
@@ -1130,30 +1179,32 @@ export const TransactionsView: React.FC = () => {
                             ? 'text-[#10B981]'
                             : tx.type === 'transfer'
                             ? 'text-[#0F766E] dark:text-[#6ac0b6]'
-                            : 'text-[#131b2e] dark:text-white'
+                            : 'text-[#18201d] dark:text-white'
                         }`}
                       >
                         {tx.type === 'income' ? '+' : tx.type === 'expense' ? '-' : ''}
                         {formatMoney(tx.amount, tx.currency, state.settings.privacyMode)}
                       </td>
-                      <td className="whitespace-nowrap px-2 py-3 text-right xl:px-3">
-                        <button
-                          type="button"
-                          onClick={() => openQuickAdd(tx)}
-                          className="mr-1 rounded-lg p-1.5 text-[#404944] hover:bg-[#f2f3ff] hover:text-[#064E3B] dark:hover:bg-[#1c2640]"
-                          aria-label={t('tx.editItem', { merchant: tx.merchant })}
-                        >
-                          <Edit3 className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => deleteTransactions([tx.id])}
-                          className="rounded-lg p-1.5 text-[#404944] hover:bg-[#ffdad6]/50 hover:text-[#ba1a1a] dark:hover:bg-[#1c2640]"
-                          aria-label={t('tx.deleteItem', { merchant: tx.merchant })}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </td>
+                      {roleCapabilities.canWriteLedger && (
+                        <td className="whitespace-nowrap px-2 py-3 text-right xl:px-3">
+                          <button
+                            type="button"
+                            onClick={() => openQuickAdd(tx)}
+                            className="mr-1 rounded-lg p-1.5 text-[#404944] hover:bg-[#f2ede3] hover:text-[#064E3B] dark:hover:bg-[#1b2925]"
+                            aria-label={t('tx.editItem', { merchant: tx.merchant })}
+                          >
+                            <Edit3 className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deleteTransactions([tx.id])}
+                            className="rounded-lg p-1.5 text-[#404944] hover:bg-[#ffdad6]/50 hover:text-[#ba1a1a] dark:hover:bg-[#1b2925]"
+                            aria-label={t('tx.deleteItem', { merchant: tx.merchant })}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   );
                 })
@@ -1164,7 +1215,7 @@ export const TransactionsView: React.FC = () => {
         )}
 
         {totalPages > 1 && (
-          <div className="flex items-center justify-between border-t border-[#F1F5F9] px-4 py-3 text-xs dark:border-[#232f4f]">
+          <div className="flex items-center justify-between border-t border-[#e6dfd2] px-4 py-3 text-xs dark:border-[#24342f]">
             <span className="font-numeric text-[#404944] dark:text-[#bfc9c3]">
               {t('tx.pageInfo', { page: safePage, total: totalPages, count: filtered.length })}
             </span>
@@ -1173,7 +1224,7 @@ export const TransactionsView: React.FC = () => {
                 type="button"
                 disabled={safePage <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-[#CBD5E1] px-3 py-1 font-semibold text-[#131b2e] hover:bg-[#f2f3ff] disabled:opacity-40 dark:border-[#2f3b52] dark:text-[#eef0ff]"
+                className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-[#cfc7b8] px-3 py-1 font-semibold text-[#18201d] hover:bg-[#f2ede3] disabled:opacity-40 dark:border-[#2a3b35] dark:text-[#f2f5f3]"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 {t('tx.prevPage')}
@@ -1182,7 +1233,7 @@ export const TransactionsView: React.FC = () => {
                 type="button"
                 disabled={safePage >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-[#CBD5E1] px-3 py-1 font-semibold text-[#131b2e] hover:bg-[#f2f3ff] disabled:opacity-40 dark:border-[#2f3b52] dark:text-[#eef0ff]"
+                className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-[#cfc7b8] px-3 py-1 font-semibold text-[#18201d] hover:bg-[#f2ede3] disabled:opacity-40 dark:border-[#2a3b35] dark:text-[#f2f5f3]"
               >
                 {t('tx.nextPage')}
                 <ChevronRight className="h-3.5 w-3.5" />

@@ -179,7 +179,7 @@ export const StarterTemplatesModal: React.FC<{
       desc: t('onb.tplBlankDesc'),
       defaultMembers: 'solo',
       icon: FilePlus2,
-      color: 'bg-[#f3f0fc] text-[#131b2e]',
+      color: 'bg-[#f3f0fc] text-[#18201d]',
     },
   ];
 
@@ -214,11 +214,11 @@ export const StarterTemplatesModal: React.FC<{
       role="dialog"
       aria-modal="true"
       aria-label={t('onb.modalTitle')}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#131b2e]/55 p-3 backdrop-blur-xs sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#18201d]/55 p-3 backdrop-blur-xs sm:p-4"
     >
       <div
         ref={dialogRef}
-        className="grid max-h-[92vh] w-full max-w-4xl grid-cols-1 overflow-y-auto rounded-3xl bg-[#ffffff] text-[#131b2e] shadow-2xl lg:grid-cols-12"
+        className="grid max-h-[92vh] w-full max-w-4xl grid-cols-1 overflow-y-auto rounded-3xl bg-[#ffffff] text-[#18201d] shadow-2xl lg:grid-cols-12"
       >
         {/* Left Light Pane */}
         <div className="flex flex-col justify-between bg-[#ffffff] p-5 sm:p-8 lg:col-span-7">
@@ -231,7 +231,7 @@ export const StarterTemplatesModal: React.FC<{
                   <p className="text-xs font-bold tracking-tight text-[#003527]">
                     {t('onb.welcomeTitle')}
                   </p>
-                  <h2 className="font-display mt-0.5 text-lg font-bold tracking-tight text-[#131b2e] sm:text-xl">
+                  <h2 className="font-display mt-0.5 text-lg font-bold tracking-tight text-[#18201d] sm:text-xl">
                     {t('onb.modalTitle')}
                   </h2>
                 </div>
@@ -240,7 +240,7 @@ export const StarterTemplatesModal: React.FC<{
                 type="button"
                 onClick={handleDismiss}
                 aria-label={t('onb.closeAria')}
-                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-[#404944] transition hover:bg-[#f3f0fc] hover:text-[#131b2e]"
+                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-[#404944] transition hover:bg-[#f3f0fc] hover:text-[#18201d]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -251,7 +251,7 @@ export const StarterTemplatesModal: React.FC<{
             {/* 3-Step Dot Indicator */}
             <div
               data-testid="onboarding-step-dots"
-              className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-[#e3dfeb] bg-[#faf8ff] px-3.5 py-2.5"
+              className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-[#e3dfeb] bg-[#f7f4ee] px-3.5 py-2.5"
             >
               {stepLabels.map((label, index) => {
                 const stepNum = (index + 1) as 1 | 2 | 3;
@@ -315,8 +315,8 @@ export const StarterTemplatesModal: React.FC<{
                       }}
                       className={`flex cursor-pointer flex-col justify-between rounded-2xl border p-4 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] ${
                         isSelected
-                          ? 'border-[#003527] bg-[#faf8ff] ring-1 ring-[#003527]'
-                          : 'border-[#e3dfeb] bg-[#ffffff] hover:border-[#0F766E]/50 hover:bg-[#faf8ff]'
+                          ? 'border-[#003527] bg-[#f7f4ee] ring-1 ring-[#003527]'
+                          : 'border-[#e3dfeb] bg-[#ffffff] hover:border-[#0F766E]/50 hover:bg-[#f7f4ee]'
                       }`}
                     >
                       <div>
@@ -325,7 +325,7 @@ export const StarterTemplatesModal: React.FC<{
                         >
                           <Icon className="h-4 w-4" aria-hidden="true" />
                         </div>
-                        <h3 className="mt-2.5 text-sm font-semibold text-[#131b2e]">{tpl.title}</h3>
+                        <h3 className="mt-2.5 text-sm font-semibold text-[#18201d]">{tpl.title}</h3>
                         <p className="mt-1 text-xs leading-relaxed text-[#404944]">{tpl.desc}</p>
                       </div>
                       <button
@@ -351,7 +351,7 @@ export const StarterTemplatesModal: React.FC<{
             {step === 2 && (
               <div className="mt-5 space-y-3">
                 <div>
-                  <h3 className="text-sm font-bold text-[#131b2e]">{t('onb.membersHeading')}</h3>
+                  <h3 className="text-sm font-bold text-[#18201d]">{t('onb.membersHeading')}</h3>
                   <p className="mt-1 text-xs text-[#404944]">{t('onb.membersSub')}</p>
                 </div>
                 <div className="space-y-2.5">
@@ -364,8 +364,8 @@ export const StarterTemplatesModal: React.FC<{
                         onClick={() => setMemberSetup(opt.id)}
                         className={`flex min-h-[44px] w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-xs font-semibold transition ${
                           active
-                            ? 'border-[#003527] bg-[#faf8ff] text-[#003527] ring-1 ring-[#003527]'
-                            : 'border-[#e3dfeb] bg-[#ffffff] text-[#131b2e] hover:bg-[#faf8ff]'
+                            ? 'border-[#003527] bg-[#f7f4ee] text-[#003527] ring-1 ring-[#003527]'
+                            : 'border-[#e3dfeb] bg-[#ffffff] text-[#18201d] hover:bg-[#f7f4ee]'
                         }`}
                       >
                         <span className="inline-flex items-center gap-2.5">
@@ -376,7 +376,7 @@ export const StarterTemplatesModal: React.FC<{
                           className={`h-4 w-4 rounded-full border-2 ${
                             active
                               ? 'border-[#003527] bg-[#003527]'
-                              : 'border-[#CBD5E1] bg-[#ffffff]'
+                              : 'border-[#cfc7b8] bg-[#ffffff]'
                           }`}
                         />
                       </button>
@@ -390,10 +390,10 @@ export const StarterTemplatesModal: React.FC<{
             {step === 3 && (
               <div className="mt-5 space-y-4">
                 <div>
-                  <h3 className="text-sm font-bold text-[#131b2e]">{t('onb.launchHeading')}</h3>
+                  <h3 className="text-sm font-bold text-[#18201d]">{t('onb.launchHeading')}</h3>
                   <p className="mt-1 text-xs text-[#404944]">{t('onb.launchSub')}</p>
                 </div>
-                <div className="space-y-2.5 rounded-2xl border border-[#e3dfeb] bg-[#faf8ff] p-4 text-xs">
+                <div className="space-y-2.5 rounded-2xl border border-[#e3dfeb] bg-[#f7f4ee] p-4 text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[#404944]">{t('onb.launchTemplateLabel')}</span>
                     <span className="font-bold text-[#003527]">{selectedTplObj.title}</span>
@@ -414,7 +414,7 @@ export const StarterTemplatesModal: React.FC<{
               <button
                 type="button"
                 onClick={() => setStep((s) => (s === 3 ? 2 : 1))}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#e3dfeb] bg-[#ffffff] px-4 text-xs font-semibold text-[#131b2e] hover:bg-[#faf8ff]"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#e3dfeb] bg-[#ffffff] px-4 text-xs font-semibold text-[#18201d] hover:bg-[#f7f4ee]"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 <span>{t('onb.backBtn')}</span>

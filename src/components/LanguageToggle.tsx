@@ -43,7 +43,7 @@ export const LanguageToggle: React.FC<{
         className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg px-2 py-1 text-xs font-semibold tracking-[0.02em] transition ${
           language === 'en'
             ? `bg-[#064E3B] text-[#ffffff] shadow-2xs${forceLight ? '' : ' dark:bg-[#0F766E]'}`
-            : `text-[#404944] hover:text-[#131b2e]${
+            : `text-[#404944] hover:text-[#18201d]${
                 forceLight ? '' : ' dark:text-[#bfc9c3] dark:hover:text-white'
               }`
         }`}
@@ -57,7 +57,7 @@ export const LanguageToggle: React.FC<{
         className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg px-2 py-1 text-xs font-medium transition ${
           language === 'gu'
             ? `bg-[#064E3B] text-[#ffffff] shadow-2xs${forceLight ? '' : ' dark:bg-[#0F766E]'}`
-            : `text-[#404944] hover:text-[#131b2e]${
+            : `text-[#404944] hover:text-[#18201d]${
                 forceLight ? '' : ' dark:text-[#bfc9c3] dark:hover:text-white'
               }`
         }`}

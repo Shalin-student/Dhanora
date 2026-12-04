@@ -1,6 +1,13 @@
 import { randomHex, safeHexEqual, sha256Hex } from './billingCore.mjs';
 
+const SCHEMA_MIGRATIONS_DDL = `CREATE TABLE IF NOT EXISTS schema_migrations (
+  version INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  applied_at TEXT NOT NULL
+)`;
+
 const DDL_STATEMENTS = [
+  SCHEMA_MIGRATIONS_DDL,
   `CREATE TABLE IF NOT EXISTS households (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
@@ -120,12 +127,17 @@ const DDL_STATEMENTS = [
     status TEXT NOT NULL DEFAULT 'open',
     created_at TEXT NOT NULL
   )`,
+];
+
+const INDEX_STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS idx_receipts_tx ON receipts (tx_id)`,
   `CREATE INDEX IF NOT EXISTS idx_receipts_hh ON receipts (household_id, tx_id)`,
   `CREATE INDEX IF NOT EXISTS idx_activity_created ON activity_log (household_id, created_at DESC)`,
   `CREATE INDEX IF NOT EXISTS idx_users_email ON users (email)`,
   `CREATE INDEX IF NOT EXISTS idx_users_hh ON users (household_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_users_google_sub ON users (google_sub)`,
   `CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions (user_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions (expires_at)`,
   `CREATE INDEX IF NOT EXISTS idx_invites_hh ON invites (household_id)`,
   `CREATE INDEX IF NOT EXISTS idx_invoices_hh ON billing_invoices (household_id, created_at DESC)`,
   `CREATE INDEX IF NOT EXISTS idx_orders_hh ON billing_orders (household_id, created_at DESC)`,
@@ -135,45 +147,86 @@ const DDL_STATEMENTS = [
 
 const initializedDbs = new WeakMap();
 
-export async function ensureD1Schema(db) {
-  let promise = initializedDbs.get(db);
+export async function ensureD1Schema(db, options = {}) {
+  let promise = options.force ? null : initializedDbs.get(db);
   if (!promise) {
     promise = (async () => {
-      const statements = [
-        ...DDL_STATEMENTS.map((sql) => db.prepare(sql)),
-        db
-          .prepare(
-            `INSERT INTO households (id, name, plan_tier, plan_status, created_at)
-             VALUES (?, ?, 'free', 'active', ?)
-             ON CONFLICT(id) DO NOTHING`
-          )
-          .bind('default', 'Shared Household', new Date().toISOString()),
-      ];
-      await db.batch(statements);
+      await db.prepare(SCHEMA_MIGRATIONS_DDL).run();
+      const appliedRes = await db
+        .prepare('SELECT version, name, applied_at AS appliedAt FROM schema_migrations ORDER BY version ASC')
+        .all();
+      const applied = new Set((appliedRes?.results ?? []).map((r) => Number(r.version)));
+      const stamp = new Date().toISOString();
 
-      const colRes = await db.prepare('PRAGMA table_info(users)').all();
-      const existingCols = new Set((colRes?.results ?? []).map((c) => c.name));
-      if (!existingCols.has('auth_provider')) {
-        try {
-          await db
-            .prepare("ALTER TABLE users ADD COLUMN auth_provider TEXT NOT NULL DEFAULT 'password'")
-            .run();
-        } catch (err) {
-          if (!String(err?.message || '').toLowerCase().includes('duplicate column')) {
-            throw err;
+      // Migration 1: Core tables & default household
+      if (!applied.has(1)) {
+        const statements = [
+          ...DDL_STATEMENTS.map((sql) => db.prepare(sql)),
+          db
+            .prepare(
+              `INSERT INTO households (id, name, plan_tier, plan_status, created_at)
+               VALUES (?, ?, 'free', 'active', ?)
+               ON CONFLICT(id) DO NOTHING`
+            )
+            .bind('default', 'Shared Household', stamp),
+          db
+            .prepare(
+              `INSERT INTO schema_migrations (version, name, applied_at)
+               VALUES (1, '001_initial_schema', ?)
+               ON CONFLICT(version) DO NOTHING`
+            )
+            .bind(stamp),
+        ];
+        await db.batch(statements);
+      }
+
+      // Migration 2: OAuth & multi-tenant columns for pre-existing databases
+      if (!applied.has(2)) {
+        const colRes = await db.prepare('PRAGMA table_info(users)').all();
+        const existingCols = new Set((colRes?.results ?? []).map((c) => c.name));
+        if (!existingCols.has('auth_provider')) {
+          try {
+            await db
+              .prepare("ALTER TABLE users ADD COLUMN auth_provider TEXT NOT NULL DEFAULT 'password'")
+              .run();
+          } catch (err) {
+            if (!String(err?.message || '').toLowerCase().includes('duplicate column')) {
+              throw err;
+            }
           }
         }
-      }
-      if (!existingCols.has('google_sub')) {
-        try {
-          await db.prepare('ALTER TABLE users ADD COLUMN google_sub TEXT').run();
-        } catch (err) {
-          if (!String(err?.message || '').toLowerCase().includes('duplicate column')) {
-            throw err;
+        if (!existingCols.has('google_sub')) {
+          try {
+            await db.prepare('ALTER TABLE users ADD COLUMN google_sub TEXT').run();
+          } catch (err) {
+            if (!String(err?.message || '').toLowerCase().includes('duplicate column')) {
+              throw err;
+            }
           }
         }
+        await db
+          .prepare(
+            `INSERT INTO schema_migrations (version, name, applied_at)
+             VALUES (2, '002_oauth_and_billing_columns', ?)
+             ON CONFLICT(version) DO NOTHING`
+          )
+          .bind(stamp)
+          .run();
       }
-      await db.prepare('CREATE INDEX IF NOT EXISTS idx_users_google_sub ON users (google_sub)').run();
+
+      // Migration 3: Sync, session & OAuth composite indexes
+      if (!applied.has(3)) {
+        await db.batch([
+          ...INDEX_STATEMENTS.map((sql) => db.prepare(sql)),
+          db
+            .prepare(
+              `INSERT INTO schema_migrations (version, name, applied_at)
+               VALUES (3, '003_sync_indexes', ?)
+               ON CONFLICT(version) DO NOTHING`
+            )
+            .bind(stamp),
+        ]);
+      }
     })().catch((err) => {
       initializedDbs.delete(db);
       throw err;
@@ -1212,7 +1265,15 @@ export function createD1Store(db) {
     };
   }
 
+  async function getAppliedMigrations() {
+    const res = await db
+      .prepare('SELECT version, name, applied_at AS appliedAt FROM schema_migrations ORDER BY version ASC')
+      .all();
+    return res?.results ?? [];
+  }
+
   return {
+    getAppliedMigrations,
     getHousehold,
     updateHouseholdBilling,
     recordInvoice,

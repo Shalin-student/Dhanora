@@ -112,6 +112,14 @@ const LANGUAGE_KEY = 'hearthledger_lang_v1';
 
 export type SyncStatus = 'local-only' | 'connecting' | 'synced' | 'offline' | 'conflict';
 
+export interface SyncConflictInfo {
+  localRevision: number;
+  serverRevision: number;
+  serverUpdatedAt: string | null;
+  serverState: AppState;
+  activity: ActivityEntry[];
+}
+
 export interface OauthNotice {
   type: 'info' | 'error';
   code: string;
@@ -340,7 +348,10 @@ export interface FinanceContextValue {
   syncStatus: SyncStatus;
   syncRevision: number;
   lastSyncedAt: string | null;
+  syncConflict: SyncConflictInfo | null;
   syncNow: (forcePush?: boolean, notifyOnOffline?: boolean) => Promise<void>;
+  resolveSyncConflict: (strategy: 'load-server' | 'keep-local') => Promise<void>;
+  downloadEmergencyBackup: () => void;
   getReceiptWithSync: (receiptId: string) => Promise<ReceiptRecord | null>;
   // Modals
   isQuickAddOpen: boolean;
@@ -604,6 +615,9 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const syncRevisionRef = useRef(syncRevision);
   syncRevisionRef.current = syncRevision;
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [syncConflict, setSyncConflict] = useState<SyncConflictInfo | null>(null);
+  const syncConflictRef = useRef<SyncConflictInfo | null>(null);
+  syncConflictRef.current = syncConflict;
   const clientIdRef = useRef(`tab-${Math.random().toString(36).slice(2, 9)}`);
   const suppressNextPushRef = useRef(false);
   const pendingAuditRef = useRef<{
@@ -1114,9 +1128,18 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   const openQuickAdd = useCallback((editingTx: Transaction | null = null) => {
+    if (!getRoleCapabilities(activeProfileRef.current.role).canWriteLedger) {
+      const lang = stateRef.current.settings.language ?? 'en';
+      pushToast(
+        lang === 'gu'
+          ? 'સલાહકાર ખાતું ફક્ત વાંચવા માટે છે — ફેરફાર કરવાની પરવાનગી નથી.'
+          : 'Advisor accounts are read-only — editing household entries is disabled.'
+      );
+      return;
+    }
     setEditingTransaction(editingTx);
     setIsQuickAddOpen(true);
-  }, []);
+  }, [pushToast]);
 
   const closeQuickAdd = useCallback(() => {
     setIsQuickAddOpen(false);
@@ -1189,6 +1212,22 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
 
       const actor = activeProfileRef.current;
+      // Advisors are strictly read-only: refresh remote state without pushing mutations
+      if (actor.role === 'advisor') {
+        const remote = await fetchServerState(config);
+        if (remote?.state) {
+          await applyRemoteSnapshot(
+            remote.state,
+            remote.revision,
+            remote.activity,
+            remote.updatedAt
+          );
+        } else {
+          setSyncStatus('synced');
+        }
+        return;
+      }
+
       const pushed = await pushServerState(config, {
         baseRevision: syncRevisionRef.current,
         state: stateRef.current,
@@ -1218,17 +1257,18 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
       if (!pushed.ok && pushed.conflict && pushed.serverState) {
         setSyncStatus('conflict');
-        await applyRemoteSnapshot(
-          pushed.serverState,
-          pushed.serverRevision,
-          pushed.activity,
-          pushed.updatedAt
-        );
-        pushToast(tr('toast.mergedConflict'));
+        setSyncConflict({
+          localRevision: syncRevisionRef.current,
+          serverRevision: pushed.serverRevision,
+          serverUpdatedAt: pushed.updatedAt,
+          serverState: pushed.serverState,
+          activity: pushed.activity,
+        });
         return;
       }
 
       if (pushed.ok) {
+        setSyncConflict(null);
         persistRevision(pushed.revision);
         setLastSyncedAt(pushed.updatedAt);
         setSyncStatus('synced');
@@ -1236,8 +1276,52 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         dispatch({ type: 'REPLACE_AUDIT_LOG', entries: pushed.activity });
       }
     },
-    [applyRemoteSnapshot, getSyncConfig, persistRevision, pushToast]
+    [applyRemoteSnapshot, getSyncConfig, persistRevision, pushToast, tr]
   );
+
+  const resolveSyncConflict = useCallback(
+    async (strategy: 'load-server' | 'keep-local') => {
+      const conflict = syncConflictRef.current;
+      if (!conflict) return;
+      if (strategy === 'load-server') {
+        await applyRemoteSnapshot(
+          conflict.serverState,
+          conflict.serverRevision,
+          conflict.activity,
+          conflict.serverUpdatedAt
+        );
+        setSyncConflict(null);
+        pushToast(tr('toast.mergedConflict'));
+        return;
+      }
+      setSyncConflict(null);
+      await syncNow(true, true);
+    },
+    [applyRemoteSnapshot, pushToast, syncNow, tr]
+  );
+
+  const downloadEmergencyBackup = useCallback(() => {
+    try {
+      const payload = JSON.stringify(
+        {
+          exportedAt: new Date().toISOString(),
+          source: 'dhanora-conflict-backup',
+          state: stateRef.current,
+        },
+        null,
+        2
+      );
+      const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `dhanora-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      // ignore in environments without Blob/URL support
+    }
+  }, []);
 
   // Parse Google OAuth redirect query params on mount (runs even in test mode & when a cached/demo session exists)
   const [isOauthHydrating, setIsOauthHydrating] = useState<boolean>(
@@ -1369,7 +1453,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env
         ?.MODE === 'production';
     const isTestEnv = import.meta.env.MODE === 'test' && !forcedProdEnv;
-    const currentSess = authSession;
+    const currentSess = authSessionRef.current;
 
     if (isOauthHydrating) {
       return () => {
@@ -1646,7 +1730,9 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       (import.meta.env.MODE === 'test' && !forcedProdEnv) ||
       authSession.isDemo ||
       state.settings.syncEnabled === false ||
-      syncStatusRef.current === 'local-only'
+      syncStatusRef.current === 'local-only' ||
+      syncConflictRef.current !== null ||
+      activeProfileRef.current.role === 'advisor'
     ) {
       return;
     }
@@ -2609,182 +2695,123 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     recordAudit('template', 'Applied household starter template', 'settings');
   };
 
-  const value = useMemo<FinanceContextValue>(
-    () => ({
-      state,
-      isStorageHydrated,
-      storageEngine,
-      activeView,
-      setActiveView,
-      routeState,
-      attemptedRoutePath,
-      clearRouteRecovery,
-      selectedMonth,
-      setSelectedMonth,
-      selectedMemberId,
-      setSelectedMemberId,
-      authSession,
-      activeProfile,
-      roleCapabilities,
-      getAuthSyncConfig: getSyncConfig,
-      signInWithCredentials,
-      signUpWithAccount,
-      enterGuestDemo,
-      enterSampleMonthDemo,
-      leaveSampleToSignup,
-      signOut,
-      deleteHouseholdAccount,
-      upgradePlan,
-      refreshSessionFromServer,
-      dispatchStarterTemplate,
-      googleOAuthEnabled,
-      oauthNotice,
-      dismissOauthNotice,
-      setOauthNoticeCode,
-      pendingPostAuthPlan,
-      clearPendingPostAuthPlan,
-      isOauthOnboardingOpen,
-      dismissOauthOnboarding,
-      syncStatus,
-      syncRevision,
-      lastSyncedAt,
-      syncNow,
-      getReceiptWithSync,
-      isQuickAddOpen,
-      openQuickAdd,
-      closeQuickAdd,
-      editingTransaction,
-      receiptPreviewTxId,
-      openReceiptPreview,
-      closeReceiptPreview,
-      isCommandPaletteOpen,
-      openCommandPalette,
-      closeCommandPalette,
-      isUnlocked,
-      unlockApp,
-      lockApp,
-      setHouseholdPin,
-      disableHouseholdPin,
-      isOnline,
-      canInstallPwa,
-      triggerInstallPwa,
-      toasts,
-      pushToast,
-      dismissToast,
-      lastSaveNotice,
-      dismissLastSaveNotice,
-      ledgerLaunchFilter,
-      openLedgerForCategory,
-      clearLedgerLaunchFilter,
-      returnFromLedgerToOverview,
-      restoringOverviewCategoryId,
-      consumeRestoringOverviewCategoryId,
-      addTransaction,
-      updateTransaction,
-      toggleTransactionStatus,
-      markTransactionsStatus,
-      deleteTransactions,
-      reconcileAccountBalance,
-      importTransactions,
-      attachReceiptToTransaction,
-      removeReceiptFromTransaction,
-      settleMemberSplit,
-      settleMemberPairIous,
-      upsertMember,
-      deleteMember,
-      upsertAccount,
-      deleteAccount,
-      upsertCategory,
-      deleteCategory,
-      upsertRecurring,
-      deleteRecurring,
-      postRecurringDue,
-      upsertGoal,
-      contributeGoal,
-      deleteGoal,
-      upsertDebt,
-      recordDebtPayment,
-      deleteDebt,
-      upsertRule,
-      deleteRule,
-      upsertInvestment,
-      deleteInvestment,
-      upsertSip,
-      deleteSip,
-      recordSipInstallment,
-      upsertPolicy,
-      deletePolicy,
-      updateEmergencyInfo,
-      applyRulesToExistingTransactions,
-      runAutoPostNow,
-      upsertCsvPreset,
-      deleteCsvPreset,
-      updateSettings,
-      restoreState,
-      resetToDemo,
-      clearAllData,
-    }),
-    [
-      state,
-      isStorageHydrated,
-      storageEngine,
-      activeView,
-      setActiveView,
-      routeState,
-      attemptedRoutePath,
-      clearRouteRecovery,
-      selectedMonth,
-      selectedMemberId,
-      setSelectedMemberId,
-      authSession,
-      activeProfile,
-      roleCapabilities,
-      getSyncConfig,
-      deleteHouseholdAccount,
-      refreshSessionFromServer,
-      googleOAuthEnabled,
-      oauthNotice,
-      dismissOauthNotice,
-      setOauthNoticeCode,
-      pendingPostAuthPlan,
-      clearPendingPostAuthPlan,
-      isOauthOnboardingOpen,
-      dismissOauthOnboarding,
-      syncStatus,
-      syncRevision,
-      lastSyncedAt,
-      syncNow,
-      getReceiptWithSync,
-      isQuickAddOpen,
-      editingTransaction,
-      receiptPreviewTxId,
-      isCommandPaletteOpen,
-      isUnlocked,
-      isOnline,
-      canInstallPwa,
-      toasts,
-      openQuickAdd,
-      closeQuickAdd,
-      openReceiptPreview,
-      closeReceiptPreview,
-      openCommandPalette,
-      closeCommandPalette,
-      enterSampleMonthDemo,
-      leaveSampleToSignup,
-      triggerInstallPwa,
-      pushToast,
-      dismissToast,
-      lastSaveNotice,
-      dismissLastSaveNotice,
-      ledgerLaunchFilter,
-      openLedgerForCategory,
-      clearLedgerLaunchFilter,
-      returnFromLedgerToOverview,
-      restoringOverviewCategoryId,
-      consumeRestoringOverviewCategoryId,
-      lockApp,
-    ]
-  );
+  const value: FinanceContextValue = {
+    state,
+    isStorageHydrated,
+    storageEngine,
+    activeView,
+    setActiveView,
+    routeState,
+    attemptedRoutePath,
+    clearRouteRecovery,
+    selectedMonth,
+    setSelectedMonth,
+    selectedMemberId,
+    setSelectedMemberId,
+    authSession,
+    activeProfile,
+    roleCapabilities,
+    getAuthSyncConfig: getSyncConfig,
+    signInWithCredentials,
+    signUpWithAccount,
+    enterGuestDemo,
+    enterSampleMonthDemo,
+    leaveSampleToSignup,
+    signOut,
+    deleteHouseholdAccount,
+    upgradePlan,
+    refreshSessionFromServer,
+    dispatchStarterTemplate,
+    googleOAuthEnabled,
+    oauthNotice,
+    dismissOauthNotice,
+    setOauthNoticeCode,
+    pendingPostAuthPlan,
+    clearPendingPostAuthPlan,
+    isOauthOnboardingOpen,
+    dismissOauthOnboarding,
+    syncStatus,
+    syncRevision,
+    lastSyncedAt,
+    syncConflict,
+    syncNow,
+    resolveSyncConflict,
+    downloadEmergencyBackup,
+    getReceiptWithSync,
+    isQuickAddOpen,
+    openQuickAdd,
+    closeQuickAdd,
+    editingTransaction,
+    receiptPreviewTxId,
+    openReceiptPreview,
+    closeReceiptPreview,
+    isCommandPaletteOpen,
+    openCommandPalette,
+    closeCommandPalette,
+    isUnlocked,
+    unlockApp,
+    lockApp,
+    setHouseholdPin,
+    disableHouseholdPin,
+    isOnline,
+    canInstallPwa,
+    triggerInstallPwa,
+    toasts,
+    pushToast,
+    dismissToast,
+    lastSaveNotice,
+    dismissLastSaveNotice,
+    ledgerLaunchFilter,
+    openLedgerForCategory,
+    clearLedgerLaunchFilter,
+    returnFromLedgerToOverview,
+    restoringOverviewCategoryId,
+    consumeRestoringOverviewCategoryId,
+    addTransaction,
+    updateTransaction,
+    toggleTransactionStatus,
+    markTransactionsStatus,
+    deleteTransactions,
+    reconcileAccountBalance,
+    importTransactions,
+    attachReceiptToTransaction,
+    removeReceiptFromTransaction,
+    settleMemberSplit,
+    settleMemberPairIous,
+    upsertMember,
+    deleteMember,
+    upsertAccount,
+    deleteAccount,
+    upsertCategory,
+    deleteCategory,
+    upsertRecurring,
+    deleteRecurring,
+    postRecurringDue,
+    upsertGoal,
+    contributeGoal,
+    deleteGoal,
+    upsertDebt,
+    recordDebtPayment,
+    deleteDebt,
+    upsertRule,
+    deleteRule,
+    upsertInvestment,
+    deleteInvestment,
+    upsertSip,
+    deleteSip,
+    recordSipInstallment,
+    upsertPolicy,
+    deletePolicy,
+    updateEmergencyInfo,
+    applyRulesToExistingTransactions,
+    runAutoPostNow,
+    upsertCsvPreset,
+    deleteCsvPreset,
+    updateSettings,
+    restoreState,
+    resetToDemo,
+    clearAllData,
+  };
 
   return <FinanceContext.Provider value={value}>{children}</FinanceContext.Provider>;
 };

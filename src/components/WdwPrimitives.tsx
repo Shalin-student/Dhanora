@@ -9,9 +9,9 @@ const ROLE_RING_STYLE: Record<MemberRole, string> = {
   dependent:
     'border-2 border-[#0F766E] bg-[#9cf2e8]/60 text-[#00201d] dark:border-[#6ac0b6] dark:bg-[#004d47]/50 dark:text-[#9cf2e8]',
   advisor:
-    'border-2 border-[#004d47] bg-[#eaedff] text-[#003430] dark:border-[#80d5cb] dark:bg-[#1c2640] dark:text-[#9cf2e8]',
+    'border-2 border-[#004d47] bg-[#e8e1d5] text-[#003430] dark:border-[#80d5cb] dark:bg-[#1b2925] dark:text-[#9cf2e8]',
   shared:
-    'border-2 border-[#707974] bg-[#f2f3ff] text-[#131b2e] dark:border-[#bfc9c3] dark:bg-[#283044] dark:text-[#eef0ff]',
+    'border-2 border-[#707974] bg-[#f2ede3] text-[#18201d] dark:border-[#bfc9c3] dark:bg-[#283044] dark:text-[#f2f5f3]',
 };
 
 /**

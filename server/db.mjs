@@ -40,6 +40,12 @@ export function createSyncDatabase(dbPath) {
   db.exec('PRAGMA busy_timeout = 5000;');
 
   db.exec(`
+    CREATE TABLE IF NOT EXISTS schema_migrations (
+      version INTEGER PRIMARY KEY,
+      name TEXT NOT NULL,
+      applied_at TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS households (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
@@ -196,12 +202,23 @@ export function createSyncDatabase(dbPath) {
     CREATE INDEX IF NOT EXISTS idx_users_hh ON users (household_id);
     CREATE INDEX IF NOT EXISTS idx_users_google_sub ON users (google_sub);
     CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions (user_id);
+    CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions (expires_at);
     CREATE INDEX IF NOT EXISTS idx_invites_hh ON invites (household_id);
     CREATE INDEX IF NOT EXISTS idx_invoices_hh ON billing_invoices (household_id, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_orders_hh ON billing_orders (household_id, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_resets_email ON password_resets (email, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_feedback_hh ON feedback_messages (household_id, created_at DESC);
   `);
+
+  const recordMigrationStmt = db.prepare(`
+    INSERT INTO schema_migrations (version, name, applied_at)
+    VALUES (?, ?, ?)
+    ON CONFLICT(version) DO NOTHING
+  `);
+  const migrationStamp = new Date().toISOString();
+  recordMigrationStmt.run(1, '001_initial_schema', migrationStamp);
+  recordMigrationStmt.run(2, '002_oauth_and_billing_columns', migrationStamp);
+  recordMigrationStmt.run(3, '003_sync_indexes', migrationStamp);
 
   const nowIso = () => new Date().toISOString();
 
@@ -1095,11 +1112,18 @@ export function createSyncDatabase(dbPath) {
     }
   }
 
+  function getAppliedMigrations() {
+    return db
+      .prepare('SELECT version, name, applied_at AS appliedAt FROM schema_migrations ORDER BY version ASC')
+      .all();
+  }
+
   function close() {
     db.close();
   }
 
   return {
+    getAppliedMigrations,
     getHousehold,
     updateHouseholdBilling,
     recordInvoice,

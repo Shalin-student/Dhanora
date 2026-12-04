@@ -219,7 +219,7 @@ export const DashboardView: React.FC = () => {
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#131b2e] dark:text-white">
+            <h1 className="font-editorial text-2xl font-semibold tracking-tight text-[#003527] sm:text-[32px] sm:leading-[40px] dark:text-[#f2f5f3]">
               {t('dash.depHeading', {
                 avatar: activeProfile.avatar,
                 name: memName(activeProfile),
@@ -255,7 +255,7 @@ export const DashboardView: React.FC = () => {
             <div className="font-numeric mt-2 text-2xl font-bold text-[#904d00] dark:text-[#fe932c]">
               {formatMoney(summary.expense, baseCurrency, privacyMode)}
             </div>
-            <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[#eaedff] dark:bg-[#1c2640]">
+            <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[#e8e1d5] dark:bg-[#1b2925]">
               <div
                 className={`h-full rounded-full ${myUsedPct > 95 ? 'bg-[#ba1a1a]' : 'bg-[#D97706]'}`}
                 style={{ width: `${myUsedPct}%` }}
@@ -281,7 +281,7 @@ export const DashboardView: React.FC = () => {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div className="wdw-card p-6">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-base font-semibold text-[#131b2e] dark:text-white">
+              <h2 className="text-base font-semibold text-[#18201d] dark:text-white">
                 {t('dash.myGoals')}
               </h2>
               <button
@@ -306,7 +306,7 @@ export const DashboardView: React.FC = () => {
                         </span>
                         <span className="font-numeric text-[#064E3B] dark:text-[#b0f0d6]">{pct}%</span>
                       </div>
-                      <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-[#dae2fd] dark:bg-[#232f4f]">
+                      <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-[#dae2fd] dark:bg-[#24342f]">
                         <div className="h-full rounded-full bg-[#10B981]" style={{ width: `${pct}%` }} />
                       </div>
                     </div>
@@ -318,7 +318,7 @@ export const DashboardView: React.FC = () => {
 
           <div className="wdw-card p-6">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-base font-semibold text-[#131b2e] dark:text-white">
+              <h2 className="text-base font-semibold text-[#18201d] dark:text-white">
                 {t('dash.myRecentActivity')}
               </h2>
               <button
@@ -332,16 +332,16 @@ export const DashboardView: React.FC = () => {
             {recentTransactions.length === 0 ? (
               <p className="text-xs text-[#404944] dark:text-[#bfc9c3]">{t('dash.noPersonalTx')}</p>
             ) : (
-              <div className="divide-y divide-[#F1F5F9] dark:divide-[#232f4f]">
+              <div className="divide-y divide-[#e6dfd2] dark:divide-[#24342f]">
                 {recentTransactions.map((tx) => (
                   <div key={tx.id} className="flex items-center justify-between py-2.5 text-xs">
                     <div>
-                      <div className="font-semibold text-[#131b2e] dark:text-white">{tx.merchant}</div>
+                      <div className="font-semibold text-[#18201d] dark:text-white">{tx.merchant}</div>
                       <div className="font-numeric text-[#404944] dark:text-[#bfc9c3]">{tx.date}</div>
                     </div>
                     <div
                       className={`font-numeric font-semibold ${
-                        tx.type === 'income' ? 'text-[#10B981]' : 'text-[#131b2e] dark:text-white'
+                        tx.type === 'income' ? 'text-[#10B981]' : 'text-[#18201d] dark:text-white'
                       }`}
                     >
                       {tx.type === 'income' ? '+' : '-'}
@@ -530,7 +530,7 @@ export const DashboardView: React.FC = () => {
       {/* Mobile Modal Sheet for Category Entry Disclosure (focus trapped & restored cleanly) */}
       {!isDesktop && selectedCategoryRow && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-[#131b2e]/50 p-3 backdrop-blur-xs sm:items-center"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[#18201d]/50 p-3 backdrop-blur-xs sm:items-center"
           onClick={closeCategoryDetail}
         >
           <div
@@ -621,7 +621,7 @@ export const DashboardView: React.FC = () => {
                   })}
             </span>
             {lastSaveNotice.monthKey !== selectedMonth && (
-              <span className="rounded-full bg-white/80 px-2 py-0.5 text-[11px] font-bold text-[#78350F] dark:bg-[#131b2e] dark:text-[#fde68a]">
+              <span className="rounded-full bg-white/80 px-2 py-0.5 text-[11px] font-bold text-[#78350F] dark:bg-[#121c19] dark:text-[#fde68a]">
                 {t('save.addedToOtherMonth', { month: formatMonth(lastSaveNotice.monthKey) })}
               </span>
             )}
@@ -728,11 +728,11 @@ export const DashboardView: React.FC = () => {
 
       {/* 4-Step Family Financial Shield Onboarding Checklist */}
       {showShieldChecklist && (!authSession || !authSession.isDemo || state.transactions.length === 0) && (
-        <div className="wdw-card-elevated rounded-2xl border border-[#064E3B]/15 bg-gradient-to-r from-[#b0f0d6]/25 via-white to-[#FEF3C7]/45 p-5 dark:border-[#80bea6]/20 dark:from-[#064E3B]/30 dark:via-[#131b2e] dark:to-[#904d00]/20">
+        <div className="wdw-card-elevated rounded-2xl border border-[#064E3B]/15 bg-gradient-to-r from-[#b0f0d6]/25 via-white to-[#FEF3C7]/45 p-5 dark:border-[#80bea6]/20 dark:from-[#064E3B]/30 dark:via-[#121c19] dark:to-[#904d00]/20">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-[#064E3B] dark:text-[#b0f0d6]" />
-              <span className="text-xs font-bold text-[#131b2e] dark:text-white">
+              <span className="text-xs font-bold text-[#18201d] dark:text-white">
                 {t('onb.shieldTitle')}
               </span>
               <span className="font-numeric rounded-full bg-[#064E3B]/10 px-2.5 py-0.5 text-[10px] font-semibold text-[#064E3B] dark:bg-[#064E3B]/50 dark:text-[#b0f0d6]">
@@ -742,7 +742,7 @@ export const DashboardView: React.FC = () => {
             <button
               type="button"
               onClick={() => updateSettings({ onboardingChecklistDismissed: true })}
-              className="text-[11px] font-semibold text-[#404944] hover:text-[#131b2e] dark:text-[#bfc9c3]"
+              className="text-[11px] font-semibold text-[#404944] hover:text-[#18201d] dark:text-[#bfc9c3]"
             >
               {t('onb.dismiss')}
             </button>
@@ -778,7 +778,7 @@ export const DashboardView: React.FC = () => {
                 className={`flex items-center gap-2 rounded-lg border px-3 py-2.5 text-left text-xs font-semibold transition ${
                   item.done
                     ? 'border-[#10B981]/30 bg-[#b0f0d6]/30 text-[#064E3B] dark:border-[#0F766E] dark:bg-[#064E3B]/40 dark:text-[#b0f0d6]'
-                    : 'border-[#bfc9c3]/50 bg-white text-[#131b2e] hover:border-[#0F766E] dark:border-[#2f3b52] dark:bg-[#172036] dark:text-[#eef0ff]'
+                    : 'border-[#bfc9c3]/50 bg-white text-[#18201d] hover:border-[#0F766E] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-[#f2f5f3]'
                 }`}
               >
                 <CheckCircle2
@@ -1066,7 +1066,7 @@ export const DashboardView: React.FC = () => {
 
           <div className="wdw-card p-6 lg:col-span-7">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-base font-semibold text-[#131b2e] dark:text-white">
+              <h2 className="text-base font-semibold text-[#18201d] dark:text-white">
                 {t('dash.trendTitle')}
               </h2>
               <span className="text-xs text-[#404944] dark:text-[#bfc9c3]">
@@ -1084,7 +1084,7 @@ export const DashboardView: React.FC = () => {
           <div>
             <div className="flex items-center gap-2">
               <TrendingUp className="h-4 w-4 text-[#0F766E]" />
-              <h2 className="text-base font-semibold text-[#131b2e] dark:text-white">
+              <h2 className="text-base font-semibold text-[#18201d] dark:text-white">
                 {t('dash.forecastTitle')}
               </h2>
             </div>
@@ -1094,13 +1094,13 @@ export const DashboardView: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex rounded-lg bg-[#f2f3ff] p-1 text-xs dark:bg-[#172036]">
+            <div className="flex rounded-lg bg-[#f2ede3] p-1 text-xs dark:bg-[#15211e]">
               <button
                 type="button"
                 onClick={() => setForecastScope('checking')}
                 className={`rounded-md px-2.5 py-1 font-semibold transition ${
                   forecastScope === 'checking'
-                    ? 'bg-white text-[#064E3B] shadow-2xs dark:bg-[#232f4f] dark:text-white'
+                    ? 'bg-white text-[#064E3B] shadow-2xs dark:bg-[#24342f] dark:text-white'
                     : 'text-[#404944] dark:text-[#bfc9c3]'
                 }`}
               >
@@ -1111,7 +1111,7 @@ export const DashboardView: React.FC = () => {
                 onClick={() => setForecastScope('liquid')}
                 className={`rounded-md px-2.5 py-1 font-semibold transition ${
                   forecastScope === 'liquid'
-                    ? 'bg-white text-[#064E3B] shadow-2xs dark:bg-[#232f4f] dark:text-white'
+                    ? 'bg-white text-[#064E3B] shadow-2xs dark:bg-[#24342f] dark:text-white'
                     : 'text-[#404944] dark:text-[#bfc9c3]'
                 }`}
               >
@@ -1124,7 +1124,7 @@ export const DashboardView: React.FC = () => {
         <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="wdw-surface-tier rounded-xl p-3">
             <div className="text-[11px] text-[#404944] dark:text-[#bfc9c3]">{t('dash.currentBalance')}</div>
-            <div className="font-numeric text-sm font-bold text-[#131b2e] dark:text-white">
+            <div className="font-numeric text-sm font-bold text-[#18201d] dark:text-white">
               {formatMoney(forecast.startingBalance, baseCurrency, privacyMode)}
             </div>
           </div>
@@ -1155,7 +1155,7 @@ export const DashboardView: React.FC = () => {
               className={`font-numeric text-sm font-bold ${
                 forecast.lowestBalance < lowThreshold
                   ? 'text-[#D97706]'
-                  : 'text-[#131b2e] dark:text-white'
+                  : 'text-[#18201d] dark:text-white'
               }`}
             >
               {formatMoney(forecast.lowestBalance, baseCurrency, privacyMode)}
@@ -1188,7 +1188,7 @@ export const DashboardView: React.FC = () => {
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-5 w-5 text-[#064E3B] dark:text-[#b0f0d6]" />
-              <h2 className="text-base font-semibold text-[#131b2e] dark:text-white">
+              <h2 className="text-base font-semibold text-[#18201d] dark:text-white">
                 {t('dash.healthTitle')}
               </h2>
             </div>
@@ -1210,7 +1210,7 @@ export const DashboardView: React.FC = () => {
               <div className="text-[11px] text-[#404944] dark:text-[#bfc9c3]">
                 {t('dash.healthRunway')}
               </div>
-              <div className="font-numeric text-sm font-bold text-[#131b2e] dark:text-white">
+              <div className="font-numeric text-sm font-bold text-[#18201d] dark:text-white">
                 {t('dash.healthMonthsVal', { m: health.emergencyMonths })}
               </div>
             </div>
@@ -1240,7 +1240,7 @@ export const DashboardView: React.FC = () => {
         {/* 50/30/20 Breakdown */}
         <div className="wdw-card p-6">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-base font-semibold text-[#131b2e] dark:text-white">
+            <h2 className="text-base font-semibold text-[#18201d] dark:text-white">
               {t('dash.ruleTitle')}
             </h2>
             <span className="font-numeric text-xs text-[#404944] dark:text-[#bfc9c3]">
@@ -1274,14 +1274,14 @@ export const DashboardView: React.FC = () => {
             ].map((row) => (
               <div key={row.label}>
                 <div className="mb-1 flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[#131b2e] dark:text-[#eef0ff]">
+                  <span className="font-semibold text-[#18201d] dark:text-[#f2f5f3]">
                     {row.label}
                   </span>
-                  <span className="font-numeric font-bold text-[#131b2e] dark:text-white">
+                  <span className="font-numeric font-bold text-[#18201d] dark:text-white">
                     {row.pct}% ({formatMoney(row.amount, baseCurrency, privacyMode, true)})
                   </span>
                 </div>
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#eaedff] dark:bg-[#1c2640]">
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#e8e1d5] dark:bg-[#1b2925]">
                   <div
                     className={`h-full rounded-full ${row.bar}`}
                     style={{ width: `${Math.min(100, row.pct)}%` }}
@@ -1295,7 +1295,7 @@ export const DashboardView: React.FC = () => {
         {/* Family Member Activity */}
         <div className="wdw-card p-6">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-base font-semibold text-[#131b2e] dark:text-white">
+            <h2 className="text-base font-semibold text-[#18201d] dark:text-white">
               {t('dash.familyContrib')}
             </h2>
             <button
@@ -1320,7 +1320,7 @@ export const DashboardView: React.FC = () => {
                     size="sm"
                   />
                   <div>
-                    <div className="text-xs font-semibold text-[#131b2e] dark:text-white">
+                    <div className="text-xs font-semibold text-[#18201d] dark:text-white">
                       {memName(ms.member)}
                     </div>
                     <div className="font-numeric text-[11px] text-[#404944] dark:text-[#bfc9c3]">
@@ -1343,11 +1343,11 @@ export const DashboardView: React.FC = () => {
       </div>
 
       {/* Portfolio & 10-Year Projection Pulse */}
-      <div className="wdw-card border border-[#064E3B]/15 bg-gradient-to-r from-[#b0f0d6]/20 via-white to-[#FEF3C7]/35 p-6 dark:border-[#80bea6]/20 dark:from-[#064E3B]/30 dark:via-[#131b2e] dark:to-[#004d47]/25">
+      <div className="wdw-card border border-[#064E3B]/15 bg-gradient-to-r from-[#b0f0d6]/20 via-white to-[#FEF3C7]/35 p-6 dark:border-[#80bea6]/20 dark:from-[#064E3B]/30 dark:via-[#121c19] dark:to-[#004d47]/25">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <TrendingUp className="h-4 w-4 text-[#064E3B] dark:text-[#b0f0d6]" />
-            <h2 className="text-base font-semibold text-[#131b2e] dark:text-white">
+            <h2 className="text-base font-semibold text-[#18201d] dark:text-white">
               {t('dash.portfolioPulseTitle')}
             </h2>
           </div>
@@ -1362,7 +1362,7 @@ export const DashboardView: React.FC = () => {
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <div>
             <div className="text-[11px] text-[#404944] dark:text-[#bfc9c3]">{t('inv.portfolioValue')}</div>
-            <div className="font-numeric text-lg font-bold text-[#131b2e] dark:text-white">
+            <div className="font-numeric text-lg font-bold text-[#18201d] dark:text-white">
               {formatMoney(portfolio.totalCurrentValue, baseCurrency, privacyMode)}
             </div>
           </div>
@@ -1401,7 +1401,7 @@ export const DashboardView: React.FC = () => {
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <CalendarClock className="h-4 w-4 text-[#D97706]" />
-              <h2 className="text-base font-semibold text-[#131b2e] dark:text-white">
+              <h2 className="text-base font-semibold text-[#18201d] dark:text-white">
                 {t('dash.upcomingBills')}
               </h2>
             </div>
@@ -1414,7 +1414,7 @@ export const DashboardView: React.FC = () => {
             </button>
           </div>
 
-          <div className="divide-y divide-[#F1F5F9] dark:divide-[#232f4f]">
+          <div className="divide-y divide-[#e6dfd2] dark:divide-[#24342f]">
             {upcomingBills.map((bill) => {
               const isOverdue = bill.nextDueDate < today;
               return (
@@ -1423,7 +1423,7 @@ export const DashboardView: React.FC = () => {
                   className="flex items-center justify-between py-3"
                 >
                   <div>
-                    <div className="flex items-center gap-1.5 text-sm font-semibold text-[#131b2e] dark:text-white">
+                    <div className="flex items-center gap-1.5 text-sm font-semibold text-[#18201d] dark:text-white">
                       {isOverdue && <AlertTriangle className="h-3.5 w-3.5 text-[#D97706]" />}
                       <span>{entityText(bill.title)}</span>
                     </div>
@@ -1439,7 +1439,7 @@ export const DashboardView: React.FC = () => {
                       className={`font-numeric text-sm font-semibold ${
                         bill.type === 'income'
                           ? 'text-[#10B981]'
-                          : 'text-[#131b2e] dark:text-white'
+                          : 'text-[#18201d] dark:text-white'
                       }`}
                     >
                       {bill.type === 'income' ? '+' : ''}
@@ -1461,7 +1461,7 @@ export const DashboardView: React.FC = () => {
 
         <div className="wdw-card p-6 lg:col-span-7">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-base font-semibold text-[#131b2e] dark:text-white">
+            <h2 className="text-base font-semibold text-[#18201d] dark:text-white">
               {t('dash.recentActivity', { month: formatMonth(selectedMonth) })}
             </h2>
             <button
@@ -1476,7 +1476,7 @@ export const DashboardView: React.FC = () => {
           {recentTransactions.length === 0 ? (
             <p className="py-8 text-center text-sm text-[#404944] dark:text-[#bfc9c3]">{t('dash.noTxMonth')}</p>
           ) : (
-            <div className="divide-y divide-[#F1F5F9] dark:divide-[#232f4f]">
+            <div className="divide-y divide-[#e6dfd2] dark:divide-[#24342f]">
               {recentTransactions.map((tx) => {
                 const cat = state.categories.find((c) => c.id === tx.categoryId);
                 const member = state.members.find((m) => m.id === tx.memberId);
@@ -1485,7 +1485,7 @@ export const DashboardView: React.FC = () => {
                   <div
                     key={tx.id}
                     onClick={() => openQuickAdd(tx)}
-                    className="flex cursor-pointer items-center justify-between rounded-lg px-1 py-3 transition hover:bg-[#f2f3ff]/70 dark:hover:bg-[#1c2640]/50"
+                    className="flex cursor-pointer items-center justify-between rounded-lg px-1 py-3 transition hover:bg-[#f2ede3]/70 dark:hover:bg-[#1b2925]/50"
                   >
                     <div className="flex items-center gap-3">
                       <div
@@ -1498,7 +1498,7 @@ export const DashboardView: React.FC = () => {
                         {cat?.icon ?? '💳'}
                       </div>
                       <div>
-                        <div className="text-sm font-semibold text-[#131b2e] dark:text-white">
+                        <div className="text-sm font-semibold text-[#18201d] dark:text-white">
                           {entityText(tx.merchant)}
                         </div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[#404944] dark:text-[#bfc9c3]">
@@ -1519,7 +1519,7 @@ export const DashboardView: React.FC = () => {
                             ? 'text-[#10B981]'
                             : tx.type === 'transfer'
                             ? 'text-[#0F766E] dark:text-[#6ac0b6]'
-                            : 'text-[#131b2e] dark:text-white'
+                            : 'text-[#18201d] dark:text-white'
                         }`}
                       >
                         {tx.type === 'income' ? '+' : tx.type === 'expense' ? '-' : '⇄ '}

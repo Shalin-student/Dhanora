@@ -35,14 +35,14 @@ export const CashflowChart: React.FC<{
             {t('charts.expenses')}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="rounded bg-[#eaedff] px-1 text-[10px] font-bold text-[#131b2e] dark:bg-[#232f4f] dark:text-[#eef0ff]">
+            <span className="rounded bg-[#e8e1d5] px-1 text-[10px] font-bold text-[#18201d] dark:bg-[#24342f] dark:text-[#f2f5f3]">
               {t('charts.net')}
             </span>
             {t('charts.netCashflowTop')}
           </span>
         </div>
         {hoveredIdx !== null && data[hoveredIdx] && (
-          <div className="font-numeric rounded-lg border border-[#bfc9c3]/60 bg-[#f2f3ff] px-2.5 py-1 text-xs dark:border-[#2f3b52] dark:bg-[#172036]">
+          <div className="font-numeric rounded-lg border border-[#bfc9c3]/60 bg-[#f2ede3] px-2.5 py-1 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]">
             <span className="font-semibold">{data[hoveredIdx].label}:</span>{' '}
             <span className="text-[#10B981]">
               +{formatMoney(data[hoveredIdx].income, currency, privacyMode)}
@@ -76,7 +76,7 @@ export const CashflowChart: React.FC<{
               onMouseEnter={() => setHoveredIdx(idx)}
               onMouseLeave={() => setHoveredIdx(null)}
               className={`group flex h-full flex-col items-center justify-end rounded-xl p-1.5 transition ${
-                isHovered ? 'bg-[#f2f3ff] dark:bg-[#1c2640]' : ''
+                isHovered ? 'bg-[#f2ede3] dark:bg-[#1b2925]' : ''
               }`}
             >
               <div className="font-numeric mb-1 text-[10px] font-semibold text-[#404944] dark:text-[#bfc9c3]">
@@ -190,7 +190,7 @@ export const CategoryDonutChart: React.FC<{
           <span className="text-[11px] leading-tight font-medium text-[#404944] dark:text-[#bfc9c3]">
             {activeSlice ? activeSlice.label : resolvedCenter}
           </span>
-          <span className="font-numeric mt-0.5 text-sm font-bold text-[#131b2e] dark:text-white">
+          <span className="font-numeric mt-0.5 text-sm font-bold text-[#18201d] dark:text-white">
             {formatMoney(activeSlice ? activeSlice.value : total, currency, privacyMode, true)}
           </span>
           {activeSlice && total > 0 && (
@@ -432,7 +432,7 @@ export const NetWorthHistoryChart: React.FC<{
           </span>
         </div>
         {active && (
-          <div className="font-numeric rounded-lg bg-[#f2f3ff] px-2.5 py-1 text-xs font-semibold dark:bg-[#172036]">
+          <div className="font-numeric rounded-lg bg-[#f2ede3] px-2.5 py-1 text-xs font-semibold dark:bg-[#15211e]">
             {active.label}:{' '}
             <span className="text-[#064E3B] dark:text-[#b0f0d6]">
               {formatMoney(active.netWorth, currency, privacyMode)}

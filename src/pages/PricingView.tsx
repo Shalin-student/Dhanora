@@ -389,14 +389,14 @@ export const PricingView: React.FC<{
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-[#131b2e] sm:text-[32px] sm:leading-[40px] dark:text-white">
+          <h2 className="text-2xl font-bold tracking-tight text-[#18201d] sm:text-[32px] sm:leading-[40px] dark:text-white">
             {t('price.title')}
           </h2>
           <p className="mt-1 text-sm text-[#404944] dark:text-[#bfc9c3]">{t('price.subtitle')}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-lg border border-[#bfc9c3]/70 bg-white p-1 dark:border-[#2f3b52] dark:bg-[#131b2e]">
+          <div className="flex rounded-lg border border-[#bfc9c3]/70 bg-white p-1 dark:border-[#2a3b35] dark:bg-[#121c19]">
             <button
               type="button"
               onClick={() => setBilling('yearly')}
@@ -421,7 +421,7 @@ export const PricingView: React.FC<{
             </button>
           </div>
 
-          <div className="flex rounded-lg border border-[#bfc9c3]/70 bg-white p-1 dark:border-[#2f3b52] dark:bg-[#131b2e]">
+          <div className="flex rounded-lg border border-[#bfc9c3]/70 bg-white p-1 dark:border-[#2a3b35] dark:bg-[#121c19]">
             {(['INR', 'USD'] as const).map((cur) => (
               <button
                 key={cur}
@@ -429,7 +429,7 @@ export const PricingView: React.FC<{
                 onClick={() => setPriceCurrency(cur)}
                 className={`font-numeric rounded-md px-2.5 py-1.5 text-xs font-bold transition ${
                   priceCurrency === cur
-                    ? 'bg-[#131b2e] text-white dark:bg-[#eef0ff] dark:text-[#131b2e]'
+                    ? 'bg-[#18201d] text-white dark:bg-[#eef0ff] dark:text-[#18201d]'
                     : 'text-[#404944] dark:text-[#bfc9c3]'
                 }`}
               >
@@ -455,7 +455,7 @@ export const PricingView: React.FC<{
             <button
               type="button"
               onClick={() => handleGoogleReauth(authReauthTier)}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#e3dfeb] bg-[#ffffff] px-3.5 text-xs font-bold text-[#131b2e] shadow-2xs transition hover:bg-[#faf8ff]"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#e3dfeb] bg-[#ffffff] px-3.5 text-xs font-bold text-[#18201d] shadow-2xs transition hover:bg-[#f7f4ee]"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -509,7 +509,7 @@ export const PricingView: React.FC<{
                 onChange={(e) => setGstNumber(e.target.value.toUpperCase())}
                 placeholder="24AABCU9603R1ZM"
                 maxLength={15}
-                className="font-numeric w-44 rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs uppercase text-[#131b2e] dark:border-[#2f3b52] dark:bg-[#172036] dark:text-white"
+                className="font-numeric w-44 rounded-lg border border-[#cfc7b8] bg-white px-3 py-1.5 text-xs uppercase text-[#18201d] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-white"
               />
             </div>
           )}
@@ -525,7 +525,7 @@ export const PricingView: React.FC<{
               placeholder={t('price.promoPlaceholder')}
               aria-label={t('price.promoLabel')}
               maxLength={24}
-              className="font-numeric w-44 rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs uppercase text-[#131b2e] dark:border-[#2f3b52] dark:bg-[#172036] dark:text-white"
+              className="font-numeric w-44 rounded-lg border border-[#cfc7b8] bg-white px-3 py-1.5 text-xs uppercase text-[#18201d] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-white"
             />
             <button
               type="button"
@@ -570,13 +570,13 @@ export const PricingView: React.FC<{
               key={tier.id}
               className={`relative flex flex-col justify-between p-6 transition ${
                 tier.featured
-                  ? 'wdw-card-elevated border-2 border-[#064E3B] bg-gradient-to-b from-[#b0f0d6]/25 via-white to-white dark:border-[#80bea6] dark:from-[#064E3B]/30 dark:via-[#131b2e] dark:to-[#131b2e]'
+                  ? 'wdw-card-elevated border-2 border-[#064E3B] bg-gradient-to-b from-[#b0f0d6]/25 via-white to-white dark:border-[#80bea6] dark:from-[#064E3B]/30 dark:via-[#121c19] dark:to-[#121c19]'
                   : 'wdw-card'
               }`}
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#131b2e] dark:text-white">
+                  <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#18201d] dark:text-white">
                     <Icon className="h-4 w-4 text-[#064E3B] dark:text-[#80bea6]" />
                     {t(tier.nameKey)}
                   </span>
@@ -591,7 +591,7 @@ export const PricingView: React.FC<{
                 </p>
 
                 <div className="mt-4 flex items-baseline gap-1.5">
-                  <span className="font-numeric text-3xl font-bold text-[#131b2e] dark:text-white">
+                  <span className="font-numeric text-3xl font-bold text-[#18201d] dark:text-white">
                     {priceText(tier.id)}
                   </span>
                   <span className="text-xs text-[#404944] dark:text-[#bfc9c3]">
@@ -608,7 +608,7 @@ export const PricingView: React.FC<{
                   </p>
                 )}
 
-                <ul className="mt-5 space-y-2.5 text-xs text-[#131b2e] dark:text-[#eef0ff]">
+                <ul className="mt-5 space-y-2.5 text-xs text-[#18201d] dark:text-[#f2f5f3]">
                   {tier.features.map((feat) => (
                     <li key={feat} className="flex items-start gap-2">
                       <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#10B981]" />
@@ -629,7 +629,7 @@ export const PricingView: React.FC<{
                         ? 'cursor-default rounded-lg border border-[#10B981]/40 bg-[#b0f0d6]/30 text-[#064E3B] dark:border-[#0F766E] dark:bg-[#064E3B]/40 dark:text-[#b0f0d6]'
                         : tier.featured
                         ? 'wdw-btn-primary'
-                        : 'rounded-lg bg-[#283044] text-white hover:bg-[#131b2e] dark:bg-[#eef0ff] dark:text-[#131b2e] dark:hover:bg-white'
+                        : 'rounded-lg bg-[#283044] text-white hover:bg-[#18201d] dark:bg-[#eef0ff] dark:text-[#18201d] dark:hover:bg-white'
                     }`}
                   >
                     {isCurrent
@@ -668,18 +668,18 @@ export const PricingView: React.FC<{
         <div className="wdw-card p-6">
           <div className="mb-3 flex items-center gap-2">
             <Receipt className="h-4 w-4 text-[#064E3B] dark:text-[#b0f0d6]" />
-            <h3 className="text-sm font-semibold text-[#131b2e] dark:text-white">
+            <h3 className="text-sm font-semibold text-[#18201d] dark:text-white">
               {t('price.invoicesHeading')}
             </h3>
           </div>
           {invoices.length === 0 ? (
             <p className="text-xs text-[#404944] dark:text-[#bfc9c3]">{t('price.noInvoices')}</p>
           ) : (
-            <div className="divide-y divide-[#F1F5F9] text-xs dark:divide-[#232f4f]">
+            <div className="divide-y divide-[#e6dfd2] text-xs dark:divide-[#24342f]">
               {invoices.map((inv) => (
                 <div key={inv.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                   <div>
-                    <span className="font-semibold uppercase text-[#131b2e] dark:text-white">
+                    <span className="font-semibold uppercase text-[#18201d] dark:text-white">
                       {inv.planTier} ({inv.billingCycle})
                     </span>
                     <div className="font-numeric text-[11px] text-[#404944] dark:text-[#bfc9c3]">
@@ -688,7 +688,7 @@ export const PricingView: React.FC<{
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="font-numeric font-bold text-[#131b2e] dark:text-white">
+                    <span className="font-numeric font-bold text-[#18201d] dark:text-white">
                       {formatInvoiceMinorAmount(inv.amountMinor, inv.currency)}
                     </span>
                     <span className="rounded-full bg-[#b0f0d6]/50 px-2 py-0.5 text-[10px] font-bold uppercase text-[#064E3B] dark:bg-[#064E3B]/50 dark:text-[#b0f0d6]">
@@ -707,17 +707,17 @@ export const PricingView: React.FC<{
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#131b2e]/60 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#18201d]/60 p-4 backdrop-blur-xs"
         >
           <div className="wdw-card-elevated w-full max-w-md rounded-2xl p-6">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-[#131b2e] dark:text-white">
+              <span className="text-sm font-bold text-[#18201d] dark:text-white">
                 {sandboxModal.planName} ({sandboxModal.billingCycle})
               </span>
               <button
                 type="button"
                 onClick={() => setSandboxModal(null)}
-                className="rounded-lg p-1 text-[#707974] hover:text-[#131b2e]"
+                className="rounded-lg p-1 text-[#707974] hover:text-[#18201d]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -727,7 +727,7 @@ export const PricingView: React.FC<{
             </div>
             <div className="mt-4 flex items-baseline justify-between text-xs">
               <span className="font-numeric text-[#404944] dark:text-[#bfc9c3]">Order {sandboxModal.orderId}</span>
-              <span className="font-numeric text-xl font-bold text-[#131b2e] dark:text-white">
+              <span className="font-numeric text-xl font-bold text-[#18201d] dark:text-white">
                 {formatInvoiceMinorAmount(sandboxModal.amountMinor, sandboxModal.currency)}
               </span>
             </div>
@@ -742,7 +742,7 @@ export const PricingView: React.FC<{
               <button
                 type="button"
                 onClick={() => setSandboxModal(null)}
-                className="rounded-lg border border-[#CBD5E1] px-4 py-2.5 text-xs font-semibold text-[#404944] dark:border-[#2f3b52] dark:text-[#bfc9c3]"
+                className="rounded-lg border border-[#cfc7b8] px-4 py-2.5 text-xs font-semibold text-[#404944] dark:border-[#2a3b35] dark:text-[#bfc9c3]"
               >
                 {t('price.cancelCheckoutBtn')}
               </button>
@@ -753,15 +753,15 @@ export const PricingView: React.FC<{
 
       {/* Side-by-Side Comparison Matrix */}
       <div className="wdw-card overflow-hidden">
-        <div className="border-b border-[#F1F5F9] px-5 py-3.5 dark:border-[#232f4f]">
-          <h3 className="text-sm font-semibold text-[#131b2e] dark:text-white">
+        <div className="border-b border-[#e6dfd2] px-5 py-3.5 dark:border-[#24342f]">
+          <h3 className="text-sm font-semibold text-[#18201d] dark:text-white">
             {t('price.matrixTitle')}
           </h3>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] text-left text-xs">
             <thead>
-              <tr className="label-caps border-b border-[#F1F5F9] bg-[#f2f3ff] text-[#404944] dark:border-[#232f4f] dark:bg-[#172036] dark:text-[#bfc9c3]">
+              <tr className="label-caps border-b border-[#e6dfd2] bg-[#f2ede3] text-[#404944] dark:border-[#24342f] dark:bg-[#15211e] dark:text-[#bfc9c3]">
                 <th className="px-5 py-3">{t('price.colFeature')}</th>
                 <th className="px-4 py-3 text-center">{t('price.freeName')}</th>
                 <th className="px-4 py-3 text-center text-[#064E3B] dark:text-[#b0f0d6]">
@@ -770,7 +770,7 @@ export const PricingView: React.FC<{
                 <th className="px-4 py-3 text-center">{t('price.advisorName')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F1F5F9] dark:divide-[#232f4f]">
+            <tbody className="divide-y divide-[#e6dfd2] dark:divide-[#24342f]">
               {[
                 { label: t('price.rowTx'), free: t('price.unlimited'), plus: t('price.unlimited'), adv: t('price.unlimited') },
                 { label: t('price.rowGoals'), free: t('price.upTo3Goals'), plus: t('price.unlimited'), adv: t('price.unlimited') },
@@ -780,8 +780,8 @@ export const PricingView: React.FC<{
                 { label: t('price.rowDebt'), free: '—', plus: t('price.included'), adv: t('price.included') },
                 { label: t('price.rowAdvisor'), free: t('price.ownerOnly'), plus: t('price.ownerOnly'), adv: t('price.isolatedAdvisor') },
               ].map((row) => (
-                <tr key={row.label} className="hover:bg-[#f2f3ff]/60 dark:hover:bg-[#1c2640]/40">
-                  <td className="px-5 py-3 font-semibold text-[#131b2e] dark:text-[#eef0ff]">
+                <tr key={row.label} className="hover:bg-[#f2ede3]/60 dark:hover:bg-[#1b2925]/40">
+                  <td className="px-5 py-3 font-semibold text-[#18201d] dark:text-[#f2f5f3]">
                     {row.label}
                   </td>
                   <td className="px-4 py-3 text-center text-[#404944] dark:text-[#bfc9c3]">
@@ -790,7 +790,7 @@ export const PricingView: React.FC<{
                   <td className="px-4 py-3 text-center font-semibold text-[#064E3B] dark:text-[#b0f0d6]">
                     {row.plus}
                   </td>
-                  <td className="px-4 py-3 text-center font-semibold text-[#131b2e] dark:text-[#eef0ff]">
+                  <td className="px-4 py-3 text-center font-semibold text-[#18201d] dark:text-[#f2f5f3]">
                     {row.adv}
                   </td>
                 </tr>
@@ -801,7 +801,7 @@ export const PricingView: React.FC<{
       </div>
 
       <div className="wdw-surface-tier flex flex-wrap items-center justify-between gap-3 rounded-2xl px-5 py-3.5 text-xs text-[#404944] dark:text-[#bfc9c3]">
-        <span className="inline-flex items-center gap-2 font-semibold text-[#131b2e] dark:text-white">
+        <span className="inline-flex items-center gap-2 font-semibold text-[#18201d] dark:text-white">
           <ShieldCheck className="h-4 w-4 text-[#064E3B] dark:text-[#80bea6]" />
           {t('price.guaranteeLine')}
         </span>

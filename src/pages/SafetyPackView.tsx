@@ -131,7 +131,7 @@ export const SafetyPackView: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#131b2e] dark:text-white">
+          <h1 className="font-editorial text-2xl font-semibold tracking-tight text-[#003527] sm:text-[32px] sm:leading-[40px] dark:text-[#f2f5f3]">
             {t('safe.title')}
           </h1>
           <p className="text-sm text-[#404944] dark:text-[#707974]">{t('safe.subtitle')}</p>
@@ -150,7 +150,7 @@ export const SafetyPackView: React.FC = () => {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="wdw-card p-4">
           <div className="text-xs font-semibold text-[#404944]">{t('safe.termNeeded')}</div>
-          <div className="mt-1 font-numeric text-xl font-bold text-[#131b2e] dark:text-white">
+          <div className="mt-1 font-numeric text-xl font-bold text-[#18201d] dark:text-white">
             {formatMoney(adequacy.recommendedTermCover, baseCurrency, privacyMode)}
           </div>
           <label className="mt-2 flex items-center justify-between text-[11px] text-[#404944]">
@@ -213,7 +213,7 @@ export const SafetyPackView: React.FC = () => {
           ) : (
             <ShieldCheck className="h-5 w-5 text-emerald-500" />
           )}
-          <h2 className="text-base font-bold text-[#131b2e] dark:text-white">
+          <h2 className="text-base font-bold text-[#18201d] dark:text-white">
             {t('safe.nomineeAuditTitle')}
           </h2>
         </div>
@@ -244,7 +244,7 @@ export const SafetyPackView: React.FC = () => {
                       setNomineeEdits((prev) => ({ ...prev, [acc.id]: e.target.value }))
                     }
                     placeholder={t('safe.nomineePlaceholder')}
-                    className="rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                    className="rounded-lg border border-[#cfc7b8] bg-white px-2.5 py-1 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
                   />
                   <button
                     type="button"
@@ -281,7 +281,7 @@ export const SafetyPackView: React.FC = () => {
                         setNomineeEdits((prev) => ({ ...prev, [editKey]: e.target.value }))
                       }
                       placeholder={t('safe.nomineePlaceholder')}
-                      className="rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+                      className="rounded-lg border border-[#cfc7b8] bg-white px-2.5 py-1 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
                     />
                     <button
                       type="button"
@@ -304,7 +304,7 @@ export const SafetyPackView: React.FC = () => {
 
       {/* Insurance Policies Manager */}
       <div className="wdw-card p-5">
-        <h2 className="mb-3 text-base font-bold text-[#131b2e] dark:text-white">
+        <h2 className="mb-3 text-base font-bold text-[#18201d] dark:text-white">
           {t('safe.policiesHeading')}
         </h2>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -313,12 +313,12 @@ export const SafetyPackView: React.FC = () => {
             return (
               <div
                 key={p.id}
-                className="flex items-start justify-between gap-3 rounded-xl border border-[#F1F5F9] p-3.5 dark:border-[#232f4f]"
+                className="flex items-start justify-between gap-3 rounded-xl border border-[#e6dfd2] p-3.5 dark:border-[#24342f]"
               >
                 <div>
-                  <div className="flex items-center gap-2 text-sm font-bold text-[#131b2e] dark:text-white">
+                  <div className="flex items-center gap-2 text-sm font-bold text-[#18201d] dark:text-white">
                     <span>{entityText(p.name)}</span>
-                    <span className="rounded bg-[#f2f3ff] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#064E3B] dark:bg-[#004d47]/40 dark:text-[#9cf2e8]">
+                    <span className="rounded bg-[#f2ede3] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#064E3B] dark:bg-[#004d47]/40 dark:text-[#9cf2e8]">
                       {policyTypeLabel(p.type)}
                     </span>
                   </div>
@@ -328,7 +328,7 @@ export const SafetyPackView: React.FC = () => {
                       ? t('safe.nomineeTag', { name: p.nomineeName })
                       : t('safe.missingNomineeLabel')}
                   </div>
-                  <div className="mt-1 text-xs font-semibold text-[#131b2e] dark:text-[#bfc9c3]">
+                  <div className="mt-1 text-xs font-semibold text-[#18201d] dark:text-[#bfc9c3]">
                     {t('safe.coverPremiumLine', {
                       cover: formatMoney(p.coverAmount, p.currency, privacyMode),
                       prem: formatMoney(p.annualPremium, p.currency, privacyMode),
@@ -351,7 +351,7 @@ export const SafetyPackView: React.FC = () => {
 
         <form
           onSubmit={handleAddPolicy}
-          className="mt-4 grid grid-cols-1 gap-2 border-t border-[#F1F5F9] pt-4 sm:grid-cols-4 dark:border-[#232f4f]"
+          className="mt-4 grid grid-cols-1 gap-2 border-t border-[#e6dfd2] pt-4 sm:grid-cols-4 dark:border-[#24342f]"
         >
           <input
             type="text"
@@ -359,19 +359,19 @@ export const SafetyPackView: React.FC = () => {
             value={polName}
             onChange={(e) => setPolName(e.target.value)}
             placeholder={t('safe.polNamePlaceholder')}
-            className="rounded-xl border border-[#CBD5E1] px-3 py-1.5 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+            className="rounded-xl border border-[#cfc7b8] px-3 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
           />
           <input
             type="text"
             value={polInsurer}
             onChange={(e) => setPolInsurer(e.target.value)}
             placeholder={t('safe.insurerPlaceholder')}
-            className="rounded-xl border border-[#CBD5E1] px-3 py-1.5 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+            className="rounded-xl border border-[#cfc7b8] px-3 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
           />
           <select
             value={polType}
             onChange={(e) => setPolType(e.target.value as InsuranceType)}
-            className="rounded-xl border border-[#CBD5E1] px-2.5 py-1.5 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+            className="rounded-xl border border-[#cfc7b8] px-2.5 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
           >
             {(['term', 'health', 'endowment', 'vehicle'] as const).map((pt) => (
               <option key={pt} value={pt}>
@@ -386,7 +386,7 @@ export const SafetyPackView: React.FC = () => {
             value={polCover}
             onChange={(e) => setPolCover(e.target.value)}
             placeholder={t('safe.coverPlaceholder')}
-            className="rounded-xl border border-[#CBD5E1] px-3 py-1.5 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+            className="rounded-xl border border-[#cfc7b8] px-3 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
           />
           <input
             type="number"
@@ -394,12 +394,12 @@ export const SafetyPackView: React.FC = () => {
             value={polPremium}
             onChange={(e) => setPolPremium(e.target.value)}
             placeholder={t('safe.premPlaceholder')}
-            className="rounded-xl border border-[#CBD5E1] px-3 py-1.5 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+            className="rounded-xl border border-[#cfc7b8] px-3 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
           />
           <select
             value={polMember}
             onChange={(e) => setPolMember(e.target.value)}
-            className="rounded-xl border border-[#CBD5E1] px-2.5 py-1.5 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+            className="rounded-xl border border-[#cfc7b8] px-2.5 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
           >
             {state.members.map((m) => (
               <option key={m.id} value={m.id}>
@@ -412,14 +412,14 @@ export const SafetyPackView: React.FC = () => {
             value={polNominee}
             onChange={(e) => setPolNominee(e.target.value)}
             placeholder={t('safe.nomineePlaceholder')}
-            className="rounded-xl border border-[#CBD5E1] px-3 py-1.5 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+            className="rounded-xl border border-[#cfc7b8] px-3 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
           />
           <div className="flex gap-2">
             <input
               type="date"
               value={polRenewal}
               onChange={(e) => setPolRenewal(e.target.value)}
-              className="flex-1 rounded-xl border border-[#CBD5E1] px-2 py-1.5 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+              className="flex-1 rounded-xl border border-[#cfc7b8] px-2 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
             />
             <button
               type="submit"
@@ -439,7 +439,7 @@ export const SafetyPackView: React.FC = () => {
       >
         <div className="mb-2 flex items-center gap-2">
           <FileText className="h-5 w-5 text-[#10B981]" />
-          <h2 className="text-base font-bold text-[#131b2e] dark:text-white">
+          <h2 className="text-base font-bold text-[#18201d] dark:text-white">
             {t('safe.emergencyHeading')}
           </h2>
         </div>
@@ -460,7 +460,7 @@ export const SafetyPackView: React.FC = () => {
               type="text"
               value={willLocation}
               onChange={(e) => setWillLocation(e.target.value)}
-              className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+              className="w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
             />
           </label>
           <label className="block text-xs">
@@ -469,7 +469,7 @@ export const SafetyPackView: React.FC = () => {
               type="text"
               value={bankLockerInfo}
               onChange={(e) => setBankLockerInfo(e.target.value)}
-              className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+              className="w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
             />
           </label>
           <label className="block text-xs">
@@ -478,7 +478,7 @@ export const SafetyPackView: React.FC = () => {
               type="text"
               value={advisorContact}
               onChange={(e) => setAdvisorContact(e.target.value)}
-              className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+              className="w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
             />
           </label>
           <label className="block text-xs">
@@ -487,7 +487,7 @@ export const SafetyPackView: React.FC = () => {
               type="text"
               value={nomineeNotes}
               onChange={(e) => setNomineeNotes(e.target.value)}
-              className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#2f3b52] dark:bg-[#172036]"
+              className="w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
             />
           </label>
         </div>
