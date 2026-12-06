@@ -7,6 +7,7 @@ export {
   createGatewayCheckout,
   getPlanPriceMinor,
   isLiveChargesAllowed,
+  isLiveChargesExplicitlyApproved,
   resolvePromoDiscount,
 } from './edge/billingCore.mjs';
 

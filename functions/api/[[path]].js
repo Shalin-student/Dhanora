@@ -2,6 +2,7 @@ import {
   computePlanExpiryIso,
   createGatewayCheckout,
   getPlanPriceMinor,
+  isLiveChargesExplicitlyApproved,
   resolvePromoDiscount,
   safeHexEqual,
   sha256Hex,
@@ -381,12 +382,17 @@ export async function onRequest(context) {
       const snap = await store.getSnapshot(hhId);
       return jsonResponse(request, env, 200, {
         ok: true,
+        status: 'healthy',
         engine: 'd1',
+        storage: 'd1',
+        schemaVersion: 4,
+        liveChargesAllowed: isLiveChargesExplicitlyApproved(env),
         revision: snap.revision,
         updatedAt: snap.updatedAt,
         authenticated: Boolean(session),
         authRequired: requireAuthForSync,
         googleOAuthConfigured: getGoogleOAuthConfig(env).configured,
+        timestamp: new Date().toISOString(),
       });
     }
 

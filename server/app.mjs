@@ -6,6 +6,7 @@ import {
   computePlanExpiryIso,
   createGatewayCheckout,
   getPlanPriceMinor,
+  isLiveChargesExplicitlyApproved,
   resolvePromoDiscount,
   verifyRazorpayPaymentSignature,
   verifyRazorpayWebhookSignature,
@@ -487,12 +488,17 @@ export function createSyncServer(options = {}) {
           const snap = store.getSnapshot(hhId);
           sendJson(res, 200, {
             ok: true,
+            status: 'healthy',
             engine: 'sqlite',
+            storage: 'sqlite',
+            schemaVersion: 4,
+            liveChargesAllowed: isLiveChargesExplicitlyApproved(env),
             revision: snap.revision,
             updatedAt: snap.updatedAt,
             authenticated: Boolean(session),
             authRequired: requireAuthForSync,
             googleOAuthConfigured: getGoogleOAuthConfig(env).configured,
+            timestamp: new Date().toISOString(),
           });
           return;
         }

@@ -480,7 +480,13 @@ export const PricingView: React.FC<{
                   : 'text-[#404944] dark:text-[#bfc9c3]'
               }`}
             >
-              {t('price.yearlyBtn')}
+              {priceCurrency === 'INR'
+                ? language === 'gu'
+                  ? 'વાર્ષિક'
+                  : 'Yearly'
+                : language === 'gu'
+                ? `વાર્ષિક (${getTierDerivedSavingsPct('plus', 'USD')}% સુધી બચત)`
+                : `Yearly (Save up to ${getTierDerivedSavingsPct('plus', 'USD')}%)`}
             </button>
             <button
               type="button"

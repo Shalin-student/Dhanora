@@ -419,7 +419,7 @@ export function buildTransactionFingerprint(
   amount: number,
   merchant: string
 ): string {
-  const normMerchant = merchant.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const normMerchant = merchant.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
   return `${date}::${Math.abs(amount).toFixed(2)}::${normMerchant}`;
 }
 

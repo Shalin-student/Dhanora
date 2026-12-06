@@ -549,7 +549,7 @@ export const PublicPortal: React.FC = () => {
                       }
                       width={720}
                       height={480}
-                      loading="lazy"
+                      loading="eager"
                       onError={() => setStillLifeHidden(true)}
                       className="aspect-[3/2] w-full object-cover object-center"
                     />
@@ -682,7 +682,7 @@ export const PublicPortal: React.FC = () => {
                         }
                         width={720}
                         height={540}
-                        loading="lazy"
+                        loading="eager"
                         onError={() => setFamilyPhotoHidden(true)}
                         className="aspect-[4/3] w-full object-cover object-center lg:aspect-[16/10]"
                       />

@@ -16,10 +16,13 @@
      - `1`: `001_initial_schema` (11 core tables + default household)
      - `2`: `002_oauth_and_billing_columns` (`auth_provider`, `google_sub`)
      - `3`: `003_sync_indexes` (household, session, OAuth, and billing indexes)
+     - `4`: `004_advisor_grants_and_support_cases` (`advisor_grants`, `support_cases`, `support_audit_log`)
 2. **Core Environment Variables:**
    - `APP_BASE_URL=https://hearthledger-7ar.pages.dev` (or your custom domain)
    - `REQUIRE_AUTH_FOR_SYNC=true`
    - `ALLOW_TEST_BILLING=false` (set to `false` once live Razorpay/Stripe keys are configured)
+   - `ALLOW_LIVE_CHARGES=false` (safety gate: set to `true` ONLY after explicit founder approval of retail pricing & merchant keys)
+   - `OPERATOR_API_KEY=<strong-random-secret>` (protects `/api/operator/cases*` support triage endpoints)
    - `SESSION_HMAC_SECRET=<64-char random hex>`
 3. **Google OAuth 2.0 Credentials:**
    - In Google Cloud Console (**APIs & Services -> Credentials -> OAuth 2.0 Client ID**):
@@ -47,7 +50,7 @@ npm test        # All unit, UI, RBAC, D1, and migration tests must pass
 ```
 
 ### Staging Smoke Checks
-1. Verify `GET /api/health` returns `200 { ok: true, engine: "d1", authRequired: true }`.
+1. Verify `GET /api/health` returns `200 { ok: true, status: "healthy", schemaVersion: 4, storage: "d1", authRequired: true }`.
 2. Open `/`, `/pricing`, `/calculators`, `/signin`, `/signup`, `/nonexistent-test` (404 recovery) in EN and ગુજરાતી.
 3. Verify **Explore a sample month** -> `/app/overview` -> `/app/review` -> category drill-down -> `/app/transactions` -> Browser Back.
 4. Verify **Sign in with Google** completes `/api/auth/google/callback` and sets `HttpOnly; Secure; SameSite=Lax` cookie.

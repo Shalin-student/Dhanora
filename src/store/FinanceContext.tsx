@@ -1913,6 +1913,29 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const activeLang: AppLanguage = state.settings.language === 'gu' ? 'gu' : 'en';
     root.lang = activeLang;
     document.title = translate(activeLang, 'meta.docTitle');
+
+    // Keep SEO robots and canonical tags aligned with public vs authenticated app routes
+    if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+      const pathname = window.location.pathname || '/';
+      const isPrivateRoute = Boolean(authSession) || pathname.startsWith('/app') || pathname === '/signin' || pathname === '/signup';
+      let robotsMeta = document.querySelector('meta[name="robots"]') as HTMLMetaElement | null;
+      if (!robotsMeta) {
+        robotsMeta = document.createElement('meta');
+        robotsMeta.name = 'robots';
+        document.head.appendChild(robotsMeta);
+      }
+      robotsMeta.content = isPrivateRoute ? 'noindex, nofollow' : 'index, follow';
+
+      let canonicalLink = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+      if (!canonicalLink) {
+        canonicalLink = document.createElement('link');
+        canonicalLink.rel = 'canonical';
+        document.head.appendChild(canonicalLink);
+      }
+      const cleanPath = pathname.startsWith('/app') ? '/' : pathname;
+      canonicalLink.href = `${window.location.origin}${cleanPath}`;
+    }
+
     try {
       if (typeof localStorage !== 'undefined') {
         localStorage.setItem(LANGUAGE_KEY, activeLang);
@@ -1920,7 +1943,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     } catch {
       // ignore
     }
-  }, [state.settings.theme, state.settings.language]);
+  }, [state.settings.theme, state.settings.language, authSession, activeView]);
 
   const markMutated = () => {
     hasMutatedBeforeHydrationRef.current = true;
