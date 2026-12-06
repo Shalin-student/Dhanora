@@ -5,10 +5,9 @@ This release candidate prepares **Dhanora (ધનોરા)** as a bilingual (En
 ---
 
 ## 1. Visual Asset Provenance (`public/images/`)
-During Phase 2 execution, the image generation service (`gemini-3.1-flash-image`) returned **HTTP 503**. As approved in plan mode, 3 multi-layered editorial vector-raster illustrations were composed and rasterized into WebP + PNG fallbacks via headless Chromium and visually inspected:
-- `public/images/family-gujarat-review-wide.{webp,png}` (`960×600`)
-- `public/images/family-gujarat-review-card.{webp,png}` (`720×540`)
-- `public/images/grocery-receipt-still-life.{webp,png}` (`720×480`)
+All homepage and receipt-preview visuals use real, non-AI photographs sourced from Pexels (Pexels Free License), self-hosted as optimized WebP + PNG fallbacks in `public/images/`:
+- `public/images/family-gujarat-review-wide.{webp,png}` (`960×600`) & `public/images/family-gujarat-review-card.{webp,png}` (`720×540`): Photo by **Ketut Subiyanto** (`https://www.pexels.com/photo/cheerful-couple-counting-with-calculator-and-writing-notes-4308046/`)
+- `public/images/grocery-receipt-still-life.{webp,png}` (`720×480`): Photo by **Yaroslav Shuraev** (`https://www.pexels.com/photo/vegetables-on-a-table-5084515/`)
 
 ---
 
