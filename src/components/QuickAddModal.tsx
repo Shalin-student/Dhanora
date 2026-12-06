@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, Plus, Split, Trash2, Upload, Users, X } from 'lucide-react';
+import { ChevronDown, MessageSquareText, Plus, Split, Trash2, Upload, Users, X } from 'lucide-react';
 import { useFinance } from '../store/FinanceContext';
 import { useModalA11y } from '../hooks/useModalA11y';
 import type {
@@ -15,6 +15,7 @@ import { todayISO } from '../utils/calculations';
 import { formatBytes, processReceiptFile } from '../utils/image';
 import { formatIndianScaleHint, parseAmountShorthand } from '../utils/planners';
 import { filterAccountsForActor } from '../utils/permissions';
+import { parseIndianFinanceSms } from '../utils/smsParser';
 import { useI18n } from '../i18n/useI18n';
 
 function offsetDaysISO(deltaDays: number): string {
@@ -73,6 +74,9 @@ export const QuickAddModal: React.FC = () => {
   // Progressive disclosure toggles
   const [showAccountEditor, setShowAccountEditor] = useState(false);
   const [showMoreOptions, setShowMoreOptions] = useState(false);
+  const [showSmsPaste, setShowSmsPaste] = useState(false);
+  const [smsText, setSmsText] = useState('');
+  const [smsStatus, setSmsStatus] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
   // Advanced split toggles
   const [enableCategorySplit, setEnableCategorySplit] = useState(false);
@@ -110,6 +114,9 @@ export const QuickAddModal: React.FC = () => {
     setMatchedRulePattern(null);
     setCategoryManuallyChosen(Boolean(editingTransaction));
     setShowAccountEditor(false);
+    setShowSmsPaste(false);
+    setSmsText('');
+    setSmsStatus(null);
 
     if (editingTransaction) {
       setType(editingTransaction.type);
@@ -178,6 +185,63 @@ export const QuickAddModal: React.FC = () => {
     availableAccounts,
     roleCapabilities.isDependent,
   ]);
+
+  const handleApplySms = () => {
+    const parsed = parseIndianFinanceSms(smsText);
+    if (!parsed) {
+      setSmsStatus({
+        kind: 'err',
+        text:
+          language === 'gu'
+            ? 'SMS માંથી રકમ ઓળખી શકાઈ નથી. દા.ત. "Rs. 480 debited to Zomato via UPI" પેસ્ટ કરો.'
+            : 'Could not detect an amount in that SMS. Try pasting an alert like "Rs. 480 debited to Zomato via UPI".',
+      });
+      return;
+    }
+
+    setType(parsed.type);
+    setAmount(String(parsed.amount));
+    setCurrency(parsed.currency);
+    setMerchant(parsed.merchant);
+    if (parsed.date) setDate(parsed.date);
+    if (parsed.reference) {
+      setNote((prev) =>
+        prev ? prev : `Ref: ${parsed.reference}`
+      );
+    }
+
+    // Auto-select matching category via merchant rules or default for parsed.type
+    const matchedRule = matchMerchantRule(parsed.merchant, state.rules ?? []);
+    if (matchedRule) {
+      setCategoryId(matchedRule.categoryId);
+      setMatchedRulePattern(matchedRule.pattern);
+      if (matchedRule.memberId && !roleCapabilities.isDependent) {
+        setMemberId(matchedRule.memberId);
+      }
+    } else {
+      const firstCat = state.categories.find((c) => c.type === parsed.type);
+      if (firstCat) setCategoryId(firstCat.id);
+    }
+
+    // Match account by last 4 digits if present in account name/institution
+    if (parsed.accountLast4) {
+      const matchedAcc = availableAccounts.find((a) =>
+        `${a.name} ${a.institution ?? ''}`.includes(parsed.accountLast4!)
+      );
+      if (matchedAcc) setAccountId(matchedAcc.id);
+    }
+
+    setFieldErrors({});
+    setError('');
+    setShowSmsPaste(false);
+    setSmsStatus({
+      kind: 'ok',
+      text:
+        language === 'gu'
+          ? `SMS માંથી ભરાયું: ${parsed.merchant} (${CURRENCY_META[parsed.currency]?.symbol ?? '₹'}${parsed.amount})`
+          : `Filled from SMS: ${parsed.merchant} (${CURRENCY_META[parsed.currency]?.symbol ?? '₹'}${parsed.amount})`,
+    });
+  };
 
   if (!isQuickAddOpen) return null;
 
@@ -395,6 +459,77 @@ export const QuickAddModal: React.FC = () => {
             );
           })}
         </div>
+
+        {/* Optional Local UPI / Bank SMS Quick-Paste */}
+        {!editingTransaction && (
+          <div className="mb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                aria-expanded={showSmsPaste}
+                onClick={() => setShowSmsPaste((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#d7cfc2] bg-[#f7f4ee] px-2.5 py-1.5 text-[11px] font-semibold text-[#003527] transition hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-[#b0f0d6] dark:hover:bg-[#1b2925]"
+              >
+                <MessageSquareText className="h-3.5 w-3.5 text-[#d97706]" aria-hidden="true" />
+                <span>
+                  {language === 'gu' ? 'UPI / બેંક SMS માંથી ઝડપી ભરો' : 'Paste UPI / Bank SMS'}
+                </span>
+              </button>
+              {smsStatus && (
+                <span
+                  role="status"
+                  className={`text-[11px] font-semibold ${
+                    smsStatus.kind === 'ok'
+                      ? 'text-[#003527] dark:text-[#b0f0d6]'
+                      : 'text-[#ba1a1a] dark:text-[#fda29b]'
+                  }`}
+                >
+                  {smsStatus.text}
+                </span>
+              )}
+            </div>
+
+            {showSmsPaste && (
+              <div className="mt-2 space-y-2 rounded-xl border border-[#d7cfc2] bg-[#f7f4ee] p-3 dark:border-[#2a3b35] dark:bg-[#15211e]">
+                <label className="block text-[11px] font-semibold text-[#4a544f] dark:text-[#b7c4be]">
+                  {language === 'gu'
+                    ? 'બેંક અથવા UPI સંદેશ અહીં પેસ્ટ કરો (100% ઉપકરણ પર જ પ્રોસેસ થાય છે)'
+                    : 'Paste bank or UPI alert here (parsed 100% locally on your device)'}
+                </label>
+                <textarea
+                  rows={2}
+                  value={smsText}
+                  onChange={(e) => {
+                    setSmsText(e.target.value);
+                    if (smsStatus) setSmsStatus(null);
+                  }}
+                  placeholder={
+                    language === 'gu'
+                      ? 'દા.ત. Rs. 480.00 debited from A/c XX4821 on 04-12-26 to Zomato via UPI Ref 634128901'
+                      : 'e.g. Rs. 480.00 debited from A/c XX4821 on 04-12-26 to Zomato via UPI Ref 634128901'
+                  }
+                  className="w-full rounded-lg border border-[#cfc7b8] bg-white px-2.5 py-1.5 text-xs text-[#18201d] dark:border-[#2a3b35] dark:bg-[#121c19] dark:text-white"
+                />
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowSmsPaste(false)}
+                    className="wdw-btn-quiet px-2.5 py-1 text-xs font-semibold"
+                  >
+                    {t('layout.cancel')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleApplySms}
+                    className="wdw-btn-primary px-3 py-1 text-xs font-semibold"
+                  >
+                    {language === 'gu' ? 'SMS માંથી ભરો' : 'Fill from SMS'}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {error && (
           <div

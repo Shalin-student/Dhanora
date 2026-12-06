@@ -22,10 +22,14 @@ import { formatMoney } from '../utils/currency';
 import { shiftMonth } from '../utils/calculations';
 import { localizeMonthLabel } from '../i18n/localize';
 import {
+  INDIAN_BANK_CSV_PRESETS,
+  buildMappingForBankPreset,
+  detectBankCsvPreset,
   detectCsvDuplicates,
   exportTransactionsToCsv,
   mapCsvRowsToTransactions,
   parseCsvText,
+  type CsvColumnMapping,
 } from '../utils/csv';
 import { MemberRoleAvatar } from '../components/WdwPrimitives';
 import { useI18n } from '../i18n/useI18n';
@@ -96,13 +100,16 @@ export const TransactionsView: React.FC = () => {
   const [csvError, setCsvError] = useState<string | null>(null);
   const [skipDuplicates, setSkipDuplicates] = useState(true);
   const [presetName, setPresetName] = useState('');
-  const [mapping, setMapping] = useState({
+  const [detectedBankLabel, setDetectedBankLabel] = useState<string | null>(null);
+  const [mapping, setMapping] = useState<CsvColumnMapping>({
     dateCol: 0,
     merchantCol: 1,
     amountCol: 2,
     typeCol: -1,
     categoryCol: -1,
     noteCol: -1,
+    debitCol: -1,
+    creditCol: -1,
   });
 
   const csvPreview = useMemo(() => {
@@ -308,6 +315,15 @@ export const TransactionsView: React.FC = () => {
         if (parsed.length > 1) {
           setCsvRows(parsed);
           setCsvImportCount(null);
+          const detected = detectBankCsvPreset(parsed[0]);
+          setMapping(detected.mapping);
+          setDetectedBankLabel(
+            detected.confidence === 'bank'
+              ? language === 'gu'
+                ? detected.preset.labelGu
+                : detected.preset.label
+              : null
+          );
         } else {
           setCsvRows(null);
           setCsvError(t('tx.errCsvInvalid'));
@@ -532,6 +548,7 @@ export const TransactionsView: React.FC = () => {
                         (p) => p.id === nextId
                       );
                       if (preset) {
+                        setDetectedBankLabel(null);
                         setMapping({
                           dateCol: preset.dateCol,
                           merchantCol: preset.merchantCol,
@@ -539,6 +556,8 @@ export const TransactionsView: React.FC = () => {
                           typeCol: preset.typeCol,
                           categoryCol: preset.categoryCol,
                           noteCol: preset.noteCol,
+                          debitCol: -1,
+                          creditCol: -1,
                         });
                       }
                     }}
@@ -576,12 +595,41 @@ export const TransactionsView: React.FC = () => {
               </button>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="mb-3 flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-semibold text-[#4a544f] dark:text-[#b7c4be]">
+              {language === 'gu' ? 'ભારતીય બેંક પ્રીસેટ:' : 'Indian bank preset:'}
+            </span>
+            {INDIAN_BANK_CSV_PRESETS.map((bank) => (
+              <button
+                key={bank.id}
+                type="button"
+                onClick={() => {
+                  setMapping(buildMappingForBankPreset(csvRows[0], bank));
+                  setDetectedBankLabel(language === 'gu' ? bank.labelGu : bank.label);
+                }}
+                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                  detectedBankLabel === (language === 'gu' ? bank.labelGu : bank.label)
+                    ? 'border-[#003527] bg-[#003527] text-white dark:border-[#8fd3bb] dark:bg-[#064E3B]'
+                    : 'border-[#cfc7b8] bg-white text-[#18201d] hover:bg-[#f7f4ee] dark:border-[#2a3b35] dark:bg-[#121c19] dark:text-[#f2f5f3]'
+                }`}
+              >
+                {language === 'gu' ? bank.labelGu : bank.label}
+              </button>
+            ))}
+            {detectedBankLabel && (
+              <span className="ml-auto rounded-full bg-[#b0f0d6]/50 px-2.5 py-0.5 text-[11px] font-bold text-[#003527] dark:bg-[#064E3B]/60 dark:text-[#b0f0d6]">
+                {language === 'gu' ? `ઓળખાયેલ: ${detectedBankLabel}` : `Detected: ${detectedBankLabel}`}
+              </span>
+            )}
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {(
               [
                 [t('tx.colDate'), 'dateCol'],
                 [t('tx.colMerchant'), 'merchantCol'],
                 [t('tx.colAmount'), 'amountCol'],
+                [language === 'gu' ? 'ઉપાડ / Debit કૉલમ' : 'Debit / Withdrawal', 'debitCol'],
+                [language === 'gu' ? 'જમા / Credit કૉલમ' : 'Credit / Deposit', 'creditCol'],
                 [t('tx.colType'), 'typeCol'],
                 [t('tx.colCategory'), 'categoryCol'],
                 [t('tx.colNote'), 'noteCol'],
@@ -592,7 +640,7 @@ export const TransactionsView: React.FC = () => {
                   {label}
                 </label>
                 <select
-                  value={mapping[key]}
+                  value={mapping[key] ?? -1}
                   onChange={(e) =>
                     setMapping((m) => ({ ...m, [key]: Number(e.target.value) }))
                   }

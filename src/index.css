@@ -400,4 +400,16 @@ html[lang="gu"] .label-caps {
     background: #ffffff !important;
     color: #18201d !important;
   }
+  .lg\:pl-64 {
+    padding-left: 0 !important;
+  }
+  .wdw-card,
+  .wdw-ledger-sheet {
+    box-shadow: none !important;
+    border-color: #d7cfc2 !important;
+  }
+  .print-break-inside-avoid {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
 }
