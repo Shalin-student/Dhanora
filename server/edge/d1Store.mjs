@@ -881,6 +881,104 @@ export function createD1Store(db) {
     return id;
   }
 
+  async function recordInvoiceOutcome(invoice) {
+    const id = invoice.id ?? `inv-${Date.now()}-${randomHex(3)}`;
+    const paymentKey =
+      invoice.providerPaymentId ??
+      (invoice.providerOrderId ? `pay_ref_${invoice.providerOrderId}` : null);
+    await db
+      .prepare(
+        `INSERT INTO billing_invoices (
+          id, household_id, provider, provider_payment_id, provider_order_id,
+          plan_tier, billing_cycle, currency, amount_minor, gst_number, status, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(provider_payment_id) DO UPDATE SET
+          status = excluded.status`
+      )
+      .bind(
+        id,
+        invoice.householdId,
+        invoice.provider,
+        paymentKey,
+        invoice.providerOrderId ?? null,
+        invoice.planTier,
+        invoice.billingCycle,
+        invoice.currency,
+        Number(invoice.amountMinor),
+        invoice.gstNumber ?? null,
+        invoice.status ?? 'pending',
+        invoice.createdAt ?? nowIso()
+      )
+      .run();
+    return id;
+  }
+
+  async function refundHouseholdPayment(householdId, invoiceId = null) {
+    if (!householdId) return { ok: false, error: 'NO_REFUNDABLE_PAYMENT' };
+    const target = invoiceId
+      ? await db
+          .prepare('SELECT id, status FROM billing_invoices WHERE id = ? AND household_id = ? LIMIT 1')
+          .bind(String(invoiceId), householdId)
+          .first()
+      : await db
+          .prepare(
+            `SELECT id, status FROM billing_invoices
+             WHERE household_id = ? AND status IN ('paid', 'sandbox_paid')
+             ORDER BY created_at DESC LIMIT 1`
+          )
+          .bind(householdId)
+          .first();
+
+    if (!target) {
+      const prevRefunded = await db
+        .prepare(
+          `SELECT id FROM billing_invoices
+           WHERE household_id = ? AND status = 'refunded'
+           ORDER BY created_at DESC LIMIT 1`
+        )
+        .bind(householdId)
+        .first();
+      if (prevRefunded) {
+        const hh = await updateHouseholdBilling(householdId, {
+          planTier: 'free',
+          planStatus: 'refunded',
+          planExpiresAt: null,
+        });
+        return { ok: true, alreadyRefunded: true, refundedInvoiceId: prevRefunded.id, household: hh };
+      }
+      return { ok: false, error: 'NO_REFUNDABLE_PAYMENT' };
+    }
+
+    if (target.status === 'refunded') {
+      const hh = await updateHouseholdBilling(householdId, {
+        planTier: 'free',
+        planStatus: 'refunded',
+        planExpiresAt: null,
+      });
+      return { ok: true, alreadyRefunded: true, refundedInvoiceId: target.id, household: hh };
+    }
+
+    if (target.status !== 'paid' && target.status !== 'sandbox_paid') {
+      return { ok: false, error: 'PAYMENT_NOT_REFUNDABLE' };
+    }
+
+    await db
+      .prepare(`UPDATE billing_invoices SET status = 'refunded' WHERE id = ? AND household_id = ?`)
+      .bind(target.id, householdId)
+      .run();
+    const household = await updateHouseholdBilling(householdId, {
+      planTier: 'free',
+      planStatus: 'refunded',
+      planExpiresAt: null,
+    });
+    return {
+      ok: true,
+      alreadyRefunded: false,
+      refundedInvoiceId: target.id,
+      household,
+    };
+  }
+
   async function listInvoices(householdId) {
     const res = await db
       .prepare(
@@ -1728,6 +1826,8 @@ export function createD1Store(db) {
     getHousehold,
     updateHouseholdBilling,
     recordInvoice,
+    recordInvoiceOutcome,
+    refundHouseholdPayment,
     listInvoices,
     savePendingOrder,
     getPendingOrder,

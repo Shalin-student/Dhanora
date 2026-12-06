@@ -1,3 +1,4 @@
+export function isLiveChargesAllowed(env?: Record<string, string | undefined>): boolean;
 export function computeHmacHex(payload: string, secret: string): string;
 export function verifyRazorpayPaymentSignature(params: {
   orderId: string;

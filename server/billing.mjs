@@ -6,6 +6,7 @@ export {
   computePlanExpiryIso,
   createGatewayCheckout,
   getPlanPriceMinor,
+  isLiveChargesAllowed,
   resolvePromoDiscount,
 } from './edge/billingCore.mjs';
 

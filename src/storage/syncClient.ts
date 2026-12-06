@@ -716,6 +716,87 @@ export async function completeSandboxCheckout(
   }
 }
 
+export async function submitSandboxBillingOutcome(
+  config: SyncClientConfig,
+  params: {
+    orderId?: string;
+    outcome: 'pending' | 'failed' | 'cancelled' | 'captured';
+    tier: 'plus' | 'advisor';
+    billingCycle: 'monthly' | 'yearly';
+    currency: 'INR' | 'USD';
+    gstNumber?: string;
+  }
+): Promise<{
+  ok: boolean;
+  outcome?: string;
+  status?: string;
+  household?: ServerSnapshotResponse['household'];
+  error?: string;
+} | null> {
+  try {
+    const base = buildBaseUrl(config.serverUrl);
+    const res = await fetchWithTimeout(`${base}/api/billing/sandbox-outcome`, {
+      method: 'POST',
+      headers: buildHeaders(config),
+      body: JSON.stringify(params),
+    });
+    if (!res.headers.get('content-type')?.includes('json')) return null;
+    const data = (await res.json()) as {
+      ok?: boolean;
+      outcome?: string;
+      status?: string;
+      household?: ServerSnapshotResponse['household'];
+      error?: string;
+    };
+    return {
+      ok: Boolean(res.ok && data.ok),
+      outcome: data.outcome,
+      status: data.status,
+      household: data.household,
+      error: data.error,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function requestBillingRefund(
+  config: SyncClientConfig,
+  invoiceId?: string
+): Promise<{
+  ok: boolean;
+  alreadyRefunded?: boolean;
+  refundedInvoiceId?: string;
+  household?: ServerSnapshotResponse['household'];
+  error?: string;
+} | null> {
+  try {
+    const base = buildBaseUrl(config.serverUrl);
+    const res = await fetchWithTimeout(`${base}/api/billing/refund`, {
+      method: 'POST',
+      headers: buildHeaders(config),
+      body: JSON.stringify(invoiceId ? { invoiceId } : {}),
+    });
+    if (!res.headers.get('content-type')?.includes('json')) return null;
+    const data = (await res.json()) as {
+      ok?: boolean;
+      alreadyRefunded?: boolean;
+      refundedInvoiceId?: string;
+      household?: ServerSnapshotResponse['household'];
+      error?: string;
+    };
+    return {
+      ok: Boolean(res.ok && data.ok),
+      alreadyRefunded: data.alreadyRefunded,
+      refundedInvoiceId: data.refundedInvoiceId,
+      household: data.household,
+      error: data.error,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchBillingHistory(
   config: SyncClientConfig
 ): Promise<{ invoices: ServerInvoice[]; household?: ServerSnapshotResponse['household'] } | null> {

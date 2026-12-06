@@ -386,6 +386,22 @@ export function createSyncServer(options = {}) {
             status: 'paid',
           });
           broadcastEvent(householdId, 'billing_updated', { planTier: tier });
+        } else if (householdId && event.event === 'payment.failed') {
+          store.recordInvoiceOutcome({
+            householdId,
+            provider: 'razorpay',
+            providerPaymentId: payment?.id || (payment?.order_id ? `pay_fail_${payment.order_id}` : null),
+            providerOrderId: payment?.order_id ?? null,
+            planTier: tier,
+            billingCycle,
+            currency: payment?.currency || 'INR',
+            amountMinor: Number(payment?.amount || 0),
+            gstNumber: notes.gstNumber || null,
+            status: 'failed',
+          });
+        } else if (householdId && event.event === 'refund.processed') {
+          store.refundHouseholdPayment(householdId);
+          broadcastEvent(householdId, 'billing_updated', { planTier: 'free' });
         }
         sendJson(res, 200, { ok: true });
       } catch (err) {
@@ -434,6 +450,22 @@ export function createSyncServer(options = {}) {
           store.updateHouseholdBilling(householdId, {
             planTier: 'free',
             planStatus: 'canceled',
+          });
+          broadcastEvent(householdId, 'billing_updated', { planTier: 'free' });
+        } else if (householdId && event.type === 'charge.refunded') {
+          store.refundHouseholdPayment(householdId);
+          broadcastEvent(householdId, 'billing_updated', { planTier: 'free' });
+        } else if (householdId && event.type === 'payment_intent.payment_failed') {
+          store.recordInvoiceOutcome({
+            householdId,
+            provider: 'stripe',
+            providerPaymentId: obj.id || null,
+            providerOrderId: obj.id || null,
+            planTier: tier,
+            billingCycle,
+            currency: String(obj.currency || 'USD').toUpperCase(),
+            amountMinor: Number(obj.amount || 0),
+            status: 'failed',
           });
         }
         sendJson(res, 200, { ok: true });
@@ -1191,6 +1223,86 @@ export function createSyncServer(options = {}) {
             });
             broadcastEvent(session.householdId, 'billing_updated', { planTier: tier });
             sendJson(res, 200, { ok: true, household: updated });
+            return;
+          }
+
+          if (req.method === 'POST' && pathname === '/api/billing/sandbox-outcome') {
+            if (!allowSandboxBilling()) {
+              sendJson(res, 403, { error: 'SANDBOX_BILLING_DISABLED' });
+              return;
+            }
+            const body = await readJsonBody(req, 32 * 1024);
+            const outcome = String(body?.outcome || '').trim().toLowerCase();
+            if (!['pending', 'failed', 'cancelled', 'captured'].includes(outcome)) {
+              sendJson(res, 400, { error: 'INVALID_SANDBOX_OUTCOME' });
+              return;
+            }
+            const tier = body?.tier === 'advisor' ? 'advisor' : 'plus';
+            const billingCycle = body?.billingCycle === 'monthly' ? 'monthly' : 'yearly';
+            const currency = body?.currency === 'USD' ? 'USD' : 'INR';
+            const price = getPlanPriceMinor(tier, currency, billingCycle);
+            const orderId = body?.orderId ? String(body.orderId) : `ord_sandbox_${Date.now()}`;
+            const paymentKey = `pay_sandbox_${orderId}`;
+            const statusMap = {
+              pending: 'pending',
+              failed: 'failed',
+              cancelled: 'cancelled',
+              captured: 'sandbox_paid',
+            };
+            store.recordInvoiceOutcome({
+              householdId: session.householdId,
+              provider: currency === 'INR' ? 'razorpay-sandbox' : 'stripe-sandbox',
+              providerPaymentId: paymentKey,
+              providerOrderId: orderId,
+              planTier: tier,
+              billingCycle,
+              currency,
+              amountMinor: price?.amountMinor ?? 100,
+              gstNumber: body?.gstNumber ? String(body.gstNumber).trim() : null,
+              status: statusMap[outcome],
+            });
+            let household = store.getHousehold(session.householdId);
+            if (outcome === 'captured') {
+              const expiresAt = computePlanExpiryIso(billingCycle);
+              household = store.updateHouseholdBilling(session.householdId, {
+                planTier: tier,
+                planStatus: 'active',
+                billingCycle,
+                planExpiresAt: expiresAt,
+                billingProvider: currency === 'INR' ? 'razorpay' : 'stripe',
+              });
+              broadcastEvent(session.householdId, 'billing_updated', { planTier: tier });
+            }
+            sendJson(res, 200, {
+              ok: true,
+              outcome,
+              status: statusMap[outcome],
+              household,
+            });
+            return;
+          }
+
+          if (req.method === 'POST' && pathname === '/api/billing/refund') {
+            if (session.role !== 'admin') {
+              sendJson(res, 403, { error: 'ADMIN_ONLY' });
+              return;
+            }
+            const body = await readJsonBody(req, 16 * 1024);
+            const resRefund = store.refundHouseholdPayment(
+              session.householdId,
+              body?.invoiceId ? String(body.invoiceId) : null
+            );
+            if (!resRefund.ok) {
+              sendJson(res, 400, { error: resRefund.error || 'NO_REFUNDABLE_PAYMENT' });
+              return;
+            }
+            broadcastEvent(session.householdId, 'billing_updated', { planTier: 'free' });
+            sendJson(res, 200, {
+              ok: true,
+              alreadyRefunded: Boolean(resRefund.alreadyRefunded),
+              refundedInvoiceId: resRefund.refundedInvoiceId,
+              household: resRefund.household,
+            });
             return;
           }
         }

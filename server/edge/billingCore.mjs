@@ -13,6 +13,16 @@ export const PLAN_CATALOG = {
   },
 };
 
+export function isLiveChargesAllowed(env = {}) {
+  const raw = String(env?.ALLOW_LIVE_CHARGES ?? '').trim().toLowerCase();
+  if (raw === 'false' || raw === '0' || raw === 'no') return false;
+  return true;
+}
+
+export function isLiveChargesExplicitlyApproved(env = {}) {
+  return String(env?.ALLOW_LIVE_CHARGES ?? '').trim().toLowerCase() === 'true';
+}
+
 export const DEFAULT_PROMO_CODES = {
   STUDENT50: { discountPct: 50, label: 'Student 50% Launch Off' },
   EARLY30: { discountPct: 30, label: 'Early Adopter 30% Off' },
@@ -193,9 +203,13 @@ export async function createGatewayCheckout({
     throw Object.assign(new Error('INVALID_PROMO_CODE'), { statusCode: 400 });
   }
   const finalAmountMinor = promo.valid ? promo.finalAmountMinor : pricing.amountMinor;
+  const allowSandbox =
+    env.ALLOW_TEST_BILLING === 'true' ||
+    (env.NODE_ENV !== 'production' && env.ALLOW_TEST_BILLING !== 'false');
+  const liveChargesAllowed = isLiveChargesAllowed(env);
 
   // INR -> Razorpay Order API
-  if (pricing.currency === 'INR' && env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET) {
+  if (liveChargesAllowed && pricing.currency === 'INR' && env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET) {
     const auth = toBase64(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`);
     const receipt = `hl_${householdId.slice(0, 12)}_${Date.now()}`;
     const res = await fetch('https://api.razorpay.com/v1/orders', {
@@ -238,7 +252,7 @@ export async function createGatewayCheckout({
   }
 
   // USD -> Stripe Checkout Session API
-  if (pricing.currency === 'USD' && env.STRIPE_SECRET_KEY) {
+  if (liveChargesAllowed && pricing.currency === 'USD' && env.STRIPE_SECRET_KEY) {
     const cleanBase = (baseUrl || 'http://localhost:4174').replace(/\/+$/, '');
     const form = new URLSearchParams();
     form.set('mode', 'payment');
@@ -287,9 +301,9 @@ export async function createGatewayCheckout({
     };
   }
 
-  const allowSandbox =
-    env.ALLOW_TEST_BILLING === 'true' ||
-    (env.NODE_ENV !== 'production' && env.ALLOW_TEST_BILLING !== 'false');
+  if (!liveChargesAllowed && !allowSandbox) {
+    throw Object.assign(new Error('LIVE_CHARGES_DISABLED'), { statusCode: 403 });
+  }
 
   if (!allowSandbox) {
     throw Object.assign(new Error('BILLING_KEYS_NOT_CONFIGURED'), { statusCode: 503 });

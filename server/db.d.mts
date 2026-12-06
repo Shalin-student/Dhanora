@@ -128,6 +128,17 @@ export interface SyncDatabase {
     }>
   ) => HouseholdRecord | null;
   recordInvoice: (invoice: Record<string, unknown>) => string;
+  recordInvoiceOutcome: (invoice: Record<string, unknown>) => string;
+  refundHouseholdPayment: (
+    householdId: string,
+    invoiceId?: string | null
+  ) => {
+    ok: boolean;
+    alreadyRefunded?: boolean;
+    refundedInvoiceId?: string;
+    household?: HouseholdRecord | null;
+    error?: string;
+  };
   listInvoices: (householdId: string) => Array<Record<string, unknown>>;
   savePendingOrder: (order: PendingOrderRecord) => void;
   getPendingOrder: (orderId: string) => PendingOrderRecord | null;

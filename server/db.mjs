@@ -803,6 +803,101 @@ export function createSyncDatabase(dbPath) {
     return id;
   }
 
+  function recordInvoiceOutcome(invoice) {
+    const id = invoice.id ?? `inv-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+    const paymentKey =
+      invoice.providerPaymentId ??
+      (invoice.providerOrderId ? `pay_ref_${invoice.providerOrderId}` : null);
+    db.prepare(
+      `INSERT INTO billing_invoices (
+        id, household_id, provider, provider_payment_id, provider_order_id,
+        plan_tier, billing_cycle, currency, amount_minor, gst_number, status, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(provider_payment_id) DO UPDATE SET
+        status = excluded.status`
+    ).run(
+      id,
+      invoice.householdId,
+      invoice.provider,
+      paymentKey,
+      invoice.providerOrderId ?? null,
+      invoice.planTier,
+      invoice.billingCycle,
+      invoice.currency,
+      Number(invoice.amountMinor),
+      invoice.gstNumber ?? null,
+      invoice.status ?? 'pending',
+      invoice.createdAt ?? nowIso()
+    );
+    return id;
+  }
+
+  function refundHouseholdPayment(householdId, invoiceId = null) {
+    if (!householdId) return { ok: false, error: 'NO_REFUNDABLE_PAYMENT' };
+    const target = invoiceId
+      ? db
+          .prepare(
+            `SELECT id, status FROM billing_invoices
+             WHERE id = ? AND household_id = ? LIMIT 1`
+          )
+          .get(String(invoiceId), householdId)
+      : db
+          .prepare(
+            `SELECT id, status FROM billing_invoices
+             WHERE household_id = ? AND status IN ('paid', 'sandbox_paid')
+             ORDER BY created_at DESC LIMIT 1`
+          )
+          .get(householdId);
+
+    if (!target) {
+      const prevRefunded = db
+        .prepare(
+          `SELECT id FROM billing_invoices
+           WHERE household_id = ? AND status = 'refunded'
+           ORDER BY created_at DESC LIMIT 1`
+        )
+        .get(householdId);
+      if (prevRefunded) {
+        const hh = updateHouseholdBilling(householdId, {
+          planTier: 'free',
+          planStatus: 'refunded',
+          planExpiresAt: null,
+        });
+        return { ok: true, alreadyRefunded: true, refundedInvoiceId: prevRefunded.id, household: hh };
+      }
+      return { ok: false, error: 'NO_REFUNDABLE_PAYMENT' };
+    }
+
+    if (target.status === 'refunded') {
+      const hh = updateHouseholdBilling(householdId, {
+        planTier: 'free',
+        planStatus: 'refunded',
+        planExpiresAt: null,
+      });
+      return { ok: true, alreadyRefunded: true, refundedInvoiceId: target.id, household: hh };
+    }
+
+    if (target.status !== 'paid' && target.status !== 'sandbox_paid') {
+      return { ok: false, error: 'PAYMENT_NOT_REFUNDABLE' };
+    }
+
+    db.prepare(`UPDATE billing_invoices SET status = 'refunded' WHERE id = ? AND household_id = ?`).run(
+      target.id,
+      householdId
+    );
+    const household = updateHouseholdBilling(householdId, {
+      planTier: 'free',
+      planStatus: 'refunded',
+      planExpiresAt: null,
+    });
+    return {
+      ok: true,
+      alreadyRefunded: false,
+      refundedInvoiceId: target.id,
+      household,
+    };
+  }
+
   function listInvoices(householdId) {
     return listInvoicesStmt.all(householdId);
   }
@@ -1510,6 +1605,8 @@ export function createSyncDatabase(dbPath) {
     getHousehold,
     updateHouseholdBilling,
     recordInvoice,
+    recordInvoiceOutcome,
+    refundHouseholdPayment,
     listInvoices,
     savePendingOrder,
     getPendingOrder,

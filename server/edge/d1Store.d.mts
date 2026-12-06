@@ -27,6 +27,17 @@ export interface D1Store {
     }>
   ) => Promise<HouseholdRecord | null>;
   recordInvoice: (invoice: Record<string, unknown>) => Promise<string>;
+  recordInvoiceOutcome: (invoice: Record<string, unknown>) => Promise<string>;
+  refundHouseholdPayment: (
+    householdId: string,
+    invoiceId?: string | null
+  ) => Promise<{
+    ok: boolean;
+    alreadyRefunded?: boolean;
+    refundedInvoiceId?: string;
+    household?: HouseholdRecord | null;
+    error?: string;
+  }>;
   listInvoices: (householdId: string) => Promise<Array<Record<string, unknown>>>;
   savePendingOrder: (order: PendingOrderRecord) => Promise<void>;
   getPendingOrder: (orderId: string) => Promise<PendingOrderRecord | null>;

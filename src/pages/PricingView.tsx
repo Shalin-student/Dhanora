@@ -18,11 +18,18 @@ import {
   completeSandboxCheckout,
   createBillingCheckout,
   fetchBillingHistory,
+  requestBillingRefund,
   startServerTrial,
+  submitSandboxBillingOutcome,
   validatePromoCode,
   verifyRazorpayCheckout,
   type ServerInvoice,
 } from '../storage/syncClient';
+import {
+  getBillingDisclosure,
+  getCatalogPlanMinor,
+  getTierDerivedSavingsPct,
+} from '../utils/billingCatalog';
 import { formatInvoiceMinorAmount } from '../utils/entitlements';
 import { formatMoney } from '../utils/currency';
 import { computeCategorySpending, computeMonthlySummary, todayISO } from '../utils/calculations';
@@ -101,6 +108,8 @@ export const PricingView: React.FC<{
     amountMinor: number;
     planName: string;
   } | null>(null);
+  const [sandboxOutcomeNote, setSandboxOutcomeNote] = useState('');
+  const [refundingId, setRefundingId] = useState<string | null>(null);
 
   const currentPlan = state.settings.planTier ?? 'free';
 
@@ -115,15 +124,8 @@ export const PricingView: React.FC<{
     };
   }, [embedded, authSession, currentPlan, getAuthSyncConfig]);
 
-  const baseMinor = (tier: PlanTier): number => {
-    if (tier === 'free') return 0;
-    if (tier === 'plus') {
-      if (priceCurrency === 'INR') return 100;
-      return billing === 'yearly' ? 1500 : 250;
-    }
-    if (priceCurrency === 'INR') return 200;
-    return billing === 'yearly' ? 7900 : 800;
-  };
+  const baseMinor = (tier: PlanTier): number =>
+    getCatalogPlanMinor(tier, priceCurrency, billing);
 
   const priceText = (tier: PlanTier) => {
     if (tier === 'free') return priceCurrency === 'INR' ? '₹0' : '$0';
@@ -353,6 +355,7 @@ export const PricingView: React.FC<{
 
   const handleConfirmSandbox = async () => {
     if (!sandboxModal) return;
+    setSandboxOutcomeNote('');
     const cfg = getAuthSyncConfig();
     const res = await completeSandboxCheckout(cfg, {
       orderId: sandboxModal.orderId,
@@ -369,6 +372,54 @@ export const PricingView: React.FC<{
       if (hist) setInvoices(hist.invoices);
       setSandboxModal(null);
       pushToast(t('price.switchedMsg', { tier: activatedTier.toUpperCase() }));
+    } else {
+      pushToast(t('price.openPaymentFailed'));
+    }
+  };
+
+  const handleSimulateSandboxOutcome = async (
+    outcome: 'pending' | 'failed' | 'cancelled'
+  ) => {
+    if (!sandboxModal) return;
+    const cfg = getAuthSyncConfig();
+    const res = await submitSandboxBillingOutcome(cfg, {
+      orderId: sandboxModal.orderId,
+      outcome,
+      tier: sandboxModal.tier,
+      billingCycle: sandboxModal.billingCycle,
+      currency: sandboxModal.currency,
+      gstNumber: gstNumber.trim() || undefined,
+    });
+    const hist = await fetchBillingHistory(cfg);
+    if (hist) setInvoices(hist.invoices);
+    if (res?.ok) {
+      setSandboxOutcomeNote(
+        language === 'gu'
+          ? `પરીક્ષણ સ્થિતિ નોંધાઈ: ${outcome.toUpperCase()} — કોઈ પૈસા કપાયા નથી અને તમારો હાલનો પ્લાન અકબંધ છે.`
+          : `Test outcome recorded: ${outcome.toUpperCase()} — household tier stays unchanged and zero funds were charged.`
+      );
+    } else {
+      setSandboxOutcomeNote(
+        language === 'gu' ? 'પરીક્ષણ સ્થિતિ મોકલી શકાઈ નહીં.' : 'Could not record test outcome.'
+      );
+    }
+  };
+
+  const handleRequestRefund = async (invoiceId: string) => {
+    setRefundingId(invoiceId);
+    const cfg = getAuthSyncConfig();
+    const res = await requestBillingRefund(cfg, invoiceId);
+    setRefundingId(null);
+    if (res?.ok) {
+      upgradePlan('free');
+      await refreshSessionFromServer();
+      const hist = await fetchBillingHistory(cfg);
+      if (hist) setInvoices(hist.invoices);
+      pushToast(
+        language === 'gu'
+          ? 'રિફંડ નોંધાયું અને Free પ્લાન પર પરત આવ્યા — તમારો તમામ ડેટા અને નિકાસ સુરક્ષિત છે.'
+          : 'Refund processed & downgraded to Free — all household records and exports remain intact.'
+      );
     } else {
       pushToast(t('price.openPaymentFailed'));
     }
@@ -588,6 +639,9 @@ export const PricingView: React.FC<{
         {tiers.map((tier) => {
           const Icon = tier.icon;
           const isCurrent = !embedded && currentPlan === tier.id;
+          const derivedSavingsPct =
+            billing === 'yearly' ? getTierDerivedSavingsPct(tier.id, priceCurrency) : 0;
+          const disclosure = getBillingDisclosure(tier.id, billing, language);
           return (
             <div
               key={tier.id}
@@ -613,7 +667,7 @@ export const PricingView: React.FC<{
                   {t(tier.descKey)}
                 </p>
 
-                <div className="mt-4 flex items-baseline gap-1.5">
+                <div className="mt-4 flex flex-wrap items-baseline gap-1.5">
                   <span className="font-numeric text-3xl font-bold text-[#18201d] dark:text-white">
                     {priceText(tier.id)}
                   </span>
@@ -624,10 +678,22 @@ export const PricingView: React.FC<{
                       ? t('price.perYear')
                       : t('price.perMonth')}
                   </span>
+                  {derivedSavingsPct > 0 && (
+                    <span className="rounded-full bg-[#ecfdf5] px-2 py-0.5 text-[10px] font-bold text-[#064E3B] ring-1 ring-[#10B981]/35 dark:bg-emerald-950/60 dark:text-emerald-300">
+                      {language === 'gu'
+                        ? `વાર્ષિક બચત ${derivedSavingsPct}%`
+                        : `Save ${derivedSavingsPct}%`}
+                    </span>
+                  )}
                 </div>
                 {tier.id === 'plus' && billing === 'yearly' && (
                   <p className="mt-1 text-[11px] font-semibold text-[#0F766E] dark:text-[#6ac0b6]">
                     {priceCurrency === 'INR' ? t('price.introInrNote') : t('price.introUsdNote')}
+                  </p>
+                )}
+                {!embedded && (
+                  <p className="mt-1 text-[11px] leading-relaxed text-[#4a544f] dark:text-[#b7c4be]">
+                    {disclosure.renewalRule}
                   </p>
                 )}
 
@@ -736,13 +802,24 @@ export const PricingView: React.FC<{
                       {inv.gstNumber ? ` • GSTIN ${inv.gstNumber}` : ''}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="font-numeric font-bold text-[#18201d] dark:text-white">
                       {formatInvoiceMinorAmount(inv.amountMinor, inv.currency)}
                     </span>
                     <span className="rounded-full bg-[#b0f0d6]/50 px-2 py-0.5 text-[10px] font-bold uppercase text-[#064E3B] dark:bg-[#064E3B]/50 dark:text-[#b0f0d6]">
                       {inv.status}
                     </span>
+                    {authSession?.role === 'admin' &&
+                      (inv.status === 'paid' || inv.status === 'sandbox_paid') && (
+                        <button
+                          type="button"
+                          disabled={refundingId === inv.id}
+                          onClick={() => void handleRequestRefund(inv.id)}
+                          className="rounded-lg border border-[#b42318]/35 bg-[#fef3f2] px-2.5 py-1 text-[11px] font-semibold text-[#b42318] hover:bg-[#fee4e2] disabled:opacity-60 dark:bg-[#3a1612] dark:text-[#fda29b]"
+                        >
+                          {language === 'gu' ? '7-દિવસ રિફંડ / Free પ્લાન' : '7-Day Refund & Downgrade'}
+                        </button>
+                      )}
                   </div>
                 </div>
               ))}
@@ -780,7 +857,18 @@ export const PricingView: React.FC<{
                 {formatInvoiceMinorAmount(sandboxModal.amountMinor, sandboxModal.currency)}
               </span>
             </div>
-            <div className="mt-5 flex gap-2">
+            <p className="mt-2 text-[11px] leading-relaxed text-[#4a544f] dark:text-[#b7c4be]">
+              {getBillingDisclosure(sandboxModal.tier, sandboxModal.billingCycle, language).refundPolicy}
+            </p>
+            {sandboxOutcomeNote && (
+              <div
+                role="status"
+                className="mt-3 rounded-lg border border-[#cfc7b8] bg-[#f7f4ee] px-3 py-2 text-[11px] font-semibold text-[#18201d] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-white"
+              >
+                {sandboxOutcomeNote}
+              </div>
+            )}
+            <div className="mt-4 flex gap-2">
               <button
                 type="button"
                 onClick={() => void handleConfirmSandbox()}
@@ -790,11 +878,33 @@ export const PricingView: React.FC<{
               </button>
               <button
                 type="button"
-                onClick={() => setSandboxModal(null)}
+                onClick={() => {
+                  setSandboxOutcomeNote('');
+                  setSandboxModal(null);
+                }}
                 className="rounded-lg border border-[#cfc7b8] px-4 py-2.5 text-xs font-semibold text-[#404944] dark:border-[#2a3b35] dark:text-[#bfc9c3]"
               >
                 {t('price.cancelCheckoutBtn')}
               </button>
+            </div>
+            <div className="mt-3 border-t border-[#e6dfd2] pt-3 dark:border-[#24342f]">
+              <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wide text-[#707974]">
+                {language === 'gu'
+                  ? 'પરીક્ષણ મોડ અન્ય પરિણામો'
+                  : 'Test-mode gateway outcomes'}
+              </p>
+              <div className="grid grid-cols-3 gap-1.5">
+                {(['pending', 'failed', 'cancelled'] as const).map((outcome) => (
+                  <button
+                    key={outcome}
+                    type="button"
+                    onClick={() => void handleSimulateSandboxOutcome(outcome)}
+                    className="rounded-lg border border-[#cfc7b8] px-2 py-1.5 text-[11px] font-semibold capitalize text-[#404944] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:text-[#bfc9c3] dark:hover:bg-[#1b2925]"
+                  >
+                    {outcome}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </div>
