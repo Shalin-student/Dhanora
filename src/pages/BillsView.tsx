@@ -1,16 +1,23 @@
 import React, { useState } from 'react';
-import { CalendarClock, CheckCircle2, Edit3, Pause, Play, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { CalendarClock, CalendarPlus, CheckCircle2, Edit3, Pause, Play, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { useFinance } from '../store/FinanceContext';
 import type { RecurrenceFrequency, RecurringRule, TransactionType } from '../types/finance';
 import { formatMoney } from '../utils/currency';
 import { todayISO } from '../utils/calculations';
+import { buildBillsIcsCalendar } from '../utils/icsExport';
 import { useI18n } from '../i18n/useI18n';
 
 export const BillsView: React.FC = () => {
-  const { state, upsertRecurring, deleteRecurring, postRecurringDue, runAutoPostNow } =
-    useFinance();
+  const {
+    state,
+    roleCapabilities,
+    upsertRecurring,
+    deleteRecurring,
+    postRecurringDue,
+    runAutoPostNow,
+  } = useFinance();
   const { baseCurrency, privacyMode } = state.settings;
-  const { t, catName, accName, memName, entityText, freqLabel } = useI18n();
+  const { language, t, catName, accName, memName, entityText, freqLabel } = useI18n();
   const today = todayISO();
 
   const [title, setTitle] = useState('');
@@ -121,6 +128,22 @@ export const BillsView: React.FC = () => {
     setAmount('');
   };
 
+  const handleExportBillsIcs = () => {
+    const ics = buildBillsIcsCalendar(
+      state.recurring,
+      entityText(state.settings.householdName),
+      baseCurrency,
+      language
+    );
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'dhanora-bills-calendar.ics';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -134,14 +157,26 @@ export const BillsView: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={() => runAutoPostNow()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#0F766E]/25 bg-[#f2ede3] px-3.5 py-2 text-xs font-semibold text-[#064E3B] hover:bg-[#9cf2e8]/45 dark:border-[#0F766E]/50 dark:bg-[#004d47]/40 dark:text-[#9cf2e8]"
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            {t('bills.runAutoPosts')}
-          </button>
+          {state.recurring.some((r) => r.isActive) && (
+            <button
+              type="button"
+              onClick={handleExportBillsIcs}
+              className="wdw-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold"
+            >
+              <CalendarPlus className="h-3.5 w-3.5 text-[#003527] dark:text-[#b0f0d6]" />
+              {language === 'gu' ? 'કેલેન્ડર (.ics)' : 'Export Calendar (.ics)'}
+            </button>
+          )}
+          {roleCapabilities.canWriteLedger && (
+            <button
+              type="button"
+              onClick={() => runAutoPostNow()}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#0F766E]/25 bg-[#f2ede3] px-3.5 py-2 text-xs font-semibold text-[#064E3B] hover:bg-[#9cf2e8]/45 dark:border-[#0F766E]/50 dark:bg-[#004d47]/40 dark:text-[#9cf2e8]"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              {t('bills.runAutoPosts')}
+            </button>
+          )}
           <div className="rounded-2xl border border-[#bfc9c3]/60 bg-white px-4 py-2 dark:border-[#24342f] dark:bg-[#121c19]">
             <div className="text-[11px] font-semibold text-[#404944]">{t('bills.estIncome')}</div>
             <div className="font-numeric text-sm font-bold text-[#10B981] dark:text-emerald-400">
@@ -158,10 +193,11 @@ export const BillsView: React.FC = () => {
       </div>
 
       {/* Add Recurring Rule */}
-      <form
-        onSubmit={handleAddRule}
-        className="wdw-card p-5"
-      >
+      {roleCapabilities.canWriteLedger && (
+        <form
+          onSubmit={handleAddRule}
+          className="wdw-card p-5"
+        >
         <h2 className="mb-4 text-base font-bold text-[#18201d] dark:text-white">
           {t('bills.formTitle')}
         </h2>
@@ -262,6 +298,7 @@ export const BillsView: React.FC = () => {
           </button>
         </div>
       </form>
+      )}
 
       {/* Schedule List */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -458,47 +495,49 @@ export const BillsView: React.FC = () => {
                         ? t('bills.lastPosted', { date: rule.lastPostedDate })
                         : t('bills.notYetPosted')}
                     </span>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => startEditRule(rule)}
-                        className="rounded-lg p-1.5 text-[#707974] hover:bg-[#e8e1d5] hover:text-[#0F766E] dark:hover:bg-[#1b2925]"
-                        aria-label={t('bills.editAria', { title: rule.title })}
-                      >
-                        <Edit3 className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => upsertRecurring({ ...rule, isActive: !rule.isActive })}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#bfc9c3]/60 px-2.5 py-1 text-xs font-semibold text-[#404944] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:text-[#bfc9c3] dark:hover:bg-[#1b2925]"
-                      >
-                        {rule.isActive ? (
-                          <>
-                            <Pause className="h-3 w-3" /> {t('bills.pause')}
-                          </>
-                        ) : (
-                          <>
-                            <Play className="h-3 w-3" /> {t('bills.resume')}
-                          </>
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => postRecurringDue(rule.id)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#064E3B] px-3 py-1 text-xs font-semibold text-white hover:bg-[#043D2E]"
-                      >
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        {t('bills.postNow')}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => deleteRecurring(rule.id)}
-                        className="rounded-lg p-1.5 text-[#707974] hover:text-[#ba1a1a]"
-                        aria-label={t('bills.deleteAria', { title: rule.title })}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
+                    {roleCapabilities.canWriteLedger && (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => startEditRule(rule)}
+                          className="rounded-lg p-1.5 text-[#707974] hover:bg-[#e8e1d5] hover:text-[#0F766E] dark:hover:bg-[#1b2925]"
+                          aria-label={t('bills.editAria', { title: rule.title })}
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => upsertRecurring({ ...rule, isActive: !rule.isActive })}
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#bfc9c3]/60 px-2.5 py-1 text-xs font-semibold text-[#404944] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:text-[#bfc9c3] dark:hover:bg-[#1b2925]"
+                        >
+                          {rule.isActive ? (
+                            <>
+                              <Pause className="h-3 w-3" /> {t('bills.pause')}
+                            </>
+                          ) : (
+                            <>
+                              <Play className="h-3 w-3" /> {t('bills.resume')}
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => postRecurringDue(rule.id)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#064E3B] px-3 py-1 text-xs font-semibold text-white hover:bg-[#043D2E]"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          {t('bills.postNow')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteRecurring(rule.id)}
+                          className="rounded-lg p-1.5 text-[#707974] hover:text-[#ba1a1a]"
+                          aria-label={t('bills.deleteAria', { title: rule.title })}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </>
               )}

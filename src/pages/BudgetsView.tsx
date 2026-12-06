@@ -17,6 +17,7 @@ import { useI18n } from '../i18n/useI18n';
 export const BudgetsView: React.FC = () => {
   const {
     state,
+    roleCapabilities,
     selectedMonth,
     selectedMemberId,
     upsertCategory,
@@ -335,41 +336,56 @@ export const BudgetsView: React.FC = () => {
                         <div className="flex items-center gap-2 text-[11px] text-[#404944] dark:text-[#bfc9c3]">
                           <span className="uppercase">{bucketLabel(category.bucket ?? 'wants')}</span>
                           <span>•</span>
-                          <button
-                            type="button"
-                            onClick={() => handleToggleRollover(category)}
-                            className={`inline-flex items-center gap-1 font-medium ${
-                              category.rollover ? 'text-[#0F766E] dark:text-[#6ac0b6]' : ''
-                            }`}
-                          >
-                            <RefreshCw className="h-3 w-3" />
-                            {category.rollover ? t('bgt.rolloverOn') : t('bgt.rolloverOff')}
-                          </button>
+                          {roleCapabilities.canWriteLedger ? (
+                            <button
+                              type="button"
+                              onClick={() => handleToggleRollover(category)}
+                              className={`inline-flex items-center gap-1 font-medium ${
+                                category.rollover ? 'text-[#0F766E] dark:text-[#6ac0b6]' : ''
+                              }`}
+                            >
+                              <RefreshCw className="h-3 w-3" />
+                              {category.rollover ? t('bgt.rolloverOn') : t('bgt.rolloverOff')}
+                            </button>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 font-medium">
+                              <RefreshCw className="h-3 w-3" />
+                              {category.rollover ? t('bgt.rolloverOn') : t('bgt.rolloverOff')}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-2">
                       <label className="text-[11px] text-[#404944] dark:text-[#bfc9c3]">{t('bgt.limitLabel')}</label>
-                      <input
-                        type="number"
-                        min="0"
-                        step="10"
-                        value={baseBudget}
-                        onChange={(e) =>
-                          handleBudgetUpdate(category, parseFloat(e.target.value) || 0)
-                        }
-                        aria-label={t('bgt.limitAria', { name: category.name })}
-                        className="font-numeric w-24 rounded-lg border border-[#cfc7b8] bg-white px-2 py-1 text-right text-xs font-bold text-[#18201d] dark:border-[#2a3b35] dark:bg-[#121c19] dark:text-white"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => deleteCategory(category.id)}
-                        className="rounded p-1 text-[#707974] hover:text-[#ba1a1a]"
-                        aria-label={t('bgt.deleteAria', { name: category.name })}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      {roleCapabilities.canWriteLedger ? (
+                        <>
+                          <input
+                            type="number"
+                            min="0"
+                            step="10"
+                            value={baseBudget}
+                            onChange={(e) =>
+                              handleBudgetUpdate(category, parseFloat(e.target.value) || 0)
+                            }
+                            aria-label={t('bgt.limitAria', { name: category.name })}
+                            className="font-numeric w-24 rounded-lg border border-[#cfc7b8] bg-white px-2 py-1 text-right text-xs font-bold text-[#18201d] dark:border-[#2a3b35] dark:bg-[#121c19] dark:text-white"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => deleteCategory(category.id)}
+                            className="rounded p-1 text-[#707974] hover:text-[#ba1a1a]"
+                            aria-label={t('bgt.deleteAria', { name: category.name })}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </>
+                      ) : (
+                        <span className="font-numeric text-xs font-bold text-[#18201d] dark:text-white">
+                          {formatMoney(baseBudget, baseCurrency, privacyMode)}
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -472,10 +488,11 @@ export const BudgetsView: React.FC = () => {
           </div>
         </div>
 
-        <form
-          onSubmit={handleAddCategory}
-          className="wdw-card p-6"
-        >
+        {roleCapabilities.canWriteLedger && (
+          <form
+            onSubmit={handleAddCategory}
+            className="wdw-card p-6"
+          >
           <h2 className="mb-4 text-base font-semibold text-[#18201d] dark:text-white">
             {t('bgt.createCat')}
           </h2>
@@ -569,6 +586,7 @@ export const BudgetsView: React.FC = () => {
             {t('bgt.addCategory')}
           </button>
         </form>
+        )}
       </div>
     </div>
   );

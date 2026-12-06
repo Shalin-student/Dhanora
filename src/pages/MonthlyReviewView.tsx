@@ -8,8 +8,10 @@ import {
   CalendarClock,
   CheckCircle2,
   Clock,
+  Copy,
   Printer,
   Receipt,
+  Share2,
   Sparkles,
 } from 'lucide-react';
 import { useFinance } from '../store/FinanceContext';
@@ -21,16 +23,19 @@ import {
 } from '../utils/calculations';
 import { computeCategoryEnvelopesWithRollover } from '../utils/forecast';
 import { formatMoney } from '../utils/currency';
+import { buildWhatsAppShareUrl, formatMonthlyFamilyDigest } from '../utils/familyDigest';
 import { useI18n } from '../i18n/useI18n';
 
 export const MonthlyReviewView: React.FC = () => {
   const {
     state,
+    roleCapabilities,
     selectedMonth,
     selectedMemberId,
     setActiveView,
     openLedgerForCategory,
     postRecurringDue,
+    pushToast,
   } = useFinance();
   const { language, t, formatMonth, catName, memName, entityText, freqLabel } = useI18n();
   const isGu = language === 'gu';
@@ -124,6 +129,47 @@ export const MonthlyReviewView: React.FC = () => {
     });
   };
 
+  const buildDigestText = () =>
+    formatMonthlyFamilyDigest({
+      householdName: entityText(state.settings.householdName),
+      monthLabel: formatMonth(selectedMonth),
+      currency: baseCurrency,
+      privacyMode,
+      language,
+      income: summary.income,
+      expense: summary.expense,
+      netSavings: summary.netSavings,
+      savingsRate: summary.savingsRate,
+      topCategories: spending.slice(0, 3).map((c) => ({
+        icon: c.category.icon,
+        name: catName(c.category),
+        spent: c.spent,
+      })),
+      upcomingBillsCount: upcomingBills.length,
+      pendingCount,
+    });
+
+  const handleCopyDigest = async () => {
+    const msg = buildDigestText();
+    try {
+      await navigator.clipboard?.writeText(msg);
+    } catch {
+      // ignore if clipboard blocked
+    }
+    pushToast(
+      isGu
+        ? 'માસિક પરિવાર સારાંશ કૉપિ થયો — WhatsApp અથવા SMS માં પેસ્ટ કરો.'
+        : 'Monthly family summary copied — paste into WhatsApp or family chat.'
+    );
+  };
+
+  const handleShareWhatsApp = () => {
+    const url = buildWhatsAppShareUrl(buildDigestText());
+    if (typeof window !== 'undefined') {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -148,6 +194,22 @@ export const MonthlyReviewView: React.FC = () => {
         </div>
 
         <div className="no-print flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void handleCopyDigest()}
+            className="wdw-btn-secondary inline-flex min-h-[40px] items-center gap-1.5 px-3 text-xs font-semibold"
+          >
+            <Copy className="h-3.5 w-3.5" />
+            <span>{isGu ? 'સારાંશ કૉપિ કરો' : 'Copy summary'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleShareWhatsApp}
+            className="wdw-btn-secondary inline-flex min-h-[40px] items-center gap-1.5 px-3 text-xs font-semibold text-[#003527] dark:text-[#b0f0d6]"
+          >
+            <Share2 className="h-3.5 w-3.5 text-[#059669]" />
+            <span>{isGu ? 'WhatsApp શેર' : 'Share WhatsApp'}</span>
+          </button>
           <button
             type="button"
             onClick={() => setActiveView('reports')}
@@ -476,13 +538,15 @@ export const MonthlyReviewView: React.FC = () => {
                         <span className="font-numeric font-bold text-[#18201d] dark:text-white">
                           {formatMoney(bill.amount, bill.currency, privacyMode)}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => postRecurringDue(bill.id)}
-                          className="wdw-btn-secondary px-2.5 py-1 text-[11px] font-semibold"
-                        >
-                          {t('dash.post')}
-                        </button>
+                        {roleCapabilities.canWriteLedger && (
+                          <button
+                            type="button"
+                            onClick={() => postRecurringDue(bill.id)}
+                            className="wdw-btn-secondary px-2.5 py-1 text-[11px] font-semibold"
+                          >
+                            {t('dash.post')}
+                          </button>
+                        )}
                       </div>
                     </div>
                   );

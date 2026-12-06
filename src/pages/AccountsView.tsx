@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   Archive,
   ArchiveRestore,
+  ArrowUpRight,
   CheckCircle2,
   CreditCard,
   Edit3,
@@ -23,8 +24,16 @@ import { useI18n } from '../i18n/useI18n';
 const ACCOUNT_TYPES: AccountType[] = ['checking', 'savings', 'cash', 'credit', 'investment'];
 
 export const AccountsView: React.FC = () => {
-  const { state, selectedMonth, upsertAccount, deleteAccount, reconcileAccountBalance } =
-    useFinance();
+  const {
+    state,
+    selectedMonth,
+    selectedMemberId,
+    roleCapabilities,
+    upsertAccount,
+    deleteAccount,
+    reconcileAccountBalance,
+    openLedgerForAccount,
+  } = useFinance();
   const { baseCurrency, privacyMode } = state.settings;
   const { language, t, accName, memName, entityText, accountTypeLabel } = useI18n();
   const netWorth = computeNetWorth(state);
@@ -336,40 +345,42 @@ export const AccountsView: React.FC = () => {
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-0.5">
-                  <button
-                    type="button"
-                    onClick={() => startEditAccount(acc)}
-                    className="rounded p-1 text-[#707974] hover:bg-[#e8e1d5] hover:text-[#0F766E] dark:hover:bg-[#1b2925]"
-                    aria-label={t('acc.editAria', { name: acc.name })}
-                  >
-                    <Edit3 className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => upsertAccount({ ...acc, isArchived: !acc.isArchived })}
-                    className="rounded p-1 text-[#707974] hover:bg-[#e8e1d5] hover:text-[#D97706] dark:hover:bg-[#1b2925]"
-                    aria-label={
-                      acc.isArchived
-                        ? t('acc.unarchiveAria', { name: acc.name })
-                        : t('acc.archiveAria', { name: acc.name })
-                    }
-                  >
-                    {acc.isArchived ? (
-                      <ArchiveRestore className="h-3.5 w-3.5" />
-                    ) : (
-                      <Archive className="h-3.5 w-3.5" />
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => deleteAccount(acc.id)}
-                    className="rounded p-1 text-[#707974] hover:text-[#ba1a1a]"
-                    aria-label={t('acc.deleteAria', { name: acc.name })}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
+                {roleCapabilities.canWriteLedger && (
+                  <div className="flex items-center gap-0.5">
+                    <button
+                      type="button"
+                      onClick={() => startEditAccount(acc)}
+                      className="rounded p-1 text-[#707974] hover:bg-[#e8e1d5] hover:text-[#0F766E] dark:hover:bg-[#1b2925]"
+                      aria-label={t('acc.editAria', { name: acc.name })}
+                    >
+                      <Edit3 className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => upsertAccount({ ...acc, isArchived: !acc.isArchived })}
+                      className="rounded p-1 text-[#707974] hover:bg-[#e8e1d5] hover:text-[#D97706] dark:hover:bg-[#1b2925]"
+                      aria-label={
+                        acc.isArchived
+                          ? t('acc.unarchiveAria', { name: acc.name })
+                          : t('acc.archiveAria', { name: acc.name })
+                      }
+                    >
+                      {acc.isArchived ? (
+                        <ArchiveRestore className="h-3.5 w-3.5" />
+                      ) : (
+                        <Archive className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteAccount(acc.id)}
+                      className="rounded p-1 text-[#707974] hover:text-[#ba1a1a]"
+                      aria-label={t('acc.deleteAria', { name: acc.name })}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div className="mt-4 flex items-baseline justify-between">
@@ -483,17 +494,44 @@ export const AccountsView: React.FC = () => {
                     )}
                   </div>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setReconcilingAccountId(acc.id);
-                      setStmtBalanceInput(String(clearedBal));
-                    }}
-                    className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#0F766E] hover:underline dark:text-[#6ac0b6]"
-                  >
-                    <Scale className="h-3.5 w-3.5" />
-                    {t('acc.reconcileBtn')}
-                  </button>
+                  <div className="flex items-center justify-between gap-2">
+                    {roleCapabilities.canWriteLedger ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReconcilingAccountId(acc.id);
+                          setStmtBalanceInput(String(clearedBal));
+                        }}
+                        className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#0F766E] hover:underline dark:text-[#6ac0b6]"
+                      >
+                        <Scale className="h-3.5 w-3.5" />
+                        {t('acc.reconcileBtn')}
+                      </button>
+                    ) : (
+                      <span />
+                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openLedgerForAccount(acc.id, {
+                          view: 'accounts',
+                          month: selectedMonth,
+                          memberId: selectedMemberId,
+                          categoryId: null,
+                          scrollY: typeof window !== 'undefined' ? window.scrollY : 0,
+                        })
+                      }
+                      aria-label={
+                        language === 'gu'
+                          ? `${accName(acc)} ના વ્યવહારો જુઓ`
+                          : `View ${accName(acc)} entries in Ledger`
+                      }
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#003527] hover:underline dark:text-[#b0f0d6]"
+                    >
+                      <span>{language === 'gu' ? 'વ્યવહારો જુઓ' : 'View entries'}</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
                 )}
               </div>
                 </>
@@ -504,10 +542,11 @@ export const AccountsView: React.FC = () => {
       </div>
 
       {/* Add Account Form */}
-      <form
-        onSubmit={handleAddAccount}
-        className="wdw-card p-5"
-      >
+      {roleCapabilities.canWriteLedger && (
+        <form
+          onSubmit={handleAddAccount}
+          className="wdw-card p-5"
+        >
         <h2 className="mb-4 text-base font-bold text-[#18201d] dark:text-white">
           {t('acc.addFormTitle')}
         </h2>
@@ -585,6 +624,7 @@ export const AccountsView: React.FC = () => {
           </button>
         </div>
       </form>
+      )}
 
       <InvestmentPortfolioSection />
     </div>

@@ -290,26 +290,28 @@ export const FamilyView: React.FC = () => {
                     </span>
                   </div>
                 </div>
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => startEditMember(member)}
-                    className="rounded p-1 text-[#707974] hover:bg-[#f2ede3] hover:text-[#064E3B] dark:hover:bg-[#1b2925]"
-                    aria-label={t('fam.editAria', { name: member.name })}
-                  >
-                    <Edit3 className="h-4 w-4" />
-                  </button>
-                  {state.members.length > 1 && (
+                {roleCapabilities.canWriteLedger && (
+                  <div className="flex items-center gap-1">
                     <button
                       type="button"
-                      onClick={() => deleteMember(member.id)}
-                      className="rounded p-1 text-[#707974] hover:text-[#ba1a1a]"
-                      aria-label={t('fam.removeAria', { name: member.name })}
+                      onClick={() => startEditMember(member)}
+                      className="rounded p-1 text-[#707974] hover:bg-[#f2ede3] hover:text-[#064E3B] dark:hover:bg-[#1b2925]"
+                      aria-label={t('fam.editAria', { name: member.name })}
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Edit3 className="h-4 w-4" />
                     </button>
-                  )}
-                </div>
+                    {state.members.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => deleteMember(member.id)}
+                        className="rounded p-1 text-[#707974] hover:text-[#ba1a1a]"
+                        aria-label={t('fam.removeAria', { name: member.name })}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="wdw-surface-tier font-numeric mt-4 grid grid-cols-3 gap-2 rounded-xl p-3 text-center">
@@ -339,19 +341,25 @@ export const FamilyView: React.FC = () => {
                     {t('fam.allowanceLabel')}
                   </span>
                   <div className="flex items-center gap-1.5">
-                    <input
-                      type="number"
-                      min="0"
-                      value={member.monthlyAllowance}
-                      onChange={(e) =>
-                        upsertMember({
-                          ...member,
-                          monthlyAllowance: parseFloat(e.target.value) || 0,
-                        })
-                      }
-                      className="font-numeric w-20 rounded-lg border border-[#cfc7b8] px-1.5 py-0.5 text-right text-xs font-bold dark:border-[#2a3b35] dark:bg-[#15211e]"
-                      aria-label={t('fam.allowanceAria', { name: member.name })}
-                    />
+                    {roleCapabilities.canWriteLedger ? (
+                      <input
+                        type="number"
+                        min="0"
+                        value={member.monthlyAllowance}
+                        onChange={(e) =>
+                          upsertMember({
+                            ...member,
+                            monthlyAllowance: parseFloat(e.target.value) || 0,
+                          })
+                        }
+                        className="font-numeric w-20 rounded-lg border border-[#cfc7b8] px-1.5 py-0.5 text-right text-xs font-bold dark:border-[#2a3b35] dark:bg-[#15211e]"
+                        aria-label={t('fam.allowanceAria', { name: member.name })}
+                      />
+                    ) : (
+                      <span className="font-numeric text-xs font-bold text-[#18201d] dark:text-white">
+                        {formatMoney(member.monthlyAllowance, baseCurrency, privacyMode)}
+                      </span>
+                    )}
                     <span className="font-numeric text-[11px] font-semibold text-[#404944] dark:text-[#bfc9c3]">
                       ({allowanceUsedPct}%)
                     </span>
@@ -527,7 +535,7 @@ export const FamilyView: React.FC = () => {
       </div>
 
       {/* Add Family Member */}
-      {!memberLimit.allowed && (
+      {roleCapabilities.canWriteLedger && !memberLimit.allowed && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#FCD34D] bg-[#FEF3C7] px-4 py-2.5 text-xs font-semibold text-[#904d00] dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
           <span>{t('ent.memberLimitReached', { max: memberLimit.limit ?? 4 })}</span>
           <button
@@ -540,10 +548,11 @@ export const FamilyView: React.FC = () => {
         </div>
       )}
 
-      <form
-        onSubmit={handleAddMember}
-        className="grid grid-cols-1 gap-3 wdw-card p-5 sm:grid-cols-6"
-      >
+      {roleCapabilities.canWriteLedger && (
+        <form
+          onSubmit={handleAddMember}
+          className="grid grid-cols-1 gap-3 wdw-card p-5 sm:grid-cols-6"
+        >
         <input
           type="text"
           required
@@ -592,6 +601,7 @@ export const FamilyView: React.FC = () => {
           <Plus className="h-4 w-4" /> {t('fam.addMemberBtn')}
         </button>
       </form>
+      )}
 
       {/* Household Invite Links (Admin Only for Authenticated Cloud Sync) */}
       {roleCapabilities.canDeleteHouseholdData && authSession && !authSession.isDemo && (

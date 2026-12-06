@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  CalendarPlus,
   CheckCircle2,
   FileText,
   HeartPulse,
@@ -14,6 +15,7 @@ import { useFinance } from '../store/FinanceContext';
 import type { InsuranceType } from '../types/finance';
 import { computeCategorySpending } from '../utils/calculations';
 import { formatMoney } from '../utils/currency';
+import { buildInsuranceRenewalsIcsCalendar } from '../utils/icsExport';
 import { computeInsuranceAdequacy, containsSensitiveCredentialHint } from '../utils/planners';
 import { useI18n } from '../i18n/useI18n';
 
@@ -27,7 +29,7 @@ export const SafetyPackView: React.FC = () => {
     updateEmergencyInfo,
   } = useFinance();
   const { baseCurrency, privacyMode } = state.settings;
-  const { t, accName, memName, entityText, policyTypeLabel } = useI18n();
+  const { language, t, accName, memName, entityText, policyTypeLabel } = useI18n();
 
   const [polName, setPolName] = useState('');
   const [polInsurer, setPolInsurer] = useState('');
@@ -127,6 +129,22 @@ export const SafetyPackView: React.FC = () => {
     });
   };
 
+  const handleExportRenewalsIcs = () => {
+    const ics = buildInsuranceRenewalsIcsCalendar(
+      state.policies ?? [],
+      entityText(state.settings.householdName),
+      baseCurrency,
+      language
+    );
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'dhanora-insurance-renewals.ics';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -136,14 +154,26 @@ export const SafetyPackView: React.FC = () => {
           </h1>
           <p className="text-sm text-[#404944] dark:text-[#707974]">{t('safe.subtitle')}</p>
         </div>
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="no-print inline-flex items-center gap-1.5 rounded-xl bg-[#064E3B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#043D2E]"
-        >
-          <Printer className="h-4 w-4" />
-          {t('safe.printPackBtn')}
-        </button>
+        <div className="no-print flex flex-wrap items-center gap-2">
+          {(state.policies ?? []).length > 0 && (
+            <button
+              type="button"
+              onClick={handleExportRenewalsIcs}
+              className="wdw-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold"
+            >
+              <CalendarPlus className="h-4 w-4 text-[#003527] dark:text-[#b0f0d6]" />
+              {language === 'gu' ? 'રિન્યૂઅલ કેલેન્ડર (.ics)' : 'Renewal Calendar (.ics)'}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#064E3B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#043D2E]"
+          >
+            <Printer className="h-4 w-4" />
+            {t('safe.printPackBtn')}
+          </button>
+        </div>
       </div>
 
       {/* Term & Health Adequacy Summary */}

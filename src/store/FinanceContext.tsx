@@ -204,6 +204,7 @@ export interface LedgerReturnContext {
 
 export interface LedgerLaunchFilter {
   categoryId?: string;
+  accountId?: string;
   returnTo?: LedgerReturnContext;
 }
 
@@ -386,6 +387,7 @@ export interface FinanceContextValue {
   dismissLastSaveNotice: () => void;
   ledgerLaunchFilter: LedgerLaunchFilter | null;
   openLedgerForCategory: (categoryId: string, returnTo: LedgerReturnContext) => void;
+  openLedgerForAccount: (accountId: string, returnTo: LedgerReturnContext) => void;
   clearLedgerLaunchFilter: () => void;
   returnFromLedgerToOverview: () => void;
   restoringOverviewCategoryId: string | null;
@@ -555,8 +557,11 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [lastSaveNotice, setLastSaveNotice] = useState<TransactionSaveNotice | null>(null);
   const dismissLastSaveNotice = useCallback(() => setLastSaveNotice(null), []);
   const [ledgerLaunchFilter, setLedgerLaunchFilter] = useState<LedgerLaunchFilter | null>(() => {
-    if (initialAuth && initialWorkspaceRoute?.categoryId) {
-      return { categoryId: initialWorkspaceRoute.categoryId };
+    if (initialAuth && (initialWorkspaceRoute?.categoryId || initialWorkspaceRoute?.accountId)) {
+      return {
+        categoryId: initialWorkspaceRoute.categoryId,
+        accountId: initialWorkspaceRoute.accountId,
+      };
     }
     return null;
   });
@@ -671,6 +676,15 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     []
   );
 
+  const openLedgerForAccount = useCallback(
+    (accountId: string, returnTo: LedgerReturnContext) => {
+      setSelectedMonth(returnTo.month);
+      setLedgerLaunchFilter({ accountId, returnTo });
+      setRawActiveView('transactions');
+    },
+    []
+  );
+
   const clearLedgerLaunchFilter = useCallback(() => setLedgerLaunchFilter(null), []);
 
   const returnFromLedgerToOverview = useCallback(() => {
@@ -764,6 +778,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       month: selectedMonth,
       memberId: selectedMemberId,
       categoryId: activeView === 'transactions' ? ledgerLaunchFilter?.categoryId ?? null : null,
+      accountId: activeView === 'transactions' ? ledgerLaunchFilter?.accountId ?? null : null,
     });
     const currentUrl = `${window.location.pathname}${window.location.search}`;
     if (currentUrl === targetUrl) return;
@@ -778,7 +793,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     } catch {
       // ignore in restricted environments
     }
-  }, [authSession, routeState, activeView, selectedMonth, selectedMemberId, ledgerLaunchFilter?.categoryId]);
+  }, [authSession, routeState, activeView, selectedMonth, selectedMemberId, ledgerLaunchFilter?.categoryId, ledgerLaunchFilter?.accountId]);
 
   // Listen for browser Back/Forward (popstate) inside authenticated workspace
   useEffect(() => {
@@ -805,8 +820,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         if (!getRoleCapabilities(activeProfileRef.current.role).isDependent) {
           setRawSelectedMemberId(ws.memberId ?? 'all');
         }
-        if (ws.view === 'transactions' && ws.categoryId) {
-          setLedgerLaunchFilter({ categoryId: ws.categoryId });
+        if (ws.view === 'transactions' && (ws.categoryId || ws.accountId)) {
+          setLedgerLaunchFilter({ categoryId: ws.categoryId, accountId: ws.accountId });
         } else if (ws.view !== 'transactions') {
           setLedgerLaunchFilter(null);
         }
@@ -2763,6 +2778,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     dismissLastSaveNotice,
     ledgerLaunchFilter,
     openLedgerForCategory,
+    openLedgerForAccount,
     clearLedgerLaunchFilter,
     returnFromLedgerToOverview,
     restoringOverviewCategoryId,

@@ -46,6 +46,7 @@ export interface WorkspaceRouteMatch {
   month?: string;
   memberId?: string;
   categoryId?: string;
+  accountId?: string;
   isUnknownSubpath: boolean;
 }
 
@@ -79,20 +80,22 @@ export function parseWorkspaceLocation(
   const month = isValidMonthParam(monthRaw) ? monthRaw : undefined;
   const memberId = params.get('member')?.trim() || undefined;
   const categoryId = params.get('cat')?.trim() || undefined;
+  const accountId = params.get('account')?.trim() || undefined;
+  const accountExtra = accountId ? { accountId } : {};
 
   if (norm === '/dashboard') {
-    return { view: 'dashboard', month, memberId, categoryId, isUnknownSubpath: false };
+    return { view: 'dashboard', month, memberId, categoryId, ...accountExtra, isUnknownSubpath: false };
   }
   if (norm === '/app') {
-    return { view: 'dashboard', month, memberId, categoryId, isUnknownSubpath: false };
+    return { view: 'dashboard', month, memberId, categoryId, ...accountExtra, isUnknownSubpath: false };
   }
   if (norm.startsWith('/app/')) {
     const slug = norm.slice('/app/'.length).toLowerCase();
     const matched = SLUG_TO_WORKSPACE_VIEW[slug];
     if (matched) {
-      return { view: matched, month, memberId, categoryId, isUnknownSubpath: false };
+      return { view: matched, month, memberId, categoryId, ...accountExtra, isUnknownSubpath: false };
     }
-    return { view: 'dashboard', month, memberId, categoryId, isUnknownSubpath: true };
+    return { view: 'dashboard', month, memberId, categoryId, ...accountExtra, isUnknownSubpath: true };
   }
   return null;
 }
@@ -103,6 +106,7 @@ export function buildWorkspaceUrl(
     month?: string;
     memberId?: string | 'all';
     categoryId?: string | null;
+    accountId?: string | null;
   }
 ): string {
   const slug = WORKSPACE_VIEW_TO_SLUG[view] ?? 'overview';
@@ -115,6 +119,9 @@ export function buildWorkspaceUrl(
   }
   if (view === 'transactions' && opts?.categoryId && opts.categoryId !== 'all') {
     params.set('cat', opts.categoryId);
+  }
+  if (view === 'transactions' && opts?.accountId && opts.accountId !== 'all') {
+    params.set('account', opts.accountId);
   }
   const qs = params.toString();
   return `/app/${slug}${qs ? `?${qs}` : ''}`;

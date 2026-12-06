@@ -65,14 +65,25 @@ export const TransactionsView: React.FC = () => {
   const [categoryFilter, setCategoryFilter] = useState<string>(
     () => ledgerLaunchFilter?.categoryId ?? 'all'
   );
-  const [accountFilter, setAccountFilter] = useState<string>('all');
-  const [monthScope, setMonthScope] = useState<'selected' | 'all'>('selected');
+  const [accountFilter, setAccountFilter] = useState<string>(
+    () => ledgerLaunchFilter?.accountId ?? 'all'
+  );
+  const [monthScope, setMonthScope] = useState<'selected' | 'all'>(() =>
+    ledgerLaunchFilter?.accountId && !ledgerLaunchFilter?.categoryId ? 'all' : 'selected'
+  );
   const hasReturnToOverview = Boolean(ledgerLaunchFilter?.returnTo);
 
   useEffect(() => {
     if (ledgerLaunchFilter?.categoryId) {
       setCategoryFilter(ledgerLaunchFilter.categoryId);
       setMonthScope('selected');
+    }
+    if (ledgerLaunchFilter?.accountId) {
+      setAccountFilter(ledgerLaunchFilter.accountId);
+      if (!ledgerLaunchFilter.categoryId) {
+        setCategoryFilter('all');
+        setMonthScope('all');
+      }
     }
   }, [ledgerLaunchFilter]);
   const [sortBy, setSortBy] = useState<'date' | 'amount' | 'merchant'>('date');
@@ -393,6 +404,9 @@ export const TransactionsView: React.FC = () => {
                 }
                 if (originView === 'reports') {
                   return language === 'gu' ? '← રિપોર્ટ્સ પર પાછા' : '← Back to Reports';
+                }
+                if (originView === 'accounts') {
+                  return language === 'gu' ? '← ખાતાઓ પર પાછા' : '← Back to Accounts';
                 }
                 return t('tx.backToOverview');
               })()}

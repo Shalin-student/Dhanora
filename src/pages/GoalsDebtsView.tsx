@@ -306,24 +306,26 @@ export const GoalsDebtsView: React.FC = () => {
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-0.5">
-                      <button
-                        type="button"
-                        onClick={() => startEditGoal(goal)}
-                        className="rounded p-1 text-[#707974] hover:bg-[#e8e1d5] hover:text-[#0F766E] dark:hover:bg-[#1b2925]"
-                        aria-label={t('goals.editGoalAria', { name: goal.name })}
-                      >
-                        <Edit3 className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => deleteGoal(goal.id)}
-                        className="rounded p-1 text-[#707974] hover:text-[#ba1a1a]"
-                        aria-label={t('goals.deleteGoalAria', { name: goal.name })}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
+                    {roleCapabilities.canWriteLedger && (
+                      <div className="flex items-center gap-0.5">
+                        <button
+                          type="button"
+                          onClick={() => startEditGoal(goal)}
+                          className="rounded p-1 text-[#707974] hover:bg-[#e8e1d5] hover:text-[#0F766E] dark:hover:bg-[#1b2925]"
+                          aria-label={t('goals.editGoalAria', { name: goal.name })}
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteGoal(goal.id)}
+                          className="rounded p-1 text-[#707974] hover:text-[#ba1a1a]"
+                          aria-label={t('goals.deleteGoalAria', { name: goal.name })}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   <div className="mt-4">
@@ -357,64 +359,66 @@ export const GoalsDebtsView: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="mt-4 border-t border-[#e6dfd2] pt-3 dark:border-[#24342f]">
-                  {isContributing ? (
-                    <div className="space-y-2">
-                      <div className="flex gap-2">
-                        <input
-                          type="number"
-                          min="1"
-                          value={contribAmount}
-                          onChange={(e) => setContribAmount(e.target.value)}
-                          className="w-24 rounded-lg border border-[#cfc7b8] px-2 py-1 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
-                        />
-                        <select
-                          value={contribAccount}
-                          onChange={(e) => setContribAccount(e.target.value)}
-                          className="flex-1 rounded-lg border border-[#cfc7b8] px-2 py-1 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
-                        >
-                          {state.accounts.map((a) => (
-                            <option key={a.id} value={a.id}>
-                              {accName(a)}
-                            </option>
-                          ))}
-                        </select>
+                {roleCapabilities.canWriteLedger && (
+                  <div className="mt-4 border-t border-[#e6dfd2] pt-3 dark:border-[#24342f]">
+                    {isContributing ? (
+                      <div className="space-y-2">
+                        <div className="flex gap-2">
+                          <input
+                            type="number"
+                            min="1"
+                            value={contribAmount}
+                            onChange={(e) => setContribAmount(e.target.value)}
+                            className="w-24 rounded-lg border border-[#cfc7b8] px-2 py-1 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+                          />
+                          <select
+                            value={contribAccount}
+                            onChange={(e) => setContribAccount(e.target.value)}
+                            className="flex-1 rounded-lg border border-[#cfc7b8] px-2 py-1 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+                          >
+                            {state.accounts.map((a) => (
+                              <option key={a.id} value={a.id}>
+                                {accName(a)}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="flex justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setContribGoalId(null)}
+                            className="text-xs text-[#404944]"
+                          >
+                            {t('layout.cancel')}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              contributeGoal(
+                                goal.id,
+                                parseFloat(contribAmount) || 0,
+                                contribAccount,
+                                goal.ownerId
+                              );
+                              setContribGoalId(null);
+                            }}
+                            className="rounded-lg bg-[#064E3B] px-3 py-1 text-xs font-semibold text-white"
+                          >
+                            {t('goals.confirm')}
+                          </button>
+                        </div>
                       </div>
-                      <div className="flex justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setContribGoalId(null)}
-                          className="text-xs text-[#404944]"
-                        >
-                          {t('layout.cancel')}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            contributeGoal(
-                              goal.id,
-                              parseFloat(contribAmount) || 0,
-                              contribAccount,
-                              goal.ownerId
-                            );
-                            setContribGoalId(null);
-                          }}
-                          className="rounded-lg bg-[#064E3B] px-3 py-1 text-xs font-semibold text-white"
-                        >
-                          {t('goals.confirm')}
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setContribGoalId(goal.id)}
-                      className="w-full rounded-xl bg-[#b0f0d6]/35 py-2 text-xs font-bold text-[#064E3B] hover:bg-[#b0f0d6]/60 dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-950"
-                    >
-                      {t('goals.contributeBtn')}
-                    </button>
-                  )}
-                </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setContribGoalId(goal.id)}
+                        className="w-full rounded-xl bg-[#b0f0d6]/35 py-2 text-xs font-bold text-[#064E3B] hover:bg-[#b0f0d6]/60 dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-950"
+                      >
+                        {t('goals.contributeBtn')}
+                      </button>
+                    )}
+                  </div>
+                )}
                   </>
                 )}
               </div>
@@ -423,7 +427,7 @@ export const GoalsDebtsView: React.FC = () => {
         </div>
 
         {/* New Goal Form */}
-        {!goalLimit.allowed && (
+        {roleCapabilities.canWriteLedger && !goalLimit.allowed && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#FCD34D] bg-[#FEF3C7] px-4 py-2.5 text-xs font-semibold text-[#904d00] dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
             <span>{t('ent.goalLimitReached', { max: goalLimit.limit ?? 3 })}</span>
             <button
@@ -435,10 +439,11 @@ export const GoalsDebtsView: React.FC = () => {
             </button>
           </div>
         )}
-        <form
-          onSubmit={handleAddGoal}
-          className="grid grid-cols-1 gap-3 wdw-card p-4 sm:grid-cols-6"
-        >
+        {roleCapabilities.canWriteLedger && (
+          <form
+            onSubmit={handleAddGoal}
+            className="grid grid-cols-1 gap-3 wdw-card p-4 sm:grid-cols-6"
+          >
           <input
             type="text"
             required
@@ -491,6 +496,7 @@ export const GoalsDebtsView: React.FC = () => {
             <Plus className="h-4 w-4" /> {t('goals.addGoalBtn')}
           </button>
         </form>
+        )}
       </section>
 
       {/* Debt Payoff Section (hidden for dependent profiles) */}
@@ -752,52 +758,54 @@ export const GoalsDebtsView: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="mt-4 border-t border-[#e6dfd2] pt-3 dark:border-[#24342f]">
-                    {isPaying ? (
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="number"
-                          min="1"
-                          value={payAmount}
-                          onChange={(e) => setPayAmount(e.target.value)}
-                          className="w-28 rounded-lg border border-[#cfc7b8] px-2.5 py-1 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
-                        />
+                  {roleCapabilities.canWriteLedger && (
+                    <div className="mt-4 border-t border-[#e6dfd2] pt-3 dark:border-[#24342f]">
+                      {isPaying ? (
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="number"
+                            min="1"
+                            value={payAmount}
+                            onChange={(e) => setPayAmount(e.target.value)}
+                            className="w-28 rounded-lg border border-[#cfc7b8] px-2.5 py-1 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              recordDebtPayment(
+                                debt.id,
+                                parseFloat(payAmount) || 0,
+                                debt.accountId ?? state.accounts[0]?.id ?? '',
+                                debt.ownerId
+                              );
+                              setPayDebtId(null);
+                            }}
+                            className="rounded-lg bg-[#064E3B] px-3 py-1 text-xs font-semibold text-white"
+                          >
+                            {t('goals.postPayment')}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPayDebtId(null)}
+                            className="text-xs text-[#404944]"
+                          >
+                            {t('layout.cancel')}
+                          </button>
+                        </div>
+                      ) : (
                         <button
                           type="button"
                           onClick={() => {
-                            recordDebtPayment(
-                              debt.id,
-                              parseFloat(payAmount) || 0,
-                              debt.accountId ?? state.accounts[0]?.id ?? '',
-                              debt.ownerId
-                            );
-                            setPayDebtId(null);
+                            setPayDebtId(debt.id);
+                            setPayAmount(String(debt.minimumPayment));
                           }}
-                          className="rounded-lg bg-[#064E3B] px-3 py-1 text-xs font-semibold text-white"
+                          className="rounded-xl bg-[#e8e1d5] px-3.5 py-1.5 text-xs font-bold text-[#18201d] hover:bg-[#064E3B] hover:text-white dark:bg-[#15211e] dark:text-[#f2f5f3]"
                         >
-                          {t('goals.postPayment')}
+                          {t('goals.recordDebtPay')}
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => setPayDebtId(null)}
-                          className="text-xs text-[#404944]"
-                        >
-                          {t('layout.cancel')}
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPayDebtId(debt.id);
-                          setPayAmount(String(debt.minimumPayment));
-                        }}
-                        className="rounded-xl bg-[#e8e1d5] px-3.5 py-1.5 text-xs font-bold text-[#18201d] hover:bg-[#064E3B] hover:text-white dark:bg-[#15211e] dark:text-[#f2f5f3]"
-                      >
-                        {t('goals.recordDebtPay')}
-                      </button>
-                    )}
-                  </div>
+                      )}
+                    </div>
+                  )}
                     </>
                   )}
                 </div>
@@ -805,10 +813,11 @@ export const GoalsDebtsView: React.FC = () => {
             })}
           </div>
 
-          <form
-            onSubmit={handleAddDebt}
-            className="grid grid-cols-1 gap-3 wdw-card p-4 sm:grid-cols-6"
-          >
+          {roleCapabilities.canWriteLedger && (
+            <form
+              onSubmit={handleAddDebt}
+              className="grid grid-cols-1 gap-3 wdw-card p-4 sm:grid-cols-6"
+            >
             <input
               type="text"
               required
@@ -857,6 +866,7 @@ export const GoalsDebtsView: React.FC = () => {
               <Plus className="h-4 w-4" /> {t('goals.addLoanBtn')}
             </button>
           </form>
+          )}
         </section>
       )}
     </div>
