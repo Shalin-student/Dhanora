@@ -3,6 +3,8 @@ import {
   createGatewayCheckout,
   getPlanPriceMinor,
   resolvePromoDiscount,
+  safeHexEqual,
+  sha256Hex,
   verifyRazorpayPaymentSignatureWeb,
   verifyRazorpayWebhookSignatureWeb,
   verifyStripeWebhookSignatureWeb,
@@ -126,7 +128,7 @@ function buildSecurityHeaders(request, env, extra = {}) {
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Access-Control-Allow-Origin': allowedOrigin,
     'Access-Control-Allow-Credentials': 'true',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Household-Sync-Key',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Household-Sync-Key, X-Operator-Key',
     'Access-Control-Allow-Methods': 'GET, PUT, POST, DELETE, OPTIONS',
   });
   for (const [k, v] of Object.entries(extra)) {
@@ -227,6 +229,12 @@ export async function onRequest(context) {
   async function resolveDataTenant() {
     const session = await resolveSession();
     if (session) {
+      if (
+        session.role === 'advisor' &&
+        !(await store.hasActiveAdvisorGrant(session.householdId, session.userId))
+      ) {
+        return { ok: false, statusCode: 403, error: 'GRANT_REVOKED' };
+      }
       return {
         ok: true,
         session,
@@ -714,6 +722,103 @@ export async function onRequest(context) {
       }
     }
 
+    if (method === 'POST' && pathname === '/api/invites/accept') {
+      const session = await resolveSession();
+      if (!session) return jsonResponse(request, env, 401, { error: 'AUTH_REQUIRED' });
+      const body = await readJsonBody(request, 16 * 1024);
+      const accepted = await store.acceptInvite({
+        code: body?.code,
+        user: session,
+        rawToken: session.token,
+      });
+      if (!accepted.ok) {
+        return jsonResponse(request, env, accepted.error === 'INVITE_EMAIL_MISMATCH' ? 403 : 400, {
+          error: accepted.error || 'INVALID_OR_EXPIRED_INVITE',
+        });
+      }
+      return jsonResponse(request, env, 200, accepted);
+    }
+
+    // 5a. Advisor Multi-Client Switching & Household Grant Revocation
+    if (method === 'GET' && pathname === '/api/advisor/clients') {
+      const session = await resolveSession();
+      if (!session) return jsonResponse(request, env, 401, { error: 'AUTH_REQUIRED' });
+      if (session.role !== 'advisor') return jsonResponse(request, env, 403, { error: 'ADVISOR_ONLY' });
+      return jsonResponse(request, env, 200, {
+        clients: await store.listAdvisorClients(session.userId),
+      });
+    }
+
+    if (method === 'POST' && pathname === '/api/advisor/switch') {
+      const session = await resolveSession();
+      if (!session) return jsonResponse(request, env, 401, { error: 'AUTH_REQUIRED' });
+      if (session.role !== 'advisor') return jsonResponse(request, env, 403, { error: 'ADVISOR_ONLY' });
+      const body = await readJsonBody(request, 8 * 1024);
+      const switched = await store.switchAdvisorSessionHousehold(
+        session.token,
+        String(body?.householdId || '').trim(),
+        session.userId
+      );
+      if (!switched.ok) {
+        return jsonResponse(request, env, 403, { error: switched.error || 'GRANT_REVOKED' });
+      }
+      return jsonResponse(request, env, 200, { ok: true, session: switched.session });
+    }
+
+    if (method === 'GET' && pathname === '/api/household/grants') {
+      const session = await resolveSession();
+      if (!session) return jsonResponse(request, env, 401, { error: 'AUTH_REQUIRED' });
+      if (session.role !== 'admin') return jsonResponse(request, env, 403, { error: 'ADMIN_ONLY' });
+      return jsonResponse(request, env, 200, {
+        grants: await store.listHouseholdAdvisorGrants(session.householdId),
+      });
+    }
+
+    if (method === 'POST' && pathname.startsWith('/api/household/grants/') && pathname.endsWith('/revoke')) {
+      const session = await resolveSession();
+      if (!session) return jsonResponse(request, env, 401, { error: 'AUTH_REQUIRED' });
+      if (session.role !== 'admin') return jsonResponse(request, env, 403, { error: 'ADMIN_ONLY' });
+      const grantId = decodeURIComponent(
+        pathname.slice('/api/household/grants/'.length, -'/revoke'.length)
+      ).trim();
+      const revoked = await store.revokeAdvisorGrant(session.householdId, grantId, session.userId);
+      if (!revoked.ok) return jsonResponse(request, env, 404, { error: 'GRANT_NOT_FOUND' });
+      return jsonResponse(request, env, 200, revoked);
+    }
+
+    if (pathname === '/api/operator/cases' || pathname.startsWith('/api/operator/cases/')) {
+      const operatorSecret = String(env.OPERATOR_API_KEY || '').trim();
+      if (!operatorSecret) {
+        return jsonResponse(request, env, 503, { error: 'OPERATOR_API_NOT_CONFIGURED' });
+      }
+      const supplied = String(request.headers.get('x-operator-key') || '').trim();
+      const [expectedHash, suppliedHash] = await Promise.all([
+        sha256Hex(operatorSecret),
+        sha256Hex(supplied),
+      ]);
+      if (!supplied || !safeHexEqual(suppliedHash, expectedHash)) {
+        return jsonResponse(request, env, 401, { error: 'UNAUTHORIZED_OPERATOR' });
+      }
+      if (method === 'GET' && pathname === '/api/operator/cases') {
+        const statusFilter = url.searchParams.get('status');
+        return jsonResponse(request, env, 200, {
+          ok: true,
+          cases: await store.listSupportCases(statusFilter),
+        });
+      }
+      if (method === 'PATCH' && pathname.startsWith('/api/operator/cases/')) {
+        const caseId = decodeURIComponent(pathname.slice('/api/operator/cases/'.length)).trim();
+        const body = await readJsonBody(request, 16 * 1024);
+        const updated = await store.updateSupportCase(caseId, {
+          status: body?.status,
+          operatorNote: body?.operatorNote,
+          actor: 'operator',
+        });
+        if (!updated) return jsonResponse(request, env, 404, { error: 'CASE_NOT_FOUND' });
+        return jsonResponse(request, env, 200, { ok: true, supportCase: updated });
+      }
+    }
+
     // 5b. In-App Support & User Feedback
     if (pathname === '/api/feedback') {
       const session = await resolveSession();
@@ -735,13 +840,21 @@ export async function onRequest(context) {
         const category = String(body?.category ?? 'general').trim();
         const userEmail = session?.email || (body?.email ? String(body.email).trim() : null);
         const userName = session?.name || (body?.name ? String(body.name).trim() : 'Guest User');
+        const supportCase = await store.createSupportCase({
+          householdId: session?.householdId ?? null,
+          userId: session?.userId ?? null,
+          category,
+          message,
+          appVersion: body?.appVersion ? String(body.appVersion) : '1.0.0',
+          pagePath: body?.pageView ? String(body.pageView) : null,
+        });
         const saved = await store.saveFeedback({
           householdId: session?.householdId ?? null,
           userId: session?.userId ?? null,
           userEmail,
           userName,
           category,
-          message,
+          message: supportCase.messageRedacted,
           pageView: body?.pageView ? String(body.pageView) : null,
         });
         const alertTo = env.SUPPORT_ALERT_EMAIL || 'shalinpatel1102@gmail.com';
@@ -749,8 +862,8 @@ export async function onRequest(context) {
           const mail = buildFeedbackAlertEmail({
             userName,
             userEmail,
-            category,
-            message,
+            category: `${category} (${supportCase.refCode})`,
+            message: supportCase.messageRedacted,
             pageView: body?.pageView,
           });
           await scheduleBg(
@@ -763,7 +876,12 @@ export async function onRequest(context) {
             })
           );
         }
-        return jsonResponse(request, env, 200, { ok: true, id: saved.id });
+        return jsonResponse(request, env, 200, {
+          ok: true,
+          id: saved.id,
+          refCode: supportCase.refCode,
+          redacted: true,
+        });
       }
     }
 

@@ -419,7 +419,7 @@ export function buildTransactionFingerprint(
   amount: number,
   merchant: string
 ): string {
-  const normMerchant = merchant.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const normMerchant = merchant.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
   return `${date}::${Math.abs(amount).toFixed(2)}::${normMerchant}`;
 }
 
@@ -446,6 +446,61 @@ export function detectCsvDuplicates(
     }
   }
   return { unique, duplicates };
+}
+
+export interface CsvRowValidationError {
+  rowNumber: number; // 1-based data row index
+  reason: string;
+}
+
+export function validateCsvPreviewRows(
+  rows: string[][],
+  mapping: CsvColumnMapping
+): { validCount: number; errors: CsvRowValidationError[] } {
+  const debitCol = mapping.debitCol ?? -1;
+  const creditCol = mapping.creditCol ?? -1;
+  const useSplitCols = debitCol >= 0 || creditCol >= 0;
+  const errors: CsvRowValidationError[] = [];
+  let validCount = 0;
+
+  for (let idx = 0; idx < rows.length; idx++) {
+    const row = rows[idx];
+    const rawDate = row[mapping.dateCol] || '';
+    const normalizedDate = parseFlexibleCsvDate(rawDate);
+    if (!normalizedDate) {
+      errors.push({
+        rowNumber: idx + 1,
+        reason: `Row ${idx + 1}: Invalid or missing date ("${rawDate || 'empty'}")`,
+      });
+      continue;
+    }
+
+    if (useSplitCols) {
+      const debitVal = debitCol >= 0 ? parseMonetaryCell(row[debitCol]) : Number.NaN;
+      const creditVal = creditCol >= 0 ? parseMonetaryCell(row[creditCol]) : Number.NaN;
+      const hasDebit = !Number.isNaN(debitVal) && Math.abs(debitVal) > 0;
+      const hasCredit = !Number.isNaN(creditVal) && Math.abs(creditVal) > 0;
+      if (!hasDebit && !hasCredit) {
+        errors.push({
+          rowNumber: idx + 1,
+          reason: `Row ${idx + 1}: Missing valid debit or credit amount`,
+        });
+        continue;
+      }
+    } else {
+      const rawAmount = parseMonetaryCell(row[mapping.amountCol]);
+      if (Number.isNaN(rawAmount) || rawAmount === 0) {
+        errors.push({
+          rowNumber: idx + 1,
+          reason: `Row ${idx + 1}: Invalid amount ("${row[mapping.amountCol] || 'empty'}")`,
+        });
+        continue;
+      }
+    }
+    validCount += 1;
+  }
+
+  return { validCount, errors };
 }
 
 export function mapCsvRowsToTransactions(

@@ -29,6 +29,7 @@ import {
   exportTransactionsToCsv,
   mapCsvRowsToTransactions,
   parseCsvText,
+  validateCsvPreviewRows,
   type CsvColumnMapping,
 } from '../utils/csv';
 import { MemberRoleAvatar } from '../components/WdwPrimitives';
@@ -136,7 +137,11 @@ export const TransactionsView: React.FC = () => {
       categories: state.categories,
       rules: state.rules ?? [],
     });
-    return detectCsvDuplicates(candidates, state.transactions);
+    const validation = validateCsvPreviewRows(csvRows.slice(1), mapping);
+    return {
+      ...detectCsvDuplicates(candidates, state.transactions),
+      errors: validation.errors,
+    };
   }, [
     csvRows,
     mapping,
@@ -267,8 +272,9 @@ export const TransactionsView: React.FC = () => {
     for (const tx of filtered) {
       if (tx.type === 'income') income += tx.baseAmount;
       else if (tx.type === 'expense') expense += tx.baseAmount;
+      else if (tx.type === 'refund') expense -= tx.baseAmount;
     }
-    return { income, expense, net: income - expense };
+    return { income: Number(income.toFixed(2)), expense: Number(expense.toFixed(2)), net: Number((income - expense).toFixed(2)) };
   }, [filtered]);
 
   const toggleSelect = (id: string) => {
@@ -540,13 +546,36 @@ export const TransactionsView: React.FC = () => {
                 {t('tx.mapCsvTitle', { count: csvRows.length - 1 })}
               </h2>
               {csvPreview && (
-                <p className="font-numeric text-xs text-[#0F766E] dark:text-[#6ac0b6]">
-                  <strong>{csvPreview.unique.length}</strong> {t('tx.csvPreviewNew')} •{' '}
-                  <strong className={csvPreview.duplicates.length > 0 ? 'text-[#D97706]' : ''}>
-                    {csvPreview.duplicates.length}
-                  </strong>{' '}
-                  {t('tx.csvPreviewDups')}
-                </p>
+                <div className="space-y-1">
+                  <p className="font-numeric text-xs text-[#0F766E] dark:text-[#6ac0b6]">
+                    <strong>{csvPreview.unique.length}</strong> {t('tx.csvPreviewNew')} •{' '}
+                    <strong className={csvPreview.duplicates.length > 0 ? 'text-[#D97706]' : ''}>
+                      {csvPreview.duplicates.length}
+                    </strong>{' '}
+                    {t('tx.csvPreviewDups')}
+                    {csvPreview.errors.length > 0 && (
+                      <>
+                        {' '}•{' '}
+                        <strong className="text-[#b42318] dark:text-[#fda29b]">
+                          {csvPreview.errors.length} {language === 'gu' ? 'ભૂલવાળી હરોળ' : 'invalid rows'}
+                        </strong>
+                      </>
+                    )}
+                  </p>
+                  {csvPreview.errors.length > 0 && (
+                    <ul
+                      role="alert"
+                      className="rounded-lg border border-[#b42318]/25 bg-[#fee4e2]/70 px-3 py-1.5 text-[11px] font-medium text-[#7a271a] dark:border-rose-900 dark:bg-rose-950/35 dark:text-rose-200"
+                    >
+                      {csvPreview.errors.slice(0, 4).map((err) => (
+                        <li key={err.rowNumber}>{err.reason}</li>
+                      ))}
+                      {csvPreview.errors.length > 4 && (
+                        <li>+{csvPreview.errors.length - 4} more rows skipped</li>
+                      )}
+                    </ul>
+                  )}
+                </div>
               )}
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -760,6 +789,7 @@ export const TransactionsView: React.FC = () => {
             <option value="all">{t('tx.allTypes')}</option>
             <option value="income">{t('tx.income')}</option>
             <option value="expense">{t('tx.expense')}</option>
+            <option value="refund">{language === 'gu' ? 'રિફંડ' : 'Refund'}</option>
             <option value="transfer">{t('tx.transfer')}</option>
           </select>
         </div>
@@ -931,14 +961,18 @@ export const TransactionsView: React.FC = () => {
                       </div>
                       <div
                         className={`font-numeric shrink-0 pt-1 text-right text-sm font-bold ${
-                          tx.type === 'income'
+                          tx.type === 'income' || tx.type === 'refund'
                             ? 'text-[#10B981]'
                             : tx.type === 'transfer'
                             ? 'text-[#0F766E] dark:text-[#6ac0b6]'
                             : 'text-[#18201d] dark:text-white'
                         }`}
                       >
-                        {tx.type === 'income' ? '+' : tx.type === 'expense' ? '-' : ''}
+                        {tx.type === 'income' || tx.type === 'refund'
+                          ? '+'
+                          : tx.type === 'expense'
+                          ? '-'
+                          : ''}
                         {formatMoney(tx.amount, tx.currency, state.settings.privacyMode)}
                       </div>
                     </div>
@@ -1237,14 +1271,18 @@ export const TransactionsView: React.FC = () => {
                       </td>
                       <td
                         className={`font-numeric whitespace-nowrap px-2 py-3 text-right text-sm font-semibold xl:px-3 ${
-                          tx.type === 'income'
+                          tx.type === 'income' || tx.type === 'refund'
                             ? 'text-[#10B981]'
                             : tx.type === 'transfer'
                             ? 'text-[#0F766E] dark:text-[#6ac0b6]'
                             : 'text-[#18201d] dark:text-white'
                         }`}
                       >
-                        {tx.type === 'income' ? '+' : tx.type === 'expense' ? '-' : ''}
+                        {tx.type === 'income' || tx.type === 'refund'
+                          ? '+'
+                          : tx.type === 'expense'
+                          ? '-'
+                          : ''}
                         {formatMoney(tx.amount, tx.currency, state.settings.privacyMode)}
                       </td>
                       {roleCapabilities.canWriteLedger && (

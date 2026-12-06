@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { safeHexEqual } from './edge/billingCore.mjs';
+import { generateSupportRefCode, redactSupportMessage } from './edge/supportCore.mjs';
 
 function tableHasColumn(db, tableName, columnName) {
   const cols = db.prepare(`PRAGMA table_info(${tableName})`).all();
@@ -175,6 +176,44 @@ export function createSyncDatabase(dbPath) {
       status TEXT NOT NULL DEFAULT 'open',
       created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS advisor_grants (
+      id TEXT PRIMARY KEY,
+      household_id TEXT NOT NULL,
+      advisor_user_id TEXT NOT NULL,
+      advisor_email TEXT NOT NULL,
+      advisor_name TEXT NOT NULL,
+      granted_by_user_id TEXT,
+      status TEXT NOT NULL DEFAULT 'active',
+      granted_at TEXT NOT NULL,
+      revoked_at TEXT,
+      revoked_by_user_id TEXT,
+      UNIQUE(household_id, advisor_user_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS support_cases (
+      id TEXT PRIMARY KEY,
+      ref_code TEXT UNIQUE NOT NULL,
+      household_id TEXT,
+      user_id TEXT,
+      category TEXT NOT NULL,
+      message_redacted TEXT NOT NULL,
+      app_version TEXT,
+      page_path TEXT,
+      status TEXT NOT NULL DEFAULT 'open',
+      operator_note TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS support_audit_log (
+      id TEXT PRIMARY KEY,
+      case_id TEXT NOT NULL,
+      actor TEXT NOT NULL,
+      action TEXT NOT NULL,
+      detail TEXT,
+      created_at TEXT NOT NULL
+    );
   `);
 
   // Safe non-destructive schema upgrades for pre-existing local SQLite databases
@@ -208,6 +247,9 @@ export function createSyncDatabase(dbPath) {
     CREATE INDEX IF NOT EXISTS idx_orders_hh ON billing_orders (household_id, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_resets_email ON password_resets (email, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_feedback_hh ON feedback_messages (household_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_advisor_grants_adv ON advisor_grants (advisor_user_id, status);
+    CREATE INDEX IF NOT EXISTS idx_advisor_grants_hh ON advisor_grants (household_id, status);
+    CREATE INDEX IF NOT EXISTS idx_support_cases_status ON support_cases (status, created_at DESC);
   `);
 
   const recordMigrationStmt = db.prepare(`
@@ -219,6 +261,7 @@ export function createSyncDatabase(dbPath) {
   recordMigrationStmt.run(1, '001_initial_schema', migrationStamp);
   recordMigrationStmt.run(2, '002_oauth_and_billing_columns', migrationStamp);
   recordMigrationStmt.run(3, '003_sync_indexes', migrationStamp);
+  recordMigrationStmt.run(4, '004_advisor_grants_and_support_cases', migrationStamp);
 
   const nowIso = () => new Date().toISOString();
 
@@ -356,6 +399,7 @@ export function createSyncDatabase(dbPath) {
   `);
   const getInviteStmt = db.prepare(`
     SELECT i.code, i.household_id AS householdId, i.role, i.invited_email AS invitedEmail,
+           i.created_by_user_id AS createdByUserId,
            i.expires_at AS expiresAt, i.used_at AS usedAt, h.name AS householdName
     FROM invites i
     JOIN households h ON h.id = i.household_id
@@ -384,8 +428,48 @@ export function createSyncDatabase(dbPath) {
     FROM billing_invoices WHERE household_id = ? ORDER BY created_at DESC LIMIT 50
   `);
 
-  function hashUserPassword(password, salt) {
-    return crypto.createHash('sha256').update(`${salt}:${password}`).digest('hex');
+  const PBKDF2_ITERATIONS = 210000;
+  const PBKDF2_HASH_PREFIX = 'pbkdf2_sha256';
+
+  function hashUserPassword(password, salt, iterations = PBKDF2_ITERATIONS) {
+    const derived = crypto
+      .pbkdf2Sync(
+        String(password ?? ''),
+        Buffer.from(String(salt ?? ''), 'utf8'),
+        iterations,
+        32,
+        'sha256'
+      )
+      .toString('hex');
+    return `${PBKDF2_HASH_PREFIX}$${iterations}$${derived}`;
+  }
+
+  function verifyUserPassword(password, salt, storedHash) {
+    const target = String(storedHash || '');
+    if (!target) return { valid: false, needsUpgrade: false };
+    if (target.startsWith(`${PBKDF2_HASH_PREFIX}$`)) {
+      const parts = target.split('$');
+      if (parts.length !== 3) return { valid: false, needsUpgrade: false };
+      const iterations = Number(parts[1]);
+      const expectedHex = parts[2];
+      if (!Number.isInteger(iterations) || iterations < 10000 || !expectedHex) {
+        return { valid: false, needsUpgrade: false };
+      }
+      const candidateHex = crypto
+        .pbkdf2Sync(
+          String(password ?? ''),
+          Buffer.from(String(salt ?? ''), 'utf8'),
+          iterations,
+          32,
+          'sha256'
+        )
+        .toString('hex');
+      const valid = safeHexEqual(candidateHex, expectedHex);
+      return { valid, needsUpgrade: valid && iterations < PBKDF2_ITERATIONS };
+    }
+    const legacyCandidate = crypto.createHash('sha256').update(`${salt}:${password}`).digest('hex');
+    const valid = safeHexEqual(legacyCandidate, target);
+    return { valid, needsUpgrade: valid };
   }
 
   function createSession({ userId, householdId, role, ttlDays = 14 }) {
@@ -456,6 +540,7 @@ export function createSyncDatabase(dbPath) {
     db.exec('BEGIN IMMEDIATE');
     try {
       let usedInvite = null;
+      let grantedByUserId = null;
       if (inviteCode && String(inviteCode).trim()) {
         const inv = getInviteStmt.get(String(inviteCode).trim());
         if (!inv || inv.usedAt || Date.parse(inv.expiresAt) < Date.now()) {
@@ -469,6 +554,7 @@ export function createSyncDatabase(dbPath) {
         targetHouseholdId = inv.householdId;
         effectiveRole = inv.role;
         usedInvite = inv.code;
+        grantedByUserId = inv.createdByUserId ?? null;
       } else {
         const cleanHhName = String(householdName || '').trim() || `${String(name).trim()}'s Household`;
         const trialEnds =
@@ -497,6 +583,16 @@ export function createSyncDatabase(dbPath) {
 
       if (usedInvite) {
         markInviteUsedStmt.run(id, now, usedInvite);
+      }
+
+      if (effectiveRole === 'advisor') {
+        grantAdvisorAccess({
+          householdId: targetHouseholdId,
+          advisorUserId: id,
+          advisorEmail: cleanEmail,
+          advisorName: String(name).trim(),
+          grantedByUserId: grantedByUserId ?? id,
+        });
       }
 
       db.exec('COMMIT');
@@ -541,8 +637,13 @@ export function createSyncDatabase(dbPath) {
   function verifyUserLogin(email, password) {
     const row = getUserByEmailStmt.get(String(email).trim().toLowerCase());
     if (!row || !row.passwordHash || !row.passwordSalt) return null;
-    const candidate = hashUserPassword(password, row.passwordSalt);
-    if (!safeHexEqual(candidate, row.passwordHash)) return null;
+    const check = verifyUserPassword(password, row.passwordSalt, row.passwordHash);
+    if (!check.valid) return null;
+    if (check.needsUpgrade) {
+      const nextSalt = crypto.randomBytes(16).toString('hex');
+      const nextHash = hashUserPassword(password, nextSalt);
+      updateUserPwStmt.run(nextHash, nextSalt, row.id);
+    }
 
     const hh = getHouseholdStmt.get(row.householdId);
     const { token } = createSession({
@@ -576,7 +677,8 @@ export function createSyncDatabase(dbPath) {
     if (!row.passwordHash || !row.passwordSalt) {
       return { ok: false, error: 'OAUTH_ACCOUNT_NO_PASSWORD' };
     }
-    if (!safeHexEqual(hashUserPassword(currentPassword, row.passwordSalt), row.passwordHash)) {
+    const check = verifyUserPassword(currentPassword, row.passwordSalt, row.passwordHash);
+    if (!check.valid) {
       return { ok: false, error: 'INVALID_CURRENT_PASSWORD' };
     }
     const salt = crypto.randomBytes(16).toString('hex');
@@ -793,6 +895,11 @@ export function createSyncDatabase(dbPath) {
       db.prepare('DELETE FROM billing_invoices WHERE household_id = ?').run(householdId);
       db.prepare('DELETE FROM billing_orders WHERE household_id = ?').run(householdId);
       db.prepare('DELETE FROM feedback_messages WHERE household_id = ?').run(householdId);
+      db.prepare('DELETE FROM advisor_grants WHERE household_id = ?').run(householdId);
+      db.prepare(
+        'DELETE FROM support_audit_log WHERE case_id IN (SELECT id FROM support_cases WHERE household_id = ?)'
+      ).run(householdId);
+      db.prepare('DELETE FROM support_cases WHERE household_id = ?').run(householdId);
       db.prepare('DELETE FROM household_state WHERE id = ?').run(householdId);
       db.prepare('DELETE FROM users WHERE household_id = ?').run(householdId);
       db.prepare('DELETE FROM households WHERE id = ?').run(householdId);
@@ -1035,6 +1142,7 @@ export function createSyncDatabase(dbPath) {
     db.exec('BEGIN IMMEDIATE');
     try {
       let usedInviteCode = null;
+      let grantedByUserId = null;
       const trimmedInvite = inviteCode ? String(inviteCode).trim() : '';
       if (trimmedInvite) {
         const inv = getInviteStmt.get(trimmedInvite);
@@ -1057,6 +1165,7 @@ export function createSyncDatabase(dbPath) {
           ? inv.role
           : 'partner';
         usedInviteCode = inv.code;
+        grantedByUserId = inv.createdByUserId ?? null;
       } else {
         const firstName = cleanName.split(/\s+/)[0] || 'Family';
         const householdName = `${firstName}'s Household`;
@@ -1090,6 +1199,16 @@ export function createSyncDatabase(dbPath) {
         now
       );
 
+      if (effectiveRole === 'advisor') {
+        grantAdvisorAccess({
+          householdId: targetHouseholdId,
+          advisorUserId: userId,
+          advisorEmail: cleanEmail,
+          advisorName: cleanName,
+          grantedByUserId: grantedByUserId ?? userId,
+        });
+      }
+
       db.exec('COMMIT');
 
       return {
@@ -1110,6 +1229,270 @@ export function createSyncDatabase(dbPath) {
       }
       throw err;
     }
+  }
+
+  function grantAdvisorAccess({
+    householdId,
+    advisorUserId,
+    advisorEmail,
+    advisorName,
+    grantedByUserId,
+  }) {
+    const id = `adv-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+    const now = nowIso();
+    db.prepare(
+      `INSERT INTO advisor_grants (
+        id, household_id, advisor_user_id, advisor_email, advisor_name, granted_by_user_id,
+        status, granted_at, revoked_at, revoked_by_user_id
+      ) VALUES (?, ?, ?, ?, ?, ?, 'active', ?, NULL, NULL)
+      ON CONFLICT(household_id, advisor_user_id) DO UPDATE SET
+        advisor_email = excluded.advisor_email,
+        advisor_name = excluded.advisor_name,
+        granted_by_user_id = excluded.granted_by_user_id,
+        status = 'active',
+        granted_at = excluded.granted_at,
+        revoked_at = NULL,
+        revoked_by_user_id = NULL`
+    ).run(
+      id,
+      householdId,
+      advisorUserId,
+      String(advisorEmail || '').trim().toLowerCase(),
+      String(advisorName || 'Advisor').trim(),
+      grantedByUserId ?? null,
+      now
+    );
+    const row = db
+      .prepare(
+        `SELECT id, household_id AS householdId, advisor_user_id AS advisorUserId,
+                advisor_email AS advisorEmail, advisor_name AS advisorName,
+                status, granted_at AS grantedAt, revoked_at AS revokedAt
+         FROM advisor_grants WHERE household_id = ? AND advisor_user_id = ?`
+      )
+      .get(householdId, advisorUserId);
+    return row;
+  }
+
+  function hasActiveAdvisorGrant(householdId, advisorUserId) {
+    if (!householdId || !advisorUserId) return false;
+    const row = db
+      .prepare(
+        `SELECT status FROM advisor_grants WHERE household_id = ? AND advisor_user_id = ?`
+      )
+      .get(householdId, advisorUserId);
+    return Boolean(row && row.status === 'active');
+  }
+
+  function listAdvisorClients(advisorUserId) {
+    if (!advisorUserId) return [];
+    return db
+      .prepare(
+        `SELECT ag.id AS grantId, ag.household_id AS householdId, h.name AS householdName,
+                h.plan_tier AS planTier, ag.status, ag.granted_at AS grantedAt,
+                hs.updated_at AS lastSyncedAt
+         FROM advisor_grants ag
+         JOIN households h ON h.id = ag.household_id
+         LEFT JOIN household_state hs ON hs.id = ag.household_id
+         WHERE ag.advisor_user_id = ? AND ag.status = 'active'
+         ORDER BY ag.granted_at DESC`
+      )
+      .all(advisorUserId);
+  }
+
+  function listHouseholdAdvisorGrants(householdId) {
+    if (!householdId) return [];
+    return db
+      .prepare(
+        `SELECT id, household_id AS householdId, advisor_user_id AS advisorUserId,
+                advisor_email AS advisorEmail, advisor_name AS advisorName,
+                granted_by_user_id AS grantedByUserId, status,
+                granted_at AS grantedAt, revoked_at AS revokedAt
+         FROM advisor_grants
+         WHERE household_id = ?
+         ORDER BY granted_at DESC`
+      )
+      .all(householdId);
+  }
+
+  function revokeAdvisorGrant(householdId, grantId, revokedByUserId) {
+    const now = nowIso();
+    const info = db
+      .prepare(
+        `UPDATE advisor_grants
+         SET status = 'revoked', revoked_at = ?, revoked_by_user_id = ?
+         WHERE id = ? AND household_id = ? AND status = 'active'`
+      )
+      .run(now, revokedByUserId ?? null, grantId, householdId);
+    return {
+      ok: Boolean(info?.changes),
+      grantId,
+      revokedAt: now,
+    };
+  }
+
+  function switchAdvisorSessionHousehold(rawToken, targetHouseholdId, advisorUserId) {
+    if (!rawToken || !targetHouseholdId || !advisorUserId) {
+      return { ok: false, error: 'INVALID_REQUEST' };
+    }
+    if (!hasActiveAdvisorGrant(targetHouseholdId, advisorUserId)) {
+      return { ok: false, error: 'GRANT_REVOKED' };
+    }
+    const tokenHash = hashSessionToken(rawToken);
+    const info = db
+      .prepare('UPDATE sessions SET household_id = ? WHERE token_hash = ? AND user_id = ?')
+      .run(targetHouseholdId, tokenHash, advisorUserId);
+    if (!info?.changes) return { ok: false, error: 'SESSION_NOT_FOUND' };
+    const updated = getSessionByToken(rawToken);
+    return updated ? { ok: true, session: updated } : { ok: false, error: 'SESSION_NOT_FOUND' };
+  }
+
+  function acceptInvite({ code, user, rawToken }) {
+    const cleanCode = String(code || '').trim();
+    if (!cleanCode) return { ok: false, error: 'INVALID_OR_EXPIRED_INVITE' };
+    const inv = getInviteStmt.get(cleanCode);
+    if (!inv || inv.usedAt || Date.parse(inv.expiresAt) < Date.now()) {
+      return { ok: false, error: 'INVALID_OR_EXPIRED_INVITE' };
+    }
+    if (inv.invitedEmail && String(user?.email || '').trim().toLowerCase() !== inv.invitedEmail.toLowerCase()) {
+      return { ok: false, error: 'INVITE_EMAIL_MISMATCH' };
+    }
+    if (inv.role !== 'advisor') {
+      return { ok: false, error: 'INVITE_REQUIRES_SIGNUP' };
+    }
+    const now = nowIso();
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const usedInfo = markInviteUsedStmt.run(user.userId, now, inv.code);
+      if (!usedInfo?.changes) {
+        db.exec('ROLLBACK');
+        return { ok: false, error: 'INVALID_OR_EXPIRED_INVITE' };
+      }
+      const grant = grantAdvisorAccess({
+        householdId: inv.householdId,
+        advisorUserId: user.userId,
+        advisorEmail: user.email,
+        advisorName: user.name,
+        grantedByUserId: inv.createdByUserId ?? null,
+      });
+      if (rawToken) {
+        db.prepare('UPDATE sessions SET household_id = ? WHERE token_hash = ? AND user_id = ?').run(
+          inv.householdId,
+          hashSessionToken(rawToken),
+          user.userId
+        );
+      }
+      db.exec('COMMIT');
+      const updatedSession = rawToken ? getSessionByToken(rawToken) : null;
+      return {
+        ok: true,
+        grant,
+        householdId: inv.householdId,
+        householdName: inv.householdName,
+        session: updatedSession,
+      };
+    } catch (err) {
+      try {
+        db.exec('ROLLBACK');
+      } catch {
+        // ignore
+      }
+      throw err;
+    }
+  }
+
+  function createSupportCase({ householdId, userId, category, message, appVersion, pagePath }) {
+    const id = `case-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+    const refCode = generateSupportRefCode((n) => crypto.randomBytes(n).toString('hex'));
+    const now = nowIso();
+    const messageRedacted = redactSupportMessage(message);
+    db.prepare(
+      `INSERT INTO support_cases (
+        id, ref_code, household_id, user_id, category, message_redacted,
+        app_version, page_path, status, operator_note, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', NULL, ?, ?)`
+    ).run(
+      id,
+      refCode,
+      householdId ?? null,
+      userId ?? null,
+      String(category || 'general').slice(0, 40),
+      messageRedacted,
+      appVersion ? String(appVersion).slice(0, 40) : null,
+      pagePath ? String(pagePath).slice(0, 200) : null,
+      now,
+      now
+    );
+    db.prepare(
+      `INSERT INTO support_audit_log (id, case_id, actor, action, detail, created_at)
+       VALUES (?, ?, ?, 'created', ?, ?)`
+    ).run(
+      `aud-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+      id,
+      userId || 'anonymous',
+      `Case ${refCode} opened (${String(category || 'general')})`,
+      now
+    );
+    return {
+      id,
+      refCode,
+      status: 'open',
+      messageRedacted,
+      createdAt: now,
+    };
+  }
+
+  function listSupportCases(statusFilter = null) {
+    if (statusFilter) {
+      return db
+        .prepare(
+          `SELECT id, ref_code AS refCode, category, message_redacted AS messageRedacted,
+                  app_version AS appVersion, page_path AS pagePath, status,
+                  operator_note AS operatorNote, created_at AS createdAt, updated_at AS updatedAt
+           FROM support_cases WHERE status = ? ORDER BY created_at DESC LIMIT 100`
+        )
+        .all(String(statusFilter));
+    }
+    return db
+      .prepare(
+        `SELECT id, ref_code AS refCode, category, message_redacted AS messageRedacted,
+                app_version AS appVersion, page_path AS pagePath, status,
+                operator_note AS operatorNote, created_at AS createdAt, updated_at AS updatedAt
+         FROM support_cases ORDER BY created_at DESC LIMIT 100`
+      )
+      .all();
+  }
+
+  function updateSupportCase(caseId, { status, operatorNote, actor = 'operator' }) {
+    const validStatuses = ['open', 'in_progress', 'resolved', 'closed'];
+    const cur = db.prepare('SELECT id, status, operator_note AS operatorNote FROM support_cases WHERE id = ?').get(caseId);
+    if (!cur) return null;
+    const nextStatus = validStatuses.includes(status) ? status : cur.status;
+    const nextNote = operatorNote !== undefined ? String(operatorNote).slice(0, 2000) : cur.operatorNote;
+    const now = nowIso();
+    db.prepare('UPDATE support_cases SET status = ?, operator_note = ?, updated_at = ? WHERE id = ?').run(
+      nextStatus,
+      nextNote,
+      now,
+      caseId
+    );
+    db.prepare(
+      `INSERT INTO support_audit_log (id, case_id, actor, action, detail, created_at)
+       VALUES (?, ?, ?, 'updated', ?, ?)`
+    ).run(
+      `aud-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+      caseId,
+      String(actor),
+      `status -> ${nextStatus}`,
+      now
+    );
+    return db
+      .prepare(
+        `SELECT id, ref_code AS refCode, category, message_redacted AS messageRedacted,
+                app_version AS appVersion, page_path AS pagePath, status,
+                operator_note AS operatorNote, created_at AS createdAt, updated_at AS updatedAt
+         FROM support_cases WHERE id = ?`
+      )
+      .get(caseId);
   }
 
   function getAppliedMigrations() {
@@ -1150,6 +1533,16 @@ export function createSyncDatabase(dbPath) {
     createInvite,
     getInviteByCode,
     listInvites,
+    acceptInvite,
+    grantAdvisorAccess,
+    hasActiveAdvisorGrant,
+    listAdvisorClients,
+    listHouseholdAdvisorGrants,
+    revokeAdvisorGrant,
+    switchAdvisorSessionHousehold,
+    createSupportCase,
+    listSupportCases,
+    updateSupportCase,
     deleteHouseholdCascade,
     close,
   };

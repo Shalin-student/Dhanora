@@ -311,6 +311,7 @@ const TX_TYPE_GU: Record<TransactionType, string> = {
   expense: 'ખર્ચ',
   income: 'આવક',
   transfer: 'ટ્રાન્સફર',
+  refund: 'રિફંડ',
 };
 
 export function localizeTxType(type: TransactionType, language: AppLanguage = 'en'): string {

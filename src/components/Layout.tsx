@@ -109,6 +109,10 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     syncStatus,
     syncRevision,
     syncConflict,
+    advisorClients,
+    advisorGrantRevoked,
+    switchAdvisorHousehold,
+    acceptAdvisorInviteCode,
     syncNow,
     resolveSyncConflict,
     downloadEmergencyBackup,
@@ -126,6 +130,8 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   const [desktopCollapsed, setDesktopCollapsed] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [planningToolsOpen, setPlanningToolsOpen] = useState(true);
+  const [advisorInviteInput, setAdvisorInviteInput] = useState('');
+  const [advisorInviteMsg, setAdvisorInviteMsg] = useState('');
 
   useEffect(() => {
     if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
@@ -580,16 +586,81 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           {activeProfile.role === 'advisor' && (
             <div
               role="status"
-              className="no-print mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#d7cfc2] bg-[#fdfbf7] px-4 py-2.5 text-xs text-[#003527] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-[#b0f0d6]"
+              className="no-print mb-5 space-y-2.5 rounded-2xl border border-[#d7cfc2] bg-[#fdfbf7] px-4 py-3 text-xs text-[#003527] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-[#b0f0d6]"
             >
-              <div className="flex items-center gap-2 font-semibold">
-                <Eye className="h-4 w-4 shrink-0 text-[#d97706]" aria-hidden="true" />
-                <span>
-                  {language === 'gu'
-                    ? 'સલાહકાર વાંચન-માત્ર દૃશ્ય — તમે પરિવારના હિસાબ, બજેટ અને રિપોર્ટ્સ જોઈ શકો છો, પરંતુ વ્યવહારોમાં ફેરફાર અવરોધિત છે.'
-                    : 'Read-only advisor view — you can review ledgers, budgets, and reports, while editing household records is disabled.'}
-                </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 font-semibold">
+                  <Eye className="h-4 w-4 shrink-0 text-[#d97706]" aria-hidden="true" />
+                  <span>
+                    {language === 'gu'
+                      ? 'સલાહકાર વાંચન-માત્ર દૃશ્ય — તમે પરિવારના હિસાબ, બજેટ અને રિપોર્ટ્સ જોઈ શકો છો, પરંતુ વ્યવહારોમાં ફેરફાર અવરોધિત છે.'
+                      : 'Read-only advisor view — you can review ledgers, budgets, and reports, while editing household records is disabled.'}
+                  </span>
+                </div>
+                {authSession && !authSession.isDemo && advisorClients.length > 0 && (
+                  <label className="flex items-center gap-2 text-[11px] font-semibold">
+                    <span>{language === 'gu' ? 'ક્લાયન્ટ પરિવાર:' : 'Client household:'}</span>
+                    <select
+                      aria-label={language === 'gu' ? 'ક્લાયન્ટ પરિવાર પસંદ કરો' : 'Switch client household'}
+                      value={authSession.householdId}
+                      onChange={(e) => void switchAdvisorHousehold(e.target.value)}
+                      className="min-h-[36px] rounded-lg border border-[#cfc7b8] bg-white px-2.5 py-1 text-xs font-bold text-[#18201d] dark:border-[#2a3b35] dark:bg-[#0f1715] dark:text-white"
+                    >
+                      {advisorClients.map((client) => (
+                        <option key={client.grantId} value={client.householdId}>
+                          {client.householdName}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
               </div>
+              {authSession && !authSession.isDemo && (advisorGrantRevoked || advisorClients.length === 0) && (
+                <div
+                  role="alert"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#f5c2c0] bg-[#fef3f2] px-3 py-2 text-[11px] text-[#7a271a] dark:border-[#7a271a] dark:bg-[#3a1612] dark:text-[#fecdca]"
+                >
+                  <span className="font-semibold">
+                    {language === 'gu'
+                      ? 'હાલ કોઈ સક્રિય ક્લાયન્ટ મંજૂરી નથી (અથવા માલિકે મંજૂરી રદ કરી છે).'
+                      : 'No active client access grant for this household — the owner may have revoked advisor access.'}
+                  </span>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (!advisorInviteInput.trim()) return;
+                      void acceptAdvisorInviteCode(advisorInviteInput.trim()).then((r) => {
+                        setAdvisorInviteMsg(
+                          r.ok
+                            ? language === 'gu'
+                              ? 'નવો ક્લાયન્ટ ઉમેરાયો.'
+                              : 'Client access activated.'
+                            : language === 'gu'
+                              ? 'અમાન્ય આમંત્રણ કોડ.'
+                              : 'Invalid or expired invite code.'
+                        );
+                        if (r.ok) setAdvisorInviteInput('');
+                      });
+                    }}
+                    className="flex items-center gap-1.5"
+                  >
+                    <input
+                      type="text"
+                      value={advisorInviteInput}
+                      onChange={(e) => setAdvisorInviteInput(e.target.value)}
+                      placeholder={language === 'gu' ? 'નવો આમંત્રણ કોડ' : 'Accept invite code'}
+                      className="rounded-lg border border-[#cfc7b8] bg-white px-2 py-1 text-xs text-[#18201d]"
+                    />
+                    <button
+                      type="submit"
+                      className="rounded-lg bg-[#064E3B] px-2.5 py-1 text-xs font-bold text-white"
+                    >
+                      {language === 'gu' ? 'જોડાઓ' : 'Join'}
+                    </button>
+                  </form>
+                  {advisorInviteMsg && <span className="w-full font-semibold">{advisorInviteMsg}</span>}
+                </div>
+              )}
             </div>
           )}
 

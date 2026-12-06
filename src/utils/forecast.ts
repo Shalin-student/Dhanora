@@ -1,4 +1,4 @@
-import type { AppLanguage, AppState, Category, Transaction } from '../types/finance';
+import type { AppLanguage, AppState, Category, Transaction, TransactionType } from '../types/finance';
 import { localizeShortDay } from '../i18n/localize';
 import {
   advanceDateByFrequency,
@@ -184,7 +184,7 @@ export interface ForecastDayPoint {
   label: string;
   balance: number;
   delta: number;
-  events: Array<{ title: string; amount: number; type: 'income' | 'expense' | 'transfer' }>;
+  events: Array<{ title: string; amount: number; type: TransactionType }>;
 }
 
 export interface CashflowForecastResult {
@@ -250,7 +250,7 @@ export function computeCashflowForecast(
   // Index scheduled events by date
   const eventsByDate = new Map<
     string,
-    Array<{ title: string; amount: number; type: 'income' | 'expense' | 'transfer' }>
+    Array<{ title: string; amount: number; type: TransactionType }>
   >();
 
   for (const rule of state.recurring) {
@@ -267,7 +267,7 @@ export function computeCashflowForecast(
       state.settings.exchangeRates
     );
 
-    if (rule.type === 'income' && fromIncluded) {
+    if ((rule.type === 'income' || rule.type === 'refund') && fromIncluded) {
       signedDelta = baseAmt;
     } else if (rule.type === 'expense' && fromIncluded) {
       signedDelta = -baseAmt;

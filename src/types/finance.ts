@@ -4,7 +4,7 @@ export type AppLanguage = 'en' | 'gu';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 
-export type TransactionType = 'income' | 'expense' | 'transfer';
+export type TransactionType = 'income' | 'expense' | 'transfer' | 'refund';
 
 export type TransactionStatus = 'cleared' | 'pending';
 
@@ -181,6 +181,7 @@ export interface Transaction {
   /** Legacy inline receipt data URL; migrated automatically into IndexedDB Receipt Vault */
   receiptDataUrl?: string;
   recurringId?: string;
+  refundOfTxId?: string;
   createdAt: string;
 }
 

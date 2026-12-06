@@ -11,6 +11,7 @@ import {
   verifyRazorpayWebhookSignature,
   verifyStripeWebhookSignature,
 } from './billing.mjs';
+import { safeHexEqual, sha256Hex } from './edge/billingCore.mjs';
 import {
   buildFeedbackAlertEmail,
   buildInviteEmail,
@@ -37,6 +38,7 @@ const MIME_TYPES = {
   '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.webp': 'image/webp',
   '.jpg': 'image/jpeg',
   '.ico': 'image/x-icon',
   '.txt': 'text/plain; charset=utf-8',
@@ -235,6 +237,12 @@ export function createSyncServer(options = {}) {
   function resolveDataTenant(req) {
     const session = resolveSession(req);
     if (session) {
+      if (
+        session.role === 'advisor' &&
+        !store.hasActiveAdvisorGrant(session.householdId, session.userId)
+      ) {
+        return { ok: false, statusCode: 403, error: 'GRANT_REVOKED' };
+      }
       return {
         ok: true,
         session,
@@ -303,7 +311,7 @@ export function createSyncServer(options = {}) {
     res.setHeader('Access-Control-Allow-Credentials', 'true');
     res.setHeader(
       'Access-Control-Allow-Headers',
-      'Content-Type, Authorization, X-Household-Sync-Key'
+      'Content-Type, Authorization, X-Household-Sync-Key, X-Operator-Key'
     );
     res.setHeader('Access-Control-Allow-Methods', 'GET, PUT, POST, DELETE, OPTIONS');
     if (req.method === 'OPTIONS') {
@@ -831,6 +839,141 @@ export function createSyncServer(options = {}) {
           }
         }
 
+        if (req.method === 'POST' && pathname === '/api/invites/accept') {
+          const session = resolveSession(req);
+          if (!session) {
+            sendJson(res, 401, { error: 'AUTH_REQUIRED' });
+            return;
+          }
+          const body = await readJsonBody(req, 16 * 1024);
+          const accepted = store.acceptInvite({
+            code: body?.code,
+            user: session,
+            rawToken: session.token,
+          });
+          if (!accepted.ok) {
+            sendJson(res, accepted.error === 'INVITE_EMAIL_MISMATCH' ? 403 : 400, {
+              error: accepted.error || 'INVALID_OR_EXPIRED_INVITE',
+            });
+            return;
+          }
+          sendJson(res, 200, accepted);
+          return;
+        }
+
+        // Advisor Multi-Client Routes & Household Owner Revocation
+        if (req.method === 'GET' && pathname === '/api/advisor/clients') {
+          const session = resolveSession(req);
+          if (!session) {
+            sendJson(res, 401, { error: 'AUTH_REQUIRED' });
+            return;
+          }
+          if (session.role !== 'advisor') {
+            sendJson(res, 403, { error: 'ADVISOR_ONLY' });
+            return;
+          }
+          sendJson(res, 200, { clients: store.listAdvisorClients(session.userId) });
+          return;
+        }
+
+        if (req.method === 'POST' && pathname === '/api/advisor/switch') {
+          const session = resolveSession(req);
+          if (!session) {
+            sendJson(res, 401, { error: 'AUTH_REQUIRED' });
+            return;
+          }
+          if (session.role !== 'advisor') {
+            sendJson(res, 403, { error: 'ADVISOR_ONLY' });
+            return;
+          }
+          const body = await readJsonBody(req, 8 * 1024);
+          const switched = store.switchAdvisorSessionHousehold(
+            session.token,
+            String(body?.householdId || '').trim(),
+            session.userId
+          );
+          if (!switched.ok) {
+            sendJson(res, 403, { error: switched.error || 'GRANT_REVOKED' });
+            return;
+          }
+          sendJson(res, 200, { ok: true, session: switched.session });
+          return;
+        }
+
+        if (req.method === 'GET' && pathname === '/api/household/grants') {
+          const session = resolveSession(req);
+          if (!session) {
+            sendJson(res, 401, { error: 'AUTH_REQUIRED' });
+            return;
+          }
+          if (session.role !== 'admin') {
+            sendJson(res, 403, { error: 'ADMIN_ONLY' });
+            return;
+          }
+          sendJson(res, 200, { grants: store.listHouseholdAdvisorGrants(session.householdId) });
+          return;
+        }
+
+        if (req.method === 'POST' && pathname.startsWith('/api/household/grants/') && pathname.endsWith('/revoke')) {
+          const session = resolveSession(req);
+          if (!session) {
+            sendJson(res, 401, { error: 'AUTH_REQUIRED' });
+            return;
+          }
+          if (session.role !== 'admin') {
+            sendJson(res, 403, { error: 'ADMIN_ONLY' });
+            return;
+          }
+          const grantId = decodeURIComponent(
+            pathname.slice('/api/household/grants/'.length, -'/revoke'.length)
+          ).trim();
+          const revoked = store.revokeAdvisorGrant(session.householdId, grantId, session.userId);
+          if (!revoked.ok) {
+            sendJson(res, 404, { error: 'GRANT_NOT_FOUND' });
+            return;
+          }
+          broadcastEvent(session.householdId, 'grant_revoked', { grantId });
+          sendJson(res, 200, revoked);
+          return;
+        }
+
+        if (pathname === '/api/operator/cases' || pathname.startsWith('/api/operator/cases/')) {
+          const operatorSecret = String(env.OPERATOR_API_KEY || '').trim();
+          if (!operatorSecret) {
+            sendJson(res, 503, { error: 'OPERATOR_API_NOT_CONFIGURED' });
+            return;
+          }
+          const supplied = String(req.headers['x-operator-key'] || '').trim();
+          const [expectedHash, suppliedHash] = await Promise.all([
+            sha256Hex(operatorSecret),
+            sha256Hex(supplied),
+          ]);
+          if (!supplied || !safeHexEqual(suppliedHash, expectedHash)) {
+            sendJson(res, 401, { error: 'UNAUTHORIZED_OPERATOR' });
+            return;
+          }
+          if (req.method === 'GET' && pathname === '/api/operator/cases') {
+            const statusFilter = url.searchParams.get('status');
+            sendJson(res, 200, { ok: true, cases: store.listSupportCases(statusFilter) });
+            return;
+          }
+          if (req.method === 'PATCH' && pathname.startsWith('/api/operator/cases/')) {
+            const caseId = decodeURIComponent(pathname.slice('/api/operator/cases/'.length)).trim();
+            const body = await readJsonBody(req, 16 * 1024);
+            const updated = store.updateSupportCase(caseId, {
+              status: body?.status,
+              operatorNote: body?.operatorNote,
+              actor: 'operator',
+            });
+            if (!updated) {
+              sendJson(res, 404, { error: 'CASE_NOT_FOUND' });
+              return;
+            }
+            sendJson(res, 200, { ok: true, supportCase: updated });
+            return;
+          }
+        }
+
         if (pathname === '/api/feedback') {
           const session = resolveSession(req);
           if (req.method === 'GET') {
@@ -851,21 +994,29 @@ export function createSyncServer(options = {}) {
             const category = String(body?.category ?? 'general').trim();
             const userEmail = session?.email || (body?.email ? String(body.email).trim() : null);
             const userName = session?.name || (body?.name ? String(body.name).trim() : 'Guest User');
+            const supportCase = store.createSupportCase({
+              householdId: session?.householdId ?? null,
+              userId: session?.userId ?? null,
+              category,
+              message,
+              appVersion: body?.appVersion ? String(body.appVersion) : '1.0.0',
+              pagePath: body?.pageView ? String(body.pageView) : null,
+            });
             const saved = store.saveFeedback({
               householdId: session?.householdId ?? null,
               userId: session?.userId ?? null,
               userEmail,
               userName,
               category,
-              message,
+              message: supportCase.messageRedacted,
               pageView: body?.pageView ? String(body.pageView) : null,
             });
             if (env.RESEND_API_KEY) {
               const mail = buildFeedbackAlertEmail({
                 userName,
                 userEmail,
-                category,
-                message,
+                category: `${category} (${supportCase.refCode})`,
+                message: supportCase.messageRedacted,
                 pageView: body?.pageView,
               });
               void sendTransactionalEmail({
@@ -876,7 +1027,12 @@ export function createSyncServer(options = {}) {
                 env,
               });
             }
-            sendJson(res, 200, { ok: true, id: saved.id });
+            sendJson(res, 200, {
+              ok: true,
+              id: saved.id,
+              refCode: supportCase.refCode,
+              redacted: true,
+            });
             return;
           }
         }

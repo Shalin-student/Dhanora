@@ -427,7 +427,7 @@ export function computeInsuranceAdequacy(options: {
     let bal = acc.initialBalance;
     for (const tx of options.transactions) {
       if (tx.accountId === acc.id) {
-        if (tx.type === 'income') bal += tx.amount;
+        if (tx.type === 'income' || tx.type === 'refund') bal += tx.amount;
         else bal -= tx.amount;
       }
       if (tx.type === 'transfer' && tx.toAccountId === acc.id) bal += tx.amount;

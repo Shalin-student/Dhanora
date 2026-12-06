@@ -59,11 +59,47 @@ export interface PendingOrderRecord {
   amountMinor: number;
 }
 
+export interface AdvisorGrantRecord {
+  id: string;
+  householdId: string;
+  advisorUserId: string;
+  advisorEmail: string;
+  advisorName: string;
+  grantedByUserId?: string | null;
+  status: string;
+  grantedAt: string;
+  revokedAt?: string | null;
+}
+
+export interface AdvisorClientRecord {
+  grantId: string;
+  householdId: string;
+  householdName: string;
+  planTier: string;
+  status: string;
+  grantedAt: string;
+  lastSyncedAt?: string | null;
+}
+
+export interface SupportCaseRecord {
+  id: string;
+  refCode: string;
+  category: string;
+  messageRedacted: string;
+  appVersion?: string | null;
+  pagePath?: string | null;
+  status: string;
+  operatorNote?: string | null;
+  createdAt: string;
+  updatedAt?: string;
+}
+
 export interface InviteRecord {
   code: string;
   householdId: string;
   role: string;
   invitedEmail: string | null;
+  createdByUserId?: string | null;
   expiresAt: string;
   usedAt?: string | null;
   householdName?: string;
@@ -178,6 +214,44 @@ export interface SyncDatabase {
   }) => InviteRecord;
   getInviteByCode: (code: string) => InviteRecord | null;
   listInvites: (householdId: string) => Array<Record<string, unknown>>;
+  acceptInvite: (input: {
+    code: string;
+    user: { userId: string; email: string; name: string };
+    rawToken?: string;
+  }) => Record<string, unknown>;
+  grantAdvisorAccess: (input: {
+    householdId: string;
+    advisorUserId: string;
+    advisorEmail: string;
+    advisorName: string;
+    grantedByUserId?: string | null;
+  }) => AdvisorGrantRecord;
+  hasActiveAdvisorGrant: (householdId: string, advisorUserId: string) => boolean;
+  listAdvisorClients: (advisorUserId: string) => AdvisorClientRecord[];
+  listHouseholdAdvisorGrants: (householdId: string) => AdvisorGrantRecord[];
+  revokeAdvisorGrant: (
+    householdId: string,
+    grantId: string,
+    revokedByUserId?: string | null
+  ) => { ok: boolean; grantId: string; revokedAt: string };
+  switchAdvisorSessionHousehold: (
+    rawToken: string,
+    targetHouseholdId: string,
+    advisorUserId: string
+  ) => { ok: true; session: Record<string, unknown> } | { ok: false; error: string };
+  createSupportCase: (input: {
+    householdId?: string | null;
+    userId?: string | null;
+    category: string;
+    message: string;
+    appVersion?: string | null;
+    pagePath?: string | null;
+  }) => SupportCaseRecord;
+  listSupportCases: (statusFilter?: string | null) => SupportCaseRecord[];
+  updateSupportCase: (
+    caseId: string,
+    input: { status?: string; operatorNote?: string; actor?: string }
+  ) => SupportCaseRecord | null;
   deleteHouseholdCascade: (householdId: string) => boolean;
   close: () => void;
 }

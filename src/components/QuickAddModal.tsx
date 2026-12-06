@@ -11,7 +11,7 @@ import type {
 } from '../types/finance';
 import { CURRENCY_META } from '../utils/currency';
 import { matchMerchantRule } from '../utils/automation';
-import { todayISO } from '../utils/calculations';
+import { allocateMinorUnitsEvenly, fromMinorUnits, todayISO, toMinorUnits } from '../utils/calculations';
 import { formatBytes, processReceiptFile } from '../utils/image';
 import { formatIndianScaleHint, parseAmountShorthand } from '../utils/planners';
 import { filterAccountsForActor } from '../utils/permissions';
@@ -63,6 +63,7 @@ export const QuickAddModal: React.FC = () => {
   const [categoryId, setCategoryId] = useState('');
   const [accountId, setAccountId] = useState('');
   const [toAccountId, setToAccountId] = useState('');
+  const [refundOfTxId, setRefundOfTxId] = useState('');
   const [memberId, setMemberId] = useState('');
   const [status, setStatus] = useState<TransactionStatus>('cleared');
   const [tagsText, setTagsText] = useState('');
@@ -127,6 +128,7 @@ export const QuickAddModal: React.FC = () => {
       setCategoryId(editingTransaction.categoryId);
       setAccountId(editingTransaction.accountId);
       setToAccountId(editingTransaction.toAccountId ?? state.accounts[1]?.id ?? '');
+      setRefundOfTxId(editingTransaction.refundOfTxId ?? '');
       setMemberId(editingTransaction.memberId);
       setStatus(editingTransaction.status);
       setTagsText(editingTransaction.tags.join(', '));
@@ -161,6 +163,7 @@ export const QuickAddModal: React.FC = () => {
       setCategoryId(defaultExpenseCat);
       setAccountId(availableAccounts[0]?.id ?? state.accounts[0]?.id ?? '');
       setToAccountId(availableAccounts[1]?.id ?? availableAccounts[0]?.id ?? '');
+      setRefundOfTxId('');
       setMemberId(roleCapabilities.isDependent ? activeProfile.id : state.members[0]?.id ?? '');
       setStatus('cleared');
       setTagsText('');
@@ -260,6 +263,9 @@ export const QuickAddModal: React.FC = () => {
     if (matching.length > 0) {
       setCategoryId(matching[0].id);
     }
+    if (nextType !== 'refund') {
+      setRefundOfTxId('');
+    }
     if (nextType !== 'expense') {
       setEnableCategorySplit(false);
       setEnableMemberSplit(false);
@@ -270,12 +276,12 @@ export const QuickAddModal: React.FC = () => {
     const num = parseFloat(amount) || 0;
     const activeMembers = state.members.filter((m) => m.role !== 'shared');
     if (activeMembers.length === 0 || num <= 0) return;
-    const each = Number((num / activeMembers.length).toFixed(2));
+    const sharesMinor = allocateMinorUnitsEvenly(toMinorUnits(num), activeMembers.length);
     setEnableMemberSplit(true);
     setMemberSplits(
-      activeMembers.map((m) => ({
+      activeMembers.map((m, idx) => ({
         memberId: m.id,
-        amount: each,
+        amount: fromMinorUnits(sharesMinor[idx] ?? 0),
         settled: m.id === memberId,
       }))
     );
@@ -368,6 +374,7 @@ export const QuickAddModal: React.FC = () => {
             : categoryId,
         accountId,
         toAccountId: type === 'transfer' ? toAccountId : undefined,
+        refundOfTxId: type === 'refund' && refundOfTxId ? refundOfTxId : undefined,
         memberId,
         categorySplits: enableCategorySplit && categorySplits.length > 0 ? categorySplits : undefined,
         memberSplits: enableMemberSplit && memberSplits.length > 0 ? memberSplits : undefined,
@@ -435,8 +442,8 @@ export const QuickAddModal: React.FC = () => {
         </div>
 
         {/* Type Tabs */}
-        <div className="mb-4 grid grid-cols-3 gap-1.5 rounded-xl border border-[#d7cfc2]/80 bg-[#f2ede3] p-1 dark:border-[#2a3b35] dark:bg-[#1b2925]">
-          {(['expense', 'income', 'transfer'] as TransactionType[]).map((txT) => {
+        <div className="mb-4 grid grid-cols-4 gap-1 rounded-xl border border-[#d7cfc2]/80 bg-[#f2ede3] p-1 dark:border-[#2a3b35] dark:bg-[#1b2925]">
+          {(['expense', 'income', 'transfer', 'refund'] as TransactionType[]).map((txT) => {
             const active = type === txT;
             return (
               <button
@@ -444,12 +451,14 @@ export const QuickAddModal: React.FC = () => {
                 type="button"
                 aria-pressed={active}
                 onClick={() => handleTypeChange(txT)}
-                className={`min-h-[40px] rounded-lg py-1.5 text-xs font-semibold capitalize transition sm:text-sm ${
+                className={`min-h-[40px] rounded-lg px-1 py-1.5 text-xs font-semibold capitalize transition sm:text-sm ${
                   active
                     ? txT === 'income'
                       ? 'bg-[#003527] text-white shadow-xs'
                       : txT === 'expense'
                       ? 'bg-[#904d00] text-white shadow-xs'
+                      : txT === 'refund'
+                      ? 'bg-[#059669] text-white shadow-xs'
                       : 'bg-[#0F766E] text-white shadow-xs'
                     : 'text-[#4a544f] hover:text-[#18201d] dark:text-[#b7c4be] dark:hover:text-white'
                 }`}
@@ -459,6 +468,45 @@ export const QuickAddModal: React.FC = () => {
             );
           })}
         </div>
+
+        {type === 'refund' && (
+          <div className="mb-3 rounded-xl border border-[#059669]/25 bg-[#b0f0d6]/25 p-3 text-xs dark:border-[#059669]/40 dark:bg-[#064E3B]/25">
+            <label className="mb-1 block font-semibold text-[#003527] dark:text-[#b0f0d6]">
+              {language === 'gu'
+                ? 'મૂળ ખર્ચ સાથે જોડો (વૈકલ્પિક)'
+                : 'Link to original purchase (optional)'}
+            </label>
+            <select
+              value={refundOfTxId}
+              onChange={(e) => {
+                const origId = e.target.value;
+                setRefundOfTxId(origId);
+                const orig = state.transactions.find((item) => item.id === origId);
+                if (orig) {
+                  setCategoryId(orig.categoryId);
+                  setAccountId(orig.accountId);
+                  if (!merchant.trim()) {
+                    setMerchant(`${orig.merchant} Refund`);
+                  }
+                }
+              }}
+              className="min-h-[38px] w-full rounded-lg border border-[#cfc7b8] bg-white px-2.5 py-1.5 text-xs text-[#18201d] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-white"
+            >
+              <option value="">
+                {language === 'gu' ? 'કોઈ સીધું જોડાણ નથી (સામાન્ય રિફંડ)' : 'Standalone purchase refund'}
+              </option>
+              {state.transactions
+                .filter((item) => item.type === 'expense')
+                .slice(0, 20)
+                .map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.date} · {item.merchant} ({CURRENCY_META[item.currency]?.symbol ?? ''}
+                    {item.amount})
+                  </option>
+                ))}
+            </select>
+          </div>
+        )}
 
         {/* Optional Local UPI / Bank SMS Quick-Paste */}
         {!editingTransaction && (

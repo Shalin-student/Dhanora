@@ -100,15 +100,19 @@ import {
   saveReceiptRecord,
 } from '../storage/repository';
 import {
+  acceptServerInvite,
   checkSyncHealth,
   deleteServerReceipt,
   fetchAuthStatus,
   fetchServerReceipt,
   fetchServerState,
   fetchSyncHealthDetails,
+  listAdvisorClients,
   pushServerReceipt,
   pushServerState,
   subscribeToSyncEvents,
+  switchAdvisorClient,
+  type AdvisorClientSummary,
   type SyncClientConfig,
 } from '../storage/syncClient';
 
@@ -364,6 +368,10 @@ export interface FinanceContextValue {
   syncRevision: number;
   lastSyncedAt: string | null;
   syncConflict: SyncConflictInfo | null;
+  advisorClients: AdvisorClientSummary[];
+  advisorGrantRevoked: boolean;
+  switchAdvisorHousehold: (householdId: string) => Promise<boolean>;
+  acceptAdvisorInviteCode: (code: string) => Promise<{ ok: boolean; error?: string }>;
   syncNow: (forcePush?: boolean, notifyOnOffline?: boolean) => Promise<void>;
   resolveSyncConflict: (strategy: 'load-server' | 'keep-local') => Promise<void>;
   downloadEmergencyBackup: () => void;
@@ -642,6 +650,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [syncConflict, setSyncConflict] = useState<SyncConflictInfo | null>(null);
   const syncConflictRef = useRef<SyncConflictInfo | null>(null);
   syncConflictRef.current = syncConflict;
+  const [advisorClients, setAdvisorClients] = useState<AdvisorClientSummary[]>([]);
+  const [advisorGrantRevoked, setAdvisorGrantRevoked] = useState(false);
   const clientIdRef = useRef(`tab-${Math.random().toString(36).slice(2, 9)}`);
   const suppressNextPushRef = useRef(false);
   const pendingAuditRef = useRef<{
@@ -1164,6 +1174,18 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
           },
         });
       }
+      if (serverSess.role === 'advisor' && !serverSess.isDemo) {
+        const clients = await listAdvisorClients(getSyncConfig());
+        if (clients) {
+          setAdvisorClients(clients);
+          setAdvisorGrantRevoked(
+            !clients.some((c) => c.householdId === serverSess.householdId)
+          );
+        }
+      } else {
+        setAdvisorClients([]);
+        setAdvisorGrantRevoked(false);
+      }
     }
   }, [getSyncConfig]);
 
@@ -1245,6 +1267,62 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [persistRevision]
   );
 
+  const switchAdvisorHousehold = useCallback(
+    async (targetHouseholdId: string): Promise<boolean> => {
+      const cfg = getSyncConfig();
+      const switched = await switchAdvisorClient(cfg, targetHouseholdId);
+      if (!switched.ok || !switched.session) {
+        if (switched.error === 'GRANT_REVOKED') {
+          setAdvisorGrantRevoked(true);
+        }
+        return false;
+      }
+      persistAuthSession(switched.session);
+      setAuthSession(switched.session);
+      authSessionRef.current = switched.session;
+      setAdvisorGrantRevoked(false);
+      const nextCfg: SyncClientConfig = {
+        ...cfg,
+        authToken: switched.session.token || cfg.authToken,
+      };
+      const snap = await fetchServerState(nextCfg);
+      if (snap?.state) {
+        await applyRemoteSnapshot(snap.state, snap.revision, snap.activity, snap.updatedAt);
+      }
+      const clients = await listAdvisorClients(nextCfg);
+      if (clients) setAdvisorClients(clients);
+      pushToast(
+        (stateRef.current.settings.language ?? 'en') === 'gu'
+          ? `ક્લાયન્ટ ખાતું બદલ્યું: ${switched.session.householdName}`
+          : `Switched client workspace: ${switched.session.householdName}`
+      );
+      return true;
+    },
+    [getSyncConfig, applyRemoteSnapshot, pushToast]
+  );
+
+  const acceptAdvisorInviteCode = useCallback(
+    async (code: string): Promise<{ ok: boolean; error?: string }> => {
+      const cfg = getSyncConfig();
+      const res = await acceptServerInvite(cfg, code);
+      if (!res.ok) return { ok: false, error: res.error };
+      if (res.session) {
+        persistAuthSession(res.session);
+        setAuthSession(res.session);
+        authSessionRef.current = res.session;
+      }
+      setAdvisorGrantRevoked(false);
+      const clients = await listAdvisorClients(cfg);
+      if (clients) setAdvisorClients(clients);
+      const snap = await fetchServerState(cfg);
+      if (snap?.state) {
+        await applyRemoteSnapshot(snap.state, snap.revision, snap.activity, snap.updatedAt);
+      }
+      return { ok: true };
+    },
+    [getSyncConfig, applyRemoteSnapshot]
+  );
+
   const syncNow = useCallback(
     async (forcePush = false, notifyOnOffline = false) => {
       if (stateRef.current.settings.syncEnabled === false) {
@@ -1279,6 +1357,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       if (actor.role === 'advisor') {
         const remote = await fetchServerState(config);
         if (remote?.state) {
+          setAdvisorGrantRevoked(false);
           await applyRemoteSnapshot(
             remote.state,
             remote.revision,
@@ -1286,6 +1365,15 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
             remote.updatedAt
           );
         } else {
+          if (authSessionRef.current && !authSessionRef.current.isDemo) {
+            const clients = await listAdvisorClients(config);
+            if (clients) {
+              setAdvisorClients(clients);
+              setAdvisorGrantRevoked(
+                !clients.some((c) => c.householdId === authSessionRef.current?.householdId)
+              );
+            }
+          }
           setSyncStatus('synced');
         }
         return;
@@ -2805,6 +2893,10 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     syncRevision,
     lastSyncedAt,
     syncConflict,
+    advisorClients,
+    advisorGrantRevoked,
+    switchAdvisorHousehold,
+    acceptAdvisorInviteCode,
     syncNow,
     resolveSyncConflict,
     downloadEmergencyBackup,

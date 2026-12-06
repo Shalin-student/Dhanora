@@ -61,27 +61,57 @@ export function advanceDateByFrequency(dateStr: string, frequency: RecurrenceFre
   return `${ny}-${nm}-${nd}`;
 }
 
+export function toMinorUnits(amount: number): number {
+  if (!Number.isFinite(amount)) return 0;
+  return Math.round(amount * 100);
+}
+
+export function fromMinorUnits(minor: number): number {
+  if (!Number.isFinite(minor)) return 0;
+  return Number((minor / 100).toFixed(2));
+}
+
+export function allocateMinorUnitsEvenly(totalMinor: number, count: number): number[] {
+  if (count <= 0) return [];
+  const cleanTotal = Math.round(totalMinor);
+  const base = Math.trunc(cleanTotal / count);
+  let remainder = cleanTotal - base * count;
+  return Array.from({ length: count }, () => {
+    if (remainder > 0) {
+      remainder -= 1;
+      return base + 1;
+    }
+    if (remainder < 0) {
+      remainder += 1;
+      return base - 1;
+    }
+    return base;
+  });
+}
+
 /**
- * Computes current account balance from initialBalance + transactions (optionally restricted to cleared items).
+ * Computes current account balance in exact integer minor units (paise/cents)
+ * from initialBalance + transactions (optionally restricted to cleared items).
  */
 export function computeAccountBalance(
   account: Account,
   transactions: Transaction[],
   clearedOnly = false
 ): number {
-  let balance = account.initialBalance;
+  let balanceMinor = toMinorUnits(account.initialBalance);
   for (const tx of transactions) {
     if (clearedOnly && tx.status !== 'cleared') continue;
+    const amtMinor = toMinorUnits(tx.amount);
     if (tx.accountId === account.id) {
-      if (tx.type === 'income') balance += tx.amount;
-      else if (tx.type === 'expense') balance -= tx.amount;
-      else if (tx.type === 'transfer') balance -= tx.amount;
+      if (tx.type === 'income' || tx.type === 'refund') balanceMinor += amtMinor;
+      else if (tx.type === 'expense') balanceMinor -= amtMinor;
+      else if (tx.type === 'transfer') balanceMinor -= amtMinor;
     }
     if (tx.type === 'transfer' && tx.toAccountId === account.id) {
-      balance += tx.amount;
+      balanceMinor += amtMinor;
     }
   }
-  return Number(balance.toFixed(2));
+  return fromMinorUnits(balanceMinor);
 }
 
 export function computeClearedAccountBalance(account: Account, transactions: Transaction[]): number {
@@ -153,24 +183,29 @@ export function computeMonthlySummary(
   monthKey: string,
   memberFilterId: string | 'all' = 'all'
 ): MonthlySummary {
-  let income = 0;
-  let expense = 0;
+  let incomeMinor = 0;
+  let expenseMinor = 0;
 
   for (const tx of transactions) {
     if (monthKeyFromDate(tx.date) !== monthKey) continue;
     if (memberFilterId !== 'all' && tx.memberId !== memberFilterId) continue;
-    if (tx.type === 'income') income += tx.baseAmount;
-    else if (tx.type === 'expense') expense += tx.baseAmount;
+    const baseMinor = toMinorUnits(tx.baseAmount);
+    if (tx.type === 'income') incomeMinor += baseMinor;
+    else if (tx.type === 'expense') expenseMinor += baseMinor;
+    else if (tx.type === 'refund') expenseMinor -= baseMinor;
   }
 
-  const netSavings = income - expense;
-  const savingsRate = income > 0 ? Math.round((netSavings / income) * 1000) / 10 : 0;
+  const netMinor = incomeMinor - expenseMinor;
+  const income = fromMinorUnits(incomeMinor);
+  const expense = fromMinorUnits(expenseMinor);
+  const netSavings = fromMinorUnits(netMinor);
+  const savingsRate = incomeMinor > 0 ? Math.round((netMinor / incomeMinor) * 1000) / 10 : 0;
 
   return {
     month: monthKey,
-    income: Number(income.toFixed(2)),
-    expense: Number(expense.toFixed(2)),
-    netSavings: Number(netSavings.toFixed(2)),
+    income,
+    expense,
+    netSavings,
     savingsRate,
   };
 }
@@ -182,22 +217,36 @@ export function computeCategorySpending(
   type: 'expense' | 'income' = 'expense',
   memberFilterId: string | 'all' = 'all'
 ): Array<{ category: Category; spent: number; budget: number; percentage: number }> {
-  const spentMap = new Map<string, number>();
+  const spentMinorMap = new Map<string, number>();
 
   for (const tx of transactions) {
-    if (tx.type !== type) continue;
     if (monthKeyFromDate(tx.date) !== monthKey) continue;
     if (memberFilterId !== 'all' && tx.memberId !== memberFilterId) continue;
 
-    for (const part of getEffectiveCategoryAmounts(tx)) {
-      spentMap.set(part.categoryId, (spentMap.get(part.categoryId) ?? 0) + part.amount);
+    if (type === 'expense') {
+      if (tx.type !== 'expense' && tx.type !== 'refund') continue;
+      const sign = tx.type === 'refund' ? -1 : 1;
+      for (const part of getEffectiveCategoryAmounts(tx)) {
+        spentMinorMap.set(
+          part.categoryId,
+          (spentMinorMap.get(part.categoryId) ?? 0) + sign * toMinorUnits(part.amount)
+        );
+      }
+    } else {
+      if (tx.type !== 'income') continue;
+      for (const part of getEffectiveCategoryAmounts(tx)) {
+        spentMinorMap.set(
+          part.categoryId,
+          (spentMinorMap.get(part.categoryId) ?? 0) + toMinorUnits(part.amount)
+        );
+      }
     }
   }
 
   return categories
     .filter((c) => c.type === type)
     .map((category) => {
-      const spent = Number((spentMap.get(category.id) ?? 0).toFixed(2));
+      const spent = fromMinorUnits(spentMinorMap.get(category.id) ?? 0);
       const budget = category.budgetLimit ?? 0;
       const percentage = budget > 0 ? Math.round((spent / budget) * 100) : 0;
       return { category, spent, budget, percentage };
@@ -219,20 +268,25 @@ export function computeCategoryEntries(
 ): CategoryEntryItem[] {
   const entries: CategoryEntryItem[] = [];
   for (const tx of transactions) {
-    if (tx.type !== type) continue;
+    const isMatch =
+      type === 'expense'
+        ? tx.type === 'expense' || tx.type === 'refund'
+        : tx.type === 'income';
+    if (!isMatch) continue;
     if (monthKeyFromDate(tx.date) !== monthKey) continue;
     if (memberFilterId !== 'all' && tx.memberId !== memberFilterId) continue;
 
-    let matchedAmount = 0;
+    let matchedMinor = 0;
     for (const part of getEffectiveCategoryAmounts(tx)) {
       if (part.categoryId === categoryId) {
-        matchedAmount += part.amount;
+        matchedMinor += toMinorUnits(part.amount);
       }
     }
-    if (matchedAmount > 0) {
+    if (matchedMinor > 0) {
+      const sign = tx.type === 'refund' ? -1 : 1;
       entries.push({
         tx,
-        amount: Number(matchedAmount.toFixed(2)),
+        amount: sign * fromMinorUnits(matchedMinor),
       });
     }
   }
@@ -263,14 +317,15 @@ export function compute503020Breakdown(
   };
 
   for (const tx of transactions) {
-    if (tx.type !== 'expense') continue;
+    if (tx.type !== 'expense' && tx.type !== 'refund') continue;
     if (monthKeyFromDate(tx.date) !== monthKey) continue;
     if (memberFilterId !== 'all' && tx.memberId !== memberFilterId) continue;
+    const sign = tx.type === 'refund' ? -1 : 1;
 
     for (const part of getEffectiveCategoryAmounts(tx)) {
       const cat = categoryMap.get(part.categoryId);
       const bucket = cat?.bucket ?? 'wants';
-      buckets[bucket] += part.amount;
+      buckets[bucket] += sign * part.amount;
     }
   }
 
@@ -317,6 +372,7 @@ export function computeMemberSummaries(
     if (inMonth && entry) {
       if (tx.type === 'income') entry.income += tx.baseAmount;
       if (tx.type === 'expense') entry.expense += tx.baseAmount;
+      if (tx.type === 'refund') entry.expense -= tx.baseAmount;
     }
 
     // Shared member split settlement tracking across all unsettled transactions

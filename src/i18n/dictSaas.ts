@@ -217,8 +217,8 @@ export const DICT_SAAS = {
   // Auth Pages (Sign In / Sign Up)
   'auth.backHome': { en: 'Back to Home', gu: 'હોમપેજ પર પાછા' },
   'auth.trustBadge': {
-    en: 'Salted SHA-256 Auth • Role Auto-Detection',
-    gu: 'સુરક્ષિત SHA-256 લોગિન • ભૂમિકા ઓટો-ઓળખ',
+    en: 'PBKDF2-SHA256 Protected • Role Auto-Detection',
+    gu: 'PBKDF2-SHA256 સુરક્ષિત લોગિન • ભૂમિકા ઓટો-ઓળખ',
   },
   'auth.signinTitle': { en: 'Sign in to your household', gu: 'તમારા પરિવાર ખાતામાં સાઇન ઇન કરો' },
   'auth.signupTitle': { en: 'Create your household account', gu: 'તમારું પરિવાર ખાતું બનાવો' },
@@ -582,7 +582,7 @@ export const DICT_SAAS = {
   'legal.tocLabel': { en: 'Jump to section', gu: 'વિભાગ પર જાઓ' },
   'legal.contactDirectEmail': { en: 'Email Support Desk', gu: 'સપોર્ટ ઇમેઇલ મોકલો' },
   'legal.privacyBody1': {
-    en: 'Dhanora (ધનોરા) stores no banking logins, netbanking passwords, PINs, or OTPs. Your family ledger lives locally in IndexedDB and optionally syncs end-to-server into your isolated SQLite household partition protected by HttpOnly sessions and salted SHA-256 credentials.',
+    en: 'Dhanora (ધનોરા) stores no banking logins, netbanking passwords, PINs, or OTPs. Your family ledger lives locally in IndexedDB and optionally syncs end-to-server into your isolated SQLite household partition protected by HttpOnly sessions and PBKDF2-SHA256 (210,000-iteration) credentials.',
     gu: 'Dhanora (ધનોરા) ક્યારેય તમારા બેંક લોગિન, પાસવર્ડ, PIN કે OTP સંગ્રહિત કરતું નથી. તમારો ડેટા સ્થાનિક IndexedDB અને અલગ સુરક્ષિત SQLite પરિવાર ખાતામાં સુરક્ષિત રહે છે.',
   },
   'legal.privacyBody2': {
@@ -633,8 +633,8 @@ export const DICT_SAAS = {
   },
   'auth.trustCard2Title': { en: 'Isolated Household Vault', gu: 'અલગ પરિવાર તિજોરી' },
   'auth.trustCard2Desc': {
-    en: 'Salted SHA-256 auth + HttpOnly sessions keep every family completely separate.',
-    gu: 'સુરક્ષિત SHA-256 લોગિન અને અલગ ક્લાઉડ ડેટાબેઝ સુરક્ષા.',
+    en: 'PBKDF2-SHA256 adaptive password hashing + HttpOnly sessions keep every family completely separate.',
+    gu: 'PBKDF2-SHA256 લોગિન અને અલગ ક્લાઉડ ડેટાબેઝ સુરક્ષા.',
   },
   'auth.trustCard3Title': { en: 'Role-Scoped Privacy', gu: 'ભૂમિકા મુજબ ગોપનીયતા' },
   'auth.trustCard3Desc': {

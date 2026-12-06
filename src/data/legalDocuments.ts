@@ -106,11 +106,11 @@ export const LEGAL_DOCUMENT_SECTIONS: Record<PublicLegalPage, LegalSectionBlock[
       headingEn: '5. Security Controls, Retention & Children Privacy',
       headingGu: '૫. સુરક્ષા પગલાં, ડેટા જાળવણી અને બાળકોની સુરક્ષા',
       paragraphsEn: [
-        'All passwords and optional vault lock PINs are salted and hashed (PBKDF2 / SHA-256). Data in transit is encrypted over HTTPS/TLS. You retain full control over retention: delete individual items anytime or erase your entire household partition immediately from Settings.',
+        'All passwords are protected with OWASP-grade PBKDF2-SHA256 adaptive hashing (210,000 iterations with per-account random salts), and optional vault lock PINs are salted and hashed locally. Data in transit is encrypted over HTTPS/TLS. You retain full control over retention: delete individual items anytime or erase your entire household partition immediately from Settings.',
         'Dhanora (ધનોરા) does not knowingly allow children under 13 (or applicable minor age) to self-register independently. Supervised Dependent profiles may only be invited and managed directly by a verified adult Household Admin.',
       ],
       paragraphsGu: [
-        'તમામ પાસવર્ડ અને વૉલ્ટ લોક PIN સોલ્ટેડ SHA-256 વડે સુરક્ષિત હોય છે અને તમામ ડેટા TLS એન્ક્રિપ્શનથી સુરક્ષિત છે. તમે સેટિંગ્સમાંથી ગમે ત્યારે તમારો સમગ્ર ડેટા કાયમી દૂર કરી શકો છો.',
+        'તમામ પાસવર્ડ PBKDF2-SHA256 (210,000 રાઉન્ડ અને અલગ સોલ્ટ) વડે તથા વૉલ્ટ લોક PIN સોલ્ટેડ હેશ વડે સુરક્ષિત હોય છે અને તમામ ડેટા TLS એન્ક્રિપ્શનથી સુરક્ષિત છે. તમે સેટિંગ્સમાંથી ગમે ત્યારે તમારો સમગ્ર ડેટા કાયમી દૂર કરી શકો છો.',
         '13 વર્ષથી નાના બાળકો સ્વતંત્ર રીતે ખાતું બનાવી શકતા નથી; માત્ર પુખ્ત પરિવાર એડમિન આમંત્રણ કોડ દ્વારા સુરક્ષિત આશ્રિત પ્રોફાઇલ ઉમેરી શકે છે.',
       ],
     },

@@ -103,14 +103,15 @@ export function computeFinancialYearSummary(
       totalIncome += tx.baseAmount;
       const cur = incTotals.get(tx.categoryId) ?? { total: 0, count: 0 };
       incTotals.set(tx.categoryId, { total: cur.total + tx.baseAmount, count: cur.count + 1 });
-    } else if (tx.type === 'expense') {
-      totalExpense += tx.baseAmount;
+    } else if (tx.type === 'expense' || tx.type === 'refund') {
+      const sign = tx.type === 'refund' ? -1 : 1;
+      totalExpense += sign * tx.baseAmount;
       const cur = expTotals.get(tx.categoryId) ?? { total: 0, count: 0 };
-      expTotals.set(tx.categoryId, { total: cur.total + tx.baseAmount, count: cur.count + 1 });
+      expTotals.set(tx.categoryId, { total: cur.total + sign * tx.baseAmount, count: cur.count + 1 });
 
       const bucketKey = classifyTaxBucket(catMap.get(tx.categoryId));
       const b = bucketMap.get(bucketKey)!;
-      b.total += tx.baseAmount;
+      b.total += sign * tx.baseAmount;
       b.txCount += 1;
     }
   }

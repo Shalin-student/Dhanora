@@ -343,10 +343,12 @@ export const DashboardView: React.FC = () => {
                     </div>
                     <div
                       className={`font-numeric font-semibold ${
-                        tx.type === 'income' ? 'text-[#10B981]' : 'text-[#18201d] dark:text-white'
+                        tx.type === 'income' || tx.type === 'refund'
+                          ? 'text-[#10B981]'
+                          : 'text-[#18201d] dark:text-white'
                       }`}
                     >
-                      {tx.type === 'income' ? '+' : '-'}
+                      {tx.type === 'income' || tx.type === 'refund' ? '+' : '-'}
                       {formatMoney(tx.amount, tx.currency, privacyMode)}
                     </div>
                   </div>
@@ -1517,7 +1519,7 @@ export const DashboardView: React.FC = () => {
                     <div className="flex items-center gap-3">
                       <div
                         className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-base ${
-                          tx.type === 'income'
+                          tx.type === 'income' || tx.type === 'refund'
                             ? 'bg-[#064E3B]/10 dark:bg-[#064E3B]/40'
                             : 'bg-[#FEF3C7] dark:bg-[#904d00]/35'
                         }`}
@@ -1542,15 +1544,19 @@ export const DashboardView: React.FC = () => {
                     <div className="ml-3 flex shrink-0 flex-col items-end gap-0.5">
                       <div
                         className={`font-numeric whitespace-nowrap text-sm font-semibold ${
-                          tx.type === 'income'
+                          tx.type === 'income' || tx.type === 'refund'
                             ? 'text-[#10B981]'
                             : tx.type === 'transfer'
                             ? 'text-[#0F766E] dark:text-[#6ac0b6]'
                             : 'text-[#18201d] dark:text-white'
                         }`}
                       >
-                        {tx.type === 'income' ? '+' : tx.type === 'expense' ? '-' : '⇄ '}
-                        {formatMoney(tx.amount, tx.currency, privacyMode)}
+                        {tx.type === 'income' || tx.type === 'refund'
+                          ? '+'
+                          : tx.type === 'expense'
+                          ? '-'
+                          : '⇄ '}
+                        {formatMoney(tx.amount, tx.currency, state.settings.privacyMode)}
                       </div>
                       {member && (
                         <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#404944] dark:text-[#bfc9c3]">

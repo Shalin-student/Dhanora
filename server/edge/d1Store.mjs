@@ -1,4 +1,6 @@
 import { randomHex, safeHexEqual, sha256Hex } from './billingCore.mjs';
+import { hashPasswordAdaptive, verifyPasswordAdaptive } from './passwordCore.mjs';
+import { generateSupportRefCode, redactSupportMessage } from './supportCore.mjs';
 
 const SCHEMA_MIGRATIONS_DDL = `CREATE TABLE IF NOT EXISTS schema_migrations (
   version INTEGER PRIMARY KEY,
@@ -127,6 +129,41 @@ const DDL_STATEMENTS = [
     status TEXT NOT NULL DEFAULT 'open',
     created_at TEXT NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS advisor_grants (
+    id TEXT PRIMARY KEY,
+    household_id TEXT NOT NULL,
+    advisor_user_id TEXT NOT NULL,
+    advisor_email TEXT NOT NULL,
+    advisor_name TEXT NOT NULL,
+    granted_by_user_id TEXT,
+    status TEXT NOT NULL DEFAULT 'active',
+    granted_at TEXT NOT NULL,
+    revoked_at TEXT,
+    revoked_by_user_id TEXT,
+    UNIQUE(household_id, advisor_user_id)
+  )`,
+  `CREATE TABLE IF NOT EXISTS support_cases (
+    id TEXT PRIMARY KEY,
+    ref_code TEXT UNIQUE NOT NULL,
+    household_id TEXT,
+    user_id TEXT,
+    category TEXT NOT NULL,
+    message_redacted TEXT NOT NULL,
+    app_version TEXT,
+    page_path TEXT,
+    status TEXT NOT NULL DEFAULT 'open',
+    operator_note TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS support_audit_log (
+    id TEXT PRIMARY KEY,
+    case_id TEXT NOT NULL,
+    actor TEXT NOT NULL,
+    action TEXT NOT NULL,
+    detail TEXT,
+    created_at TEXT NOT NULL
+  )`,
 ];
 
 const INDEX_STATEMENTS = [
@@ -143,6 +180,50 @@ const INDEX_STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS idx_orders_hh ON billing_orders (household_id, created_at DESC)`,
   `CREATE INDEX IF NOT EXISTS idx_resets_email ON password_resets (email, created_at DESC)`,
   `CREATE INDEX IF NOT EXISTS idx_feedback_hh ON feedback_messages (household_id, created_at DESC)`,
+  `CREATE INDEX IF NOT EXISTS idx_advisor_grants_adv ON advisor_grants (advisor_user_id, status)`,
+  `CREATE INDEX IF NOT EXISTS idx_advisor_grants_hh ON advisor_grants (household_id, status)`,
+  `CREATE INDEX IF NOT EXISTS idx_support_cases_status ON support_cases (status, created_at DESC)`,
+];
+
+const MIGRATION4_STATEMENTS = [
+  `CREATE TABLE IF NOT EXISTS advisor_grants (
+    id TEXT PRIMARY KEY,
+    household_id TEXT NOT NULL,
+    advisor_user_id TEXT NOT NULL,
+    advisor_email TEXT NOT NULL,
+    advisor_name TEXT NOT NULL,
+    granted_by_user_id TEXT,
+    status TEXT NOT NULL DEFAULT 'active',
+    granted_at TEXT NOT NULL,
+    revoked_at TEXT,
+    revoked_by_user_id TEXT,
+    UNIQUE(household_id, advisor_user_id)
+  )`,
+  `CREATE TABLE IF NOT EXISTS support_cases (
+    id TEXT PRIMARY KEY,
+    ref_code TEXT UNIQUE NOT NULL,
+    household_id TEXT,
+    user_id TEXT,
+    category TEXT NOT NULL,
+    message_redacted TEXT NOT NULL,
+    app_version TEXT,
+    page_path TEXT,
+    status TEXT NOT NULL DEFAULT 'open',
+    operator_note TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS support_audit_log (
+    id TEXT PRIMARY KEY,
+    case_id TEXT NOT NULL,
+    actor TEXT NOT NULL,
+    action TEXT NOT NULL,
+    detail TEXT,
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_advisor_grants_adv ON advisor_grants (advisor_user_id, status)`,
+  `CREATE INDEX IF NOT EXISTS idx_advisor_grants_hh ON advisor_grants (household_id, status)`,
+  `CREATE INDEX IF NOT EXISTS idx_support_cases_status ON support_cases (status, created_at DESC)`,
 ];
 
 const initializedDbs = new WeakMap();
@@ -227,6 +308,20 @@ export async function ensureD1Schema(db, options = {}) {
             .bind(stamp),
         ]);
       }
+
+      // Migration 4: Revocable multi-client advisor grants & redacted support cases
+      if (!applied.has(4)) {
+        await db.batch([
+          ...MIGRATION4_STATEMENTS.map((sql) => db.prepare(sql)),
+          db
+            .prepare(
+              `INSERT INTO schema_migrations (version, name, applied_at)
+               VALUES (4, '004_advisor_grants_and_support_cases', ?)
+               ON CONFLICT(version) DO NOTHING`
+            )
+            .bind(stamp),
+        ]);
+      }
     })().catch((err) => {
       initializedDbs.delete(db);
       throw err;
@@ -256,7 +351,7 @@ function resolveEmojiAvatar(avatarUrl, role) {
 }
 
 async function hashUserPassword(password, salt) {
-  return sha256Hex(`${salt}:${password}`);
+  return hashPasswordAdaptive(password, salt);
 }
 
 function stripInlineReceipts(state) {
@@ -371,6 +466,7 @@ export function createD1Store(db) {
     const inv = await db
       .prepare(
         `SELECT i.code, i.household_id AS householdId, i.role, i.invited_email AS invitedEmail,
+                i.created_by_user_id AS createdByUserId,
                 i.expires_at AS expiresAt, i.used_at AS usedAt, h.name AS householdName
          FROM invites i
          JOIN households h ON h.id = i.household_id
@@ -417,6 +513,7 @@ export function createD1Store(db) {
 
     const statements = [];
     let usedInviteCode = null;
+    let grantedByUserId = null;
 
     if (inviteCode && String(inviteCode).trim()) {
       const inv = await getInviteByCode(String(inviteCode).trim());
@@ -427,6 +524,7 @@ export function createD1Store(db) {
       targetHouseholdId = inv.householdId;
       effectiveRole = inv.role;
       usedInviteCode = inv.code;
+      grantedByUserId = inv.createdByUserId ?? null;
     } else {
       const cleanHhName = String(householdName || '').trim() || `${cleanName}'s Household`;
       const trialEnds =
@@ -464,6 +562,52 @@ export function createD1Store(db) {
         )
         .bind(userId, targetHouseholdId, cleanEmail, cleanName, effectiveRole, memberId, avatar, hash, salt, now)
     );
+
+    if (effectiveRole === 'advisor') {
+      statements.push(
+        db
+          .prepare(
+            `INSERT INTO advisor_grants (
+              id, household_id, advisor_user_id, advisor_email, advisor_name, granted_by_user_id,
+              status, granted_at, revoked_at, revoked_by_user_id
+            ) VALUES (?, ?, ?, ?, ?, ?, 'active', ?, NULL, NULL)
+            ON CONFLICT(household_id, advisor_user_id) DO UPDATE SET
+              status = 'active', granted_at = excluded.granted_at, revoked_at = NULL, revoked_by_user_id = NULL`
+          )
+          .bind(
+            `adv-${Date.now()}-${randomHex(3)}`,
+            targetHouseholdId,
+            userId,
+            cleanEmail,
+            cleanName,
+            grantedByUserId ?? userId,
+            now
+          )
+      );
+    }
+
+    if (effectiveRole === 'advisor') {
+      statements.push(
+        db
+          .prepare(
+            `INSERT INTO advisor_grants (
+              id, household_id, advisor_user_id, advisor_email, advisor_name, granted_by_user_id,
+              status, granted_at, revoked_at, revoked_by_user_id
+            ) VALUES (?, ?, ?, ?, ?, ?, 'active', ?, NULL, NULL)
+            ON CONFLICT(household_id, advisor_user_id) DO UPDATE SET
+              status = 'active', granted_at = excluded.granted_at, revoked_at = NULL, revoked_by_user_id = NULL`
+          )
+          .bind(
+            `adv-${Date.now()}-${randomHex(3)}`,
+            targetHouseholdId,
+            userId,
+            cleanEmail,
+            cleanName,
+            grantedByUserId ?? userId,
+            now
+          )
+      );
+    }
 
     try {
       await db.batch(statements);
@@ -521,8 +665,16 @@ export function createD1Store(db) {
       .first();
     if (!row || !row.passwordHash || !row.passwordSalt) return null;
 
-    const candidate = await hashUserPassword(password, row.passwordSalt);
-    if (!safeHexEqual(candidate, row.passwordHash)) return null;
+    const check = await verifyPasswordAdaptive(password, row.passwordSalt, row.passwordHash);
+    if (!check.valid) return null;
+    if (check.needsUpgrade) {
+      const nextSalt = randomHex(16);
+      const nextHash = await hashPasswordAdaptive(password, nextSalt);
+      await db
+        .prepare('UPDATE users SET password_hash = ?, password_salt = ? WHERE id = ?')
+        .bind(nextHash, nextSalt, row.id)
+        .run();
+    }
 
     const hh = await getHousehold(row.householdId);
     const { token } = await createSession({
@@ -563,8 +715,8 @@ export function createD1Store(db) {
       return { ok: false, error: 'OAUTH_ACCOUNT_NO_PASSWORD' };
     }
 
-    const candidate = await hashUserPassword(currentPassword, row.passwordSalt);
-    if (!safeHexEqual(candidate, row.passwordHash)) {
+    const check = await verifyPasswordAdaptive(currentPassword, row.passwordSalt, row.passwordHash);
+    if (!check.valid) {
       return { ok: false, error: 'INVALID_CURRENT_PASSWORD' };
     }
 
@@ -831,6 +983,13 @@ export function createD1Store(db) {
       db.prepare('DELETE FROM billing_invoices WHERE household_id = ?').bind(householdId),
       db.prepare('DELETE FROM billing_orders WHERE household_id = ?').bind(householdId),
       db.prepare('DELETE FROM feedback_messages WHERE household_id = ?').bind(householdId),
+      db.prepare('DELETE FROM advisor_grants WHERE household_id = ?').bind(householdId),
+      db
+        .prepare(
+          'DELETE FROM support_audit_log WHERE case_id IN (SELECT id FROM support_cases WHERE household_id = ?)'
+        )
+        .bind(householdId),
+      db.prepare('DELETE FROM support_cases WHERE household_id = ?').bind(householdId),
       db.prepare('DELETE FROM household_state WHERE id = ?').bind(householdId),
       db.prepare('DELETE FROM users WHERE household_id = ?').bind(householdId),
       db.prepare('DELETE FROM households WHERE id = ?').bind(householdId),
@@ -1175,6 +1334,7 @@ export function createD1Store(db) {
     let targetHouseholdId = `hh-${Date.now()}-${randomHex(3)}`;
     let effectiveRole = 'admin';
     let usedInviteCode = null;
+    let grantedByUserId = null;
     const statements = [];
 
     const trimmedInvite = inviteCode ? String(inviteCode).trim() : '';
@@ -1197,6 +1357,7 @@ export function createD1Store(db) {
         ? inv.role
         : 'partner';
       usedInviteCode = inv.code;
+      grantedByUserId = inv.createdByUserId ?? null;
 
       const invUpdate = await db
         .prepare('UPDATE invites SET used_by_user_id = ?, used_at = ? WHERE code = ? AND used_at IS NULL')
@@ -1241,6 +1402,29 @@ export function createD1Store(db) {
         )
     );
 
+    if (effectiveRole === 'advisor') {
+      statements.push(
+        db
+          .prepare(
+            `INSERT INTO advisor_grants (
+              id, household_id, advisor_user_id, advisor_email, advisor_name, granted_by_user_id,
+              status, granted_at, revoked_at, revoked_by_user_id
+            ) VALUES (?, ?, ?, ?, ?, ?, 'active', ?, NULL, NULL)
+            ON CONFLICT(household_id, advisor_user_id) DO UPDATE SET
+              status = 'active', granted_at = excluded.granted_at, revoked_at = NULL, revoked_by_user_id = NULL`
+          )
+          .bind(
+            `adv-${Date.now()}-${randomHex(3)}`,
+            targetHouseholdId,
+            userId,
+            cleanEmail,
+            cleanName,
+            grantedByUserId ?? userId,
+            now
+          )
+      );
+    }
+
     try {
       await db.batch(statements);
     } catch (err) {
@@ -1263,6 +1447,273 @@ export function createD1Store(db) {
       avatar,
       isNewUser: true,
     };
+  }
+
+  async function grantAdvisorAccess({
+    householdId,
+    advisorUserId,
+    advisorEmail,
+    advisorName,
+    grantedByUserId,
+  }) {
+    const id = `adv-${Date.now()}-${randomHex(3)}`;
+    const now = nowIso();
+    await db
+      .prepare(
+        `INSERT INTO advisor_grants (
+          id, household_id, advisor_user_id, advisor_email, advisor_name, granted_by_user_id,
+          status, granted_at, revoked_at, revoked_by_user_id
+        ) VALUES (?, ?, ?, ?, ?, ?, 'active', ?, NULL, NULL)
+        ON CONFLICT(household_id, advisor_user_id) DO UPDATE SET
+          advisor_email = excluded.advisor_email,
+          advisor_name = excluded.advisor_name,
+          granted_by_user_id = excluded.granted_by_user_id,
+          status = 'active',
+          granted_at = excluded.granted_at,
+          revoked_at = NULL,
+          revoked_by_user_id = NULL`
+      )
+      .bind(
+        id,
+        householdId,
+        advisorUserId,
+        String(advisorEmail || '').trim().toLowerCase(),
+        String(advisorName || 'Advisor').trim(),
+        grantedByUserId ?? null,
+        now
+      )
+      .run();
+    return await db
+      .prepare(
+        `SELECT id, household_id AS householdId, advisor_user_id AS advisorUserId,
+                advisor_email AS advisorEmail, advisor_name AS advisorName,
+                status, granted_at AS grantedAt, revoked_at AS revokedAt
+         FROM advisor_grants WHERE household_id = ? AND advisor_user_id = ?`
+      )
+      .bind(householdId, advisorUserId)
+      .first();
+  }
+
+  async function hasActiveAdvisorGrant(householdId, advisorUserId) {
+    if (!householdId || !advisorUserId) return false;
+    const row = await db
+      .prepare('SELECT status FROM advisor_grants WHERE household_id = ? AND advisor_user_id = ?')
+      .bind(householdId, advisorUserId)
+      .first();
+    return Boolean(row && row.status === 'active');
+  }
+
+  async function listAdvisorClients(advisorUserId) {
+    if (!advisorUserId) return [];
+    const res = await db
+      .prepare(
+        `SELECT ag.id AS grantId, ag.household_id AS householdId, h.name AS householdName,
+                h.plan_tier AS planTier, ag.status, ag.granted_at AS grantedAt,
+                hs.updated_at AS lastSyncedAt
+         FROM advisor_grants ag
+         JOIN households h ON h.id = ag.household_id
+         LEFT JOIN household_state hs ON hs.id = ag.household_id
+         WHERE ag.advisor_user_id = ? AND ag.status = 'active'
+         ORDER BY ag.granted_at DESC`
+      )
+      .bind(advisorUserId)
+      .all();
+    return res.results ?? [];
+  }
+
+  async function listHouseholdAdvisorGrants(householdId) {
+    if (!householdId) return [];
+    const res = await db
+      .prepare(
+        `SELECT id, household_id AS householdId, advisor_user_id AS advisorUserId,
+                advisor_email AS advisorEmail, advisor_name AS advisorName,
+                granted_by_user_id AS grantedByUserId, status,
+                granted_at AS grantedAt, revoked_at AS revokedAt
+         FROM advisor_grants
+         WHERE household_id = ?
+         ORDER BY granted_at DESC`
+      )
+      .bind(householdId)
+      .all();
+    return res.results ?? [];
+  }
+
+  async function revokeAdvisorGrant(householdId, grantId, revokedByUserId) {
+    const now = nowIso();
+    const res = await db
+      .prepare(
+        `UPDATE advisor_grants
+         SET status = 'revoked', revoked_at = ?, revoked_by_user_id = ?
+         WHERE id = ? AND household_id = ? AND status = 'active'`
+      )
+      .bind(now, revokedByUserId ?? null, grantId, householdId)
+      .run();
+    return {
+      ok: Boolean(res?.meta?.changes),
+      grantId,
+      revokedAt: now,
+    };
+  }
+
+  async function switchAdvisorSessionHousehold(rawToken, targetHouseholdId, advisorUserId) {
+    if (!rawToken || !targetHouseholdId || !advisorUserId) {
+      return { ok: false, error: 'INVALID_REQUEST' };
+    }
+    if (!(await hasActiveAdvisorGrant(targetHouseholdId, advisorUserId))) {
+      return { ok: false, error: 'GRANT_REVOKED' };
+    }
+    const tokenHash = await sha256Hex(rawToken);
+    const upd = await db
+      .prepare('UPDATE sessions SET household_id = ? WHERE token_hash = ? AND user_id = ?')
+      .bind(targetHouseholdId, tokenHash, advisorUserId)
+      .run();
+    if (!upd?.meta?.changes) return { ok: false, error: 'SESSION_NOT_FOUND' };
+    const updated = await getSessionByToken(rawToken);
+    return updated ? { ok: true, session: updated } : { ok: false, error: 'SESSION_NOT_FOUND' };
+  }
+
+  async function acceptInvite({ code, user, rawToken }) {
+    const cleanCode = String(code || '').trim();
+    if (!cleanCode) return { ok: false, error: 'INVALID_OR_EXPIRED_INVITE' };
+    const inv = await getInviteByCode(cleanCode);
+    if (!inv || !inv.valid) return { ok: false, error: 'INVALID_OR_EXPIRED_INVITE' };
+    if (inv.invitedEmail && String(user?.email || '').trim().toLowerCase() !== inv.invitedEmail.toLowerCase()) {
+      return { ok: false, error: 'INVITE_EMAIL_MISMATCH' };
+    }
+    if (inv.role !== 'advisor') {
+      return { ok: false, error: 'INVITE_REQUIRES_SIGNUP' };
+    }
+    const now = nowIso();
+    const used = await db
+      .prepare('UPDATE invites SET used_by_user_id = ?, used_at = ? WHERE code = ? AND used_at IS NULL')
+      .bind(user.userId, now, inv.code)
+      .run();
+    if (!used?.meta?.changes) return { ok: false, error: 'INVALID_OR_EXPIRED_INVITE' };
+    const grant = await grantAdvisorAccess({
+      householdId: inv.householdId,
+      advisorUserId: user.userId,
+      advisorEmail: user.email,
+      advisorName: user.name,
+      grantedByUserId: inv.createdByUserId ?? null,
+    });
+    if (rawToken) {
+      const tokenHash = await sha256Hex(rawToken);
+      await db
+        .prepare('UPDATE sessions SET household_id = ? WHERE token_hash = ? AND user_id = ?')
+        .bind(inv.householdId, tokenHash, user.userId)
+        .run();
+    }
+    const updatedSession = rawToken ? await getSessionByToken(rawToken) : null;
+    return {
+      ok: true,
+      grant,
+      householdId: inv.householdId,
+      householdName: inv.householdName,
+      session: updatedSession,
+    };
+  }
+
+  async function createSupportCase({ householdId, userId, category, message, appVersion, pagePath }) {
+    const id = `case-${Date.now()}-${randomHex(3)}`;
+    const refCode = generateSupportRefCode(randomHex);
+    const now = nowIso();
+    const messageRedacted = redactSupportMessage(message);
+    await db.batch([
+      db
+        .prepare(
+          `INSERT INTO support_cases (
+            id, ref_code, household_id, user_id, category, message_redacted,
+            app_version, page_path, status, operator_note, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', NULL, ?, ?)`
+        )
+        .bind(
+          id,
+          refCode,
+          householdId ?? null,
+          userId ?? null,
+          String(category || 'general').slice(0, 40),
+          messageRedacted,
+          appVersion ? String(appVersion).slice(0, 40) : null,
+          pagePath ? String(pagePath).slice(0, 200) : null,
+          now,
+          now
+        ),
+      db
+        .prepare(
+          `INSERT INTO support_audit_log (id, case_id, actor, action, detail, created_at)
+           VALUES (?, ?, ?, 'created', ?, ?)`
+        )
+        .bind(
+          `aud-${Date.now()}-${randomHex(2)}`,
+          id,
+          userId || 'anonymous',
+          `Case ${refCode} opened (${String(category || 'general')})`,
+          now
+        ),
+    ]);
+    return {
+      id,
+      refCode,
+      status: 'open',
+      messageRedacted,
+      createdAt: now,
+    };
+  }
+
+  async function listSupportCases(statusFilter = null) {
+    if (statusFilter) {
+      const res = await db
+        .prepare(
+          `SELECT id, ref_code AS refCode, category, message_redacted AS messageRedacted,
+                  app_version AS appVersion, page_path AS pagePath, status,
+                  operator_note AS operatorNote, created_at AS createdAt, updated_at AS updatedAt
+           FROM support_cases WHERE status = ? ORDER BY created_at DESC LIMIT 100`
+        )
+        .bind(String(statusFilter))
+        .all();
+      return res.results ?? [];
+    }
+    const res = await db
+      .prepare(
+        `SELECT id, ref_code AS refCode, category, message_redacted AS messageRedacted,
+                app_version AS appVersion, page_path AS pagePath, status,
+                operator_note AS operatorNote, created_at AS createdAt, updated_at AS updatedAt
+         FROM support_cases ORDER BY created_at DESC LIMIT 100`
+      )
+      .all();
+    return res.results ?? [];
+  }
+
+  async function updateSupportCase(caseId, { status, operatorNote, actor = 'operator' }) {
+    const validStatuses = ['open', 'in_progress', 'resolved', 'closed'];
+    const cur = await db
+      .prepare('SELECT id, status, operator_note AS operatorNote FROM support_cases WHERE id = ?')
+      .bind(caseId)
+      .first();
+    if (!cur) return null;
+    const nextStatus = validStatuses.includes(status) ? status : cur.status;
+    const nextNote = operatorNote !== undefined ? String(operatorNote).slice(0, 2000) : cur.operatorNote;
+    const now = nowIso();
+    await db.batch([
+      db
+        .prepare('UPDATE support_cases SET status = ?, operator_note = ?, updated_at = ? WHERE id = ?')
+        .bind(nextStatus, nextNote, now, caseId),
+      db
+        .prepare(
+          `INSERT INTO support_audit_log (id, case_id, actor, action, detail, created_at)
+           VALUES (?, ?, ?, 'updated', ?, ?)`
+        )
+        .bind(`aud-${Date.now()}-${randomHex(2)}`, caseId, String(actor), `status -> ${nextStatus}`, now),
+    ]);
+    return await db
+      .prepare(
+        `SELECT id, ref_code AS refCode, category, message_redacted AS messageRedacted,
+                app_version AS appVersion, page_path AS pagePath, status,
+                operator_note AS operatorNote, created_at AS createdAt, updated_at AS updatedAt
+         FROM support_cases WHERE id = ?`
+      )
+      .bind(caseId)
+      .first();
   }
 
   async function getAppliedMigrations() {
@@ -1300,6 +1751,16 @@ export function createD1Store(db) {
     createInvite,
     getInviteByCode,
     listInvites,
+    acceptInvite,
+    grantAdvisorAccess,
+    hasActiveAdvisorGrant,
+    listAdvisorClients,
+    listHouseholdAdvisorGrants,
+    revokeAdvisorGrant,
+    switchAdvisorSessionHousehold,
+    createSupportCase,
+    listSupportCases,
+    updateSupportCase,
     deleteHouseholdCascade,
   };
 }

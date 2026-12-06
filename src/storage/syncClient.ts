@@ -457,6 +457,144 @@ export async function inspectServerInvite(
   return result.status === 'valid' ? result.invite : null;
 }
 
+export interface AdvisorClientSummary {
+  grantId: string;
+  householdId: string;
+  householdName: string;
+  planTier: string;
+  status: string;
+  grantedAt: string;
+  lastSyncedAt?: string | null;
+}
+
+export interface HouseholdAdvisorGrant {
+  id: string;
+  householdId: string;
+  advisorUserId: string;
+  advisorEmail: string;
+  advisorName: string;
+  status: string;
+  grantedAt: string;
+  revokedAt?: string | null;
+}
+
+export async function acceptServerInvite(
+  config: SyncClientConfig,
+  code: string
+): Promise<{
+  ok: boolean;
+  householdId?: string;
+  householdName?: string;
+  session?: AuthSession;
+  error?: string;
+}> {
+  try {
+    const base = buildBaseUrl(config.serverUrl);
+    const res = await fetchWithTimeout(`${base}/api/invites/accept`, {
+      method: 'POST',
+      headers: buildHeaders(config),
+      body: JSON.stringify({ code: code.trim() }),
+    });
+    if (!res.headers.get('content-type')?.includes('json')) {
+      return { ok: false, error: 'NETWORK_ERROR' };
+    }
+    const data = (await res.json()) as {
+      ok?: boolean;
+      householdId?: string;
+      householdName?: string;
+      session?: AuthSession;
+      error?: string;
+    };
+    return {
+      ok: Boolean(res.ok && data.ok),
+      householdId: data.householdId,
+      householdName: data.householdName,
+      session: data.session,
+      error: data.error,
+    };
+  } catch {
+    return { ok: false, error: 'OFFLINE' };
+  }
+}
+
+export async function listAdvisorClients(
+  config: SyncClientConfig
+): Promise<AdvisorClientSummary[] | null> {
+  try {
+    const base = buildBaseUrl(config.serverUrl);
+    const res = await fetchWithTimeout(`${base}/api/advisor/clients`, {
+      headers: buildHeaders(config),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { clients?: AdvisorClientSummary[] };
+    return data.clients ?? [];
+  } catch {
+    return null;
+  }
+}
+
+export async function switchAdvisorClient(
+  config: SyncClientConfig,
+  householdId: string
+): Promise<{ ok: boolean; session?: AuthSession; error?: string }> {
+  try {
+    const base = buildBaseUrl(config.serverUrl);
+    const res = await fetchWithTimeout(`${base}/api/advisor/switch`, {
+      method: 'POST',
+      headers: buildHeaders(config),
+      body: JSON.stringify({ householdId }),
+    });
+    if (!res.headers.get('content-type')?.includes('json')) {
+      return { ok: false, error: 'NETWORK_ERROR' };
+    }
+    const data = (await res.json()) as {
+      ok?: boolean;
+      session?: AuthSession;
+      error?: string;
+    };
+    return { ok: Boolean(res.ok && data.ok), session: data.session, error: data.error };
+  } catch {
+    return { ok: false, error: 'OFFLINE' };
+  }
+}
+
+export async function listHouseholdGrants(
+  config: SyncClientConfig
+): Promise<HouseholdAdvisorGrant[] | null> {
+  try {
+    const base = buildBaseUrl(config.serverUrl);
+    const res = await fetchWithTimeout(`${base}/api/household/grants`, {
+      headers: buildHeaders(config),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { grants?: HouseholdAdvisorGrant[] };
+    return data.grants ?? [];
+  } catch {
+    return null;
+  }
+}
+
+export async function revokeHouseholdGrant(
+  config: SyncClientConfig,
+  grantId: string
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const base = buildBaseUrl(config.serverUrl);
+    const res = await fetchWithTimeout(
+      `${base}/api/household/grants/${encodeURIComponent(grantId)}/revoke`,
+      {
+        method: 'POST',
+        headers: buildHeaders(config),
+        body: '{}',
+      }
+    );
+    if (!res.ok) return { ok: false, error: 'REVOKE_FAILED' };
+    return { ok: true };
+  } catch {
+    return { ok: false, error: 'OFFLINE' };
+  }
+}
+
 export interface ServerCheckoutPayload {
   provider: 'razorpay' | 'stripe';
   mode: 'live' | 'sandbox';
@@ -690,8 +828,15 @@ export async function submitFeedback(
     pageView?: string;
     email?: string;
     name?: string;
+    appVersion?: string;
   }
-): Promise<{ ok: boolean; id?: string; error?: string } | null> {
+): Promise<{
+  ok: boolean;
+  id?: string;
+  refCode?: string;
+  redacted?: boolean;
+  error?: string;
+} | null> {
   try {
     const base = buildBaseUrl(config.serverUrl);
     const res = await fetchWithTimeout(`${base}/api/feedback`, {
@@ -700,8 +845,20 @@ export async function submitFeedback(
       body: JSON.stringify(params),
     });
     if (!res.headers.get('content-type')?.includes('json')) return null;
-    const data = (await res.json()) as { ok?: boolean; id?: string; error?: string };
-    return { ok: Boolean(res.ok && data.ok), id: data.id, error: data.error };
+    const data = (await res.json()) as {
+      ok?: boolean;
+      id?: string;
+      refCode?: string;
+      redacted?: boolean;
+      error?: string;
+    };
+    return {
+      ok: Boolean(res.ok && data.ok),
+      id: data.id,
+      refCode: data.refCode,
+      redacted: data.redacted,
+      error: data.error,
+    };
   } catch {
     return null;
   }

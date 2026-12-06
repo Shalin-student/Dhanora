@@ -1,10 +1,13 @@
 import type { ActivityEntry, AppState } from '../../src/types/finance';
 import type {
+  AdvisorClientRecord,
+  AdvisorGrantRecord,
   AuthSessionPayload,
   HouseholdRecord,
   InviteRecord,
   MigrationRecord,
   PendingOrderRecord,
+  SupportCaseRecord,
   UpsertGoogleUserInput,
   UpsertGoogleUserResult,
 } from '../db.mjs';
@@ -112,6 +115,44 @@ export interface D1Store {
   }) => Promise<InviteRecord>;
   getInviteByCode: (code: string) => Promise<InviteRecord | null>;
   listInvites: (householdId: string) => Promise<Array<Record<string, unknown>>>;
+  acceptInvite: (input: {
+    code: string;
+    user: { userId: string; email: string; name: string };
+    rawToken?: string;
+  }) => Promise<Record<string, unknown>>;
+  grantAdvisorAccess: (input: {
+    householdId: string;
+    advisorUserId: string;
+    advisorEmail: string;
+    advisorName: string;
+    grantedByUserId?: string | null;
+  }) => Promise<AdvisorGrantRecord>;
+  hasActiveAdvisorGrant: (householdId: string, advisorUserId: string) => Promise<boolean>;
+  listAdvisorClients: (advisorUserId: string) => Promise<AdvisorClientRecord[]>;
+  listHouseholdAdvisorGrants: (householdId: string) => Promise<AdvisorGrantRecord[]>;
+  revokeAdvisorGrant: (
+    householdId: string,
+    grantId: string,
+    revokedByUserId?: string | null
+  ) => Promise<{ ok: boolean; grantId: string; revokedAt: string }>;
+  switchAdvisorSessionHousehold: (
+    rawToken: string,
+    targetHouseholdId: string,
+    advisorUserId: string
+  ) => Promise<{ ok: true; session: Record<string, unknown> } | { ok: false; error: string }>;
+  createSupportCase: (input: {
+    householdId?: string | null;
+    userId?: string | null;
+    category: string;
+    message: string;
+    appVersion?: string | null;
+    pagePath?: string | null;
+  }) => Promise<SupportCaseRecord>;
+  listSupportCases: (statusFilter?: string | null) => Promise<SupportCaseRecord[]>;
+  updateSupportCase: (
+    caseId: string,
+    input: { status?: string; operatorNote?: string; actor?: string }
+  ) => Promise<SupportCaseRecord | null>;
   deleteHouseholdCascade: (householdId: string) => Promise<boolean>;
 }
 

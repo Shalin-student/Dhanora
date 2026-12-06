@@ -17,7 +17,10 @@ import { formatMoney } from '../utils/currency';
 import { canCreateMember } from '../utils/entitlements';
 import {
   createServerInvite,
+  listHouseholdGrants,
   listServerInvites,
+  revokeHouseholdGrant,
+  type HouseholdAdvisorGrant,
   type ServerInvite,
 } from '../storage/syncClient';
 import { computeMemberIouBalances } from '../utils/wealth';
@@ -41,7 +44,7 @@ export const FamilyView: React.FC = () => {
     settleMemberPairIous,
   } = useFinance();
   const { baseCurrency, privacyMode } = state.settings;
-  const { t, formatMonth, memName, roleBadge, roleLabel, entityText } = useI18n();
+  const { t, language, formatMonth, memName, roleBadge, roleLabel, entityText } = useI18n();
 
   const [name, setName] = useState('');
   const [role, setRole] = useState<MemberRole>('partner');
@@ -54,6 +57,7 @@ export const FamilyView: React.FC = () => {
   const [inviteEmail, setInviteEmail] = useState('');
   const [latestInviteUrl, setLatestInviteUrl] = useState('');
   const [invitesList, setInvitesList] = useState<ServerInvite[]>([]);
+  const [advisorGrants, setAdvisorGrants] = useState<HouseholdAdvisorGrant[]>([]);
 
   const memberLimit = canCreateMember(state);
 
@@ -63,10 +67,25 @@ export const FamilyView: React.FC = () => {
     void listServerInvites(getAuthSyncConfig()).then((list) => {
       if (active && list) setInvitesList(list);
     });
+    void listHouseholdGrants(getAuthSyncConfig()).then((grants) => {
+      if (active && grants) setAdvisorGrants(grants);
+    });
     return () => {
       active = false;
     };
   }, [authSession, getAuthSyncConfig]);
+
+  const handleRevokeGrant = async (grantId: string) => {
+    const res = await revokeHouseholdGrant(getAuthSyncConfig(), grantId);
+    if (!res.ok) return;
+    const grants = await listHouseholdGrants(getAuthSyncConfig());
+    if (grants) setAdvisorGrants(grants);
+    pushToast(
+      language === 'gu'
+        ? 'સલાહકારની ઍક્સેસ તાત્કાલિક રદ કરવામાં આવી.'
+        : 'Advisor access revoked immediately.'
+    );
+  };
 
   const handleGenerateInvite = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -251,6 +270,31 @@ export const FamilyView: React.FC = () => {
                       className="font-numeric rounded-lg border border-[#cfc7b8] px-2.5 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
                     />
                   </div>
+                  {memberDraft.role !== member.role && (
+                    <div
+                      role="status"
+                      className="rounded-lg border border-[#FCD34D] bg-[#FEF3C7]/70 px-3 py-2 text-[11px] text-[#78350F] dark:border-[#904d00] dark:bg-[#904d00]/25 dark:text-[#ffdcc3]"
+                    >
+                      <span className="font-bold">
+                        {language === 'gu' ? 'ભૂમિકા ફેરફાર અસર: ' : 'Permission impact preview: '}
+                      </span>
+                      {memberDraft.role === 'dependent'
+                        ? language === 'gu'
+                          ? 'આશ્રિત સભ્ય માત્ર પોતાના વ્યવહારો અને ખિસ્સાખર્ચ જોઈ/ઉમેરી શકે છે; રોકાણ, કર્જ અને પરિવાર સેટિંગ્સ છુપા રહેશે.'
+                          : 'Dependent access is strictly scoped to their own allowance & entries; investments, debts, and family settings remain hidden.'
+                        : memberDraft.role === 'admin'
+                          ? language === 'gu'
+                            ? 'માલિક / એડમિન તમામ હિસાબ, સભ્યો, આમંત્રણો અને બિલિંગ સંચાલિત કરી શકે છે.'
+                            : 'Admin receives full household ownership, invite management, and billing controls.'
+                          : memberDraft.role === 'partner'
+                            ? language === 'gu'
+                              ? 'ભાગીદાર પરિવારના વ્યવહારો, બજેટ અને લક્ષ્યો જોઈ અને ઉમેરી શકે છે.'
+                              : 'Partner can view and record shared household transactions, budgets, and goals.'
+                            : language === 'gu'
+                              ? 'સંયુક્ત ખાતું પરિવારના સહિયારા ખર્ચ માટે વપરાય છે.'
+                              : 'Shared household bucket tracks joint family bills without separate sign-in permissions.'}
+                    </div>
+                  )}
                   <div className="flex justify-end gap-2">
                     <button
                       type="button"
@@ -680,6 +724,52 @@ export const FamilyView: React.FC = () => {
                   </span>
                 </div>
               ))}
+            </div>
+          )}
+
+          {advisorGrants.length > 0 && (
+            <div className="mt-4 border-t border-[#e6dfd2] pt-3 dark:border-[#24342f]">
+              <h3 className="mb-2 text-xs font-bold text-[#18201d] dark:text-white">
+                {language === 'gu'
+                  ? 'સલાહકાર ઍક્સેસ મંજૂરીઓ (રદ કરી શકાય)'
+                  : 'Authorized Advisor Grants (Revocable Anytime)'}
+              </h3>
+              <div className="divide-y divide-[#e6dfd2] text-xs dark:divide-[#24342f]">
+                {advisorGrants.map((grant) => (
+                  <div key={grant.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                    <div>
+                      <div className="font-semibold text-[#18201d] dark:text-white">
+                        {grant.advisorName}{' '}
+                        <span className="text-[11px] font-normal text-[#707974]">
+                          ({grant.advisorEmail})
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-[#707974]">
+                        {grant.status === 'active'
+                          ? language === 'gu'
+                            ? 'સક્રિય વાંચન-માત્ર ઍક્સેસ'
+                            : 'Active read-only access'
+                          : language === 'gu'
+                            ? 'રદ કરાયેલ'
+                            : 'Revoked'}
+                      </div>
+                    </div>
+                    {grant.status === 'active' ? (
+                      <button
+                        type="button"
+                        onClick={() => void handleRevokeGrant(grant.id)}
+                        className="rounded-lg border border-[#b42318]/40 bg-[#fef3f2] px-3 py-1.5 text-[11px] font-bold text-[#b42318] hover:bg-[#fee4e2] dark:bg-[#3a1612] dark:text-[#fda29b]"
+                      >
+                        {language === 'gu' ? 'ઍક્સેસ રદ કરો' : 'Revoke Access'}
+                      </button>
+                    ) : (
+                      <span className="rounded-full bg-[#e8e1d5] px-2 py-0.5 text-[10px] font-bold text-[#404944]">
+                        {language === 'gu' ? 'રદ' : 'Revoked'}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </div>
