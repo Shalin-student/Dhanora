@@ -281,7 +281,7 @@ describe('Enterprise Release E2E — Node SQLite & Cloudflare D1 Backend Parity 
     expect(await healthRes.json()).toMatchObject({
       ok: true,
       status: 'healthy',
-      schemaVersion: 4,
+      schemaVersion: 5,
       storage: 'sqlite',
       liveChargesAllowed: false,
     });
@@ -404,7 +404,7 @@ describe('Enterprise Release E2E — Node SQLite & Cloudflare D1 Backend Parity 
     expect(d1Health).toMatchObject({
       ok: true,
       status: 'healthy',
-      schemaVersion: 4,
+      schemaVersion: 5,
       storage: 'd1',
       liveChargesAllowed: false,
     });

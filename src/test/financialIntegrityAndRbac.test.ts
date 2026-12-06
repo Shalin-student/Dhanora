@@ -453,7 +453,7 @@ describe('Phase C: Financial Integrity, Strict Server RBAC, Migrations & Entitle
     expect(getRoleCapabilities('admin').canWriteLedger).toBe(true);
   });
 
-  it('tracks idempotent schema_migrations [1, 2, 3, 4] in both Cloudflare D1 and Node SQLite', async () => {
+  it('tracks idempotent schema_migrations [1, 2, 3, 4, 5] in both Cloudflare D1 and Node SQLite', async () => {
     const d1 = freshD1();
     await ensureD1Schema(d1);
     // Re-running with force: true must stay 100% idempotent
@@ -465,6 +465,7 @@ describe('Phase C: Financial Integrity, Strict Server RBAC, Migrations & Entitle
       [2, '002_oauth_and_billing_columns'],
       [3, '003_sync_indexes'],
       [4, '004_advisor_grants_and_support_cases'],
+      [5, '005_normalized_ledger_and_delta_sync'],
     ]);
 
     const sqliteStore = createSyncDatabase(':memory:');
@@ -474,6 +475,7 @@ describe('Phase C: Financial Integrity, Strict Server RBAC, Migrations & Entitle
       [2, '002_oauth_and_billing_columns'],
       [3, '003_sync_indexes'],
       [4, '004_advisor_grants_and_support_cases'],
+      [5, '005_normalized_ledger_and_delta_sync'],
     ]);
     sqliteStore.close();
   });

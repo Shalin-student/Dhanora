@@ -9,6 +9,15 @@ export function createLegacyPreOAuthSqliteFile(): {
   dbPath: string;
   cleanup: () => void;
 };
+export function createLegacyPreNormalizedSqliteFile(input: {
+  householdId?: string;
+  householdName?: string;
+  state: unknown;
+  revision?: number;
+}): {
+  dbPath: string;
+  cleanup: () => void;
+};
 export function createMockD1Database(): MockD1Database;
 export function onRequest(context: {
   request: Request;

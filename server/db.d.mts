@@ -1,4 +1,10 @@
 import type { ActivityEntry, AppState } from '../src/types/finance';
+import type {
+  ComputedStateDelta,
+  EntryConflictRecord,
+  PackedChangesResponse,
+  TransactionSearchResult,
+} from './edge/ledgerSyncCore.mjs';
 
 export interface HouseholdRecord {
   id: string;
@@ -142,6 +148,11 @@ export interface SyncDatabase {
   listInvoices: (householdId: string) => Array<Record<string, unknown>>;
   savePendingOrder: (order: PendingOrderRecord) => void;
   getPendingOrder: (orderId: string) => PendingOrderRecord | null;
+  getHouseholdRevisionMeta: (householdId?: string) => {
+    revision: number;
+    updatedAt: string | null;
+    updatedBy: { memberId: string; memberName: string } | null;
+  };
   getSnapshot: (householdId?: string) => {
     revision: number;
     state: AppState | null;
@@ -173,6 +184,36 @@ export interface SyncDatabase {
         updatedAt: string;
         activity: ActivityEntry[];
       };
+  applyDeltaSync: (input: {
+    householdId?: string;
+    baseRevision?: number;
+    delta: Partial<ComputedStateDelta> | Record<string, unknown>;
+    strategy?: 'lww' | 'client-wins' | 'server-wins';
+    clientUpdatedAt?: string;
+    actor?: { memberId?: string; memberName?: string; memberAvatar?: string };
+    auditEntry?: { action?: string; summary?: string; entityType?: string };
+    force?: boolean;
+    role?: string;
+    scopedMemberId?: string | null;
+  }) => {
+    ok: true;
+    revision: number;
+    updatedAt: string;
+    appliedCount: number;
+    conflicts: EntryConflictRecord[];
+    serverChanges: PackedChangesResponse;
+    activity: ActivityEntry[];
+  };
+  getChangesSince: (
+    householdId?: string,
+    sinceRevision?: number
+  ) => PackedChangesResponse & { ok: true; activity: ActivityEntry[] };
+  searchTransactions: (
+    householdId?: string,
+    params?: Record<string, unknown>,
+    role?: string,
+    sessionMemberId?: string | null
+  ) => TransactionSearchResult & { ok: true };
   saveReceipt: (receipt: Record<string, unknown>, householdId?: string) => void;
   getReceipt: (id: string, householdId?: string) => Record<string, unknown> | null;
   listReceiptsMeta: (householdId?: string) => Array<Record<string, unknown>>;

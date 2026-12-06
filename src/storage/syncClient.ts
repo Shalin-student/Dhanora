@@ -7,7 +7,32 @@ import type {
   CurrencyCode,
   PlanTier,
   ReceiptRecord,
+  Transaction,
+  TransactionStatus,
+  TransactionType,
 } from '../types/finance';
+import {
+  computeStateDelta,
+  mergeDeltaIntoState,
+  type ComputedStateDelta,
+  type DeltaDeletesMap,
+  type DeltaEntityCollections,
+  type EntryConflictRecord,
+  type PackedChangesResponse,
+  type TransactionSearchResult,
+  type TransactionSearchSummary,
+} from '../../server/edge/ledgerSyncCore.mjs';
+
+export { computeStateDelta, mergeDeltaIntoState };
+export type {
+  ComputedStateDelta,
+  DeltaDeletesMap,
+  DeltaEntityCollections,
+  EntryConflictRecord,
+  PackedChangesResponse,
+  TransactionSearchResult,
+  TransactionSearchSummary,
+};
 
 export interface SyncClientConfig {
   serverUrl?: string;
@@ -111,6 +136,7 @@ async function fetchWithTimeout(
 export interface SyncHealthDetails {
   available: boolean;
   revision?: number;
+  schemaVersion?: number;
   unauthorized?: boolean;
   googleOAuthConfigured?: boolean;
 }
@@ -131,11 +157,13 @@ export async function fetchSyncHealthDetails(
     const data = (await res.json()) as {
       ok?: boolean;
       revision?: number;
+      schemaVersion?: number;
       googleOAuthConfigured?: boolean;
     };
     return {
       available: Boolean(data.ok),
       revision: data.revision ?? 0,
+      schemaVersion: data.schemaVersion,
       googleOAuthConfigured: Boolean(data.googleOAuthConfigured),
     };
   } catch {
@@ -939,6 +967,150 @@ export async function submitFeedback(
       refCode: data.refCode,
       redacted: data.redacted,
       error: data.error,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export interface PushDeltaResponse {
+  ok: boolean;
+  revision: number;
+  updatedAt: string;
+  appliedCount: number;
+  conflicts: EntryConflictRecord[];
+  serverChanges: PackedChangesResponse;
+  activity: ActivityEntry[];
+  error?: string;
+}
+
+export async function pushServerDelta(
+  config: SyncClientConfig,
+  params: {
+    baseRevision: number;
+    delta: Partial<ComputedStateDelta>;
+    strategy?: 'lww' | 'client-wins' | 'server-wins';
+    clientUpdatedAt?: string;
+    actor?: { memberId: string; memberName: string; memberAvatar: string };
+    auditEntry?: { action: string; summary: string; entityType: ActivityEntityType };
+    clientId?: string;
+    force?: boolean;
+  }
+): Promise<PushDeltaResponse | null> {
+  try {
+    const base = buildBaseUrl(config.serverUrl);
+    const res = await fetchWithTimeout(
+      `${base}/api/sync/delta`,
+      {
+        method: 'POST',
+        headers: buildHeaders(config),
+        body: JSON.stringify(params),
+      },
+      5000
+    );
+    if (!res.ok) {
+      if (res.headers.get('content-type')?.includes('json')) {
+        const errBody = (await res.json()) as { error?: string };
+        return {
+          ok: false,
+          revision: params.baseRevision,
+          updatedAt: new Date().toISOString(),
+          appliedCount: 0,
+          conflicts: [],
+          serverChanges: {
+            sinceRevision: params.baseRevision,
+            revision: params.baseRevision,
+            updatedAt: null,
+            upserts: {},
+            deletes: {},
+          },
+          activity: [],
+          error: errBody.error || `HTTP_${res.status}`,
+        };
+      }
+      return null;
+    }
+    return (await res.json()) as PushDeltaResponse;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchServerChanges(
+  config: SyncClientConfig,
+  sinceRevision: number
+): Promise<(PackedChangesResponse & { ok: boolean; activity: ActivityEntry[] }) | null> {
+  try {
+    const base = buildBaseUrl(config.serverUrl);
+    const res = await fetchWithTimeout(
+      `${base}/api/sync/changes?sinceRevision=${encodeURIComponent(String(sinceRevision))}`,
+      { headers: buildHeaders(config) },
+      4000
+    );
+    if (!res.ok) return null;
+    return (await res.json()) as PackedChangesResponse & { ok: boolean; activity: ActivityEntry[] };
+  } catch {
+    return null;
+  }
+}
+
+export interface ServerTransactionQueryParams {
+  q?: string;
+  month?: string;
+  from?: string;
+  to?: string;
+  type?: TransactionType | 'all';
+  categoryId?: string;
+  accountId?: string;
+  memberId?: string;
+  status?: TransactionStatus | 'all';
+  minMinor?: number;
+  maxMinor?: number;
+  sort?: 'date_desc' | 'date_asc' | 'amount_desc' | 'amount_asc' | 'merchant_asc';
+  limit?: number;
+  offset?: number;
+}
+
+export async function searchServerTransactions(
+  config: SyncClientConfig,
+  params: ServerTransactionQueryParams = {}
+): Promise<
+  | {
+      ok: true;
+      items: Transaction[];
+      totalCount: number;
+      limit: number;
+      offset: number;
+      hasMore: boolean;
+      revision: number;
+      summary: TransactionSearchSummary;
+    }
+  | null
+> {
+  try {
+    const base = buildBaseUrl(config.serverUrl);
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) {
+      if (v !== undefined && v !== null && v !== '') {
+        qs.set(k, String(v));
+      }
+    }
+    const queryStr = qs.toString();
+    const res = await fetchWithTimeout(
+      `${base}/api/transactions${queryStr ? `?${queryStr}` : ''}`,
+      { headers: buildHeaders(config) },
+      4000
+    );
+    if (!res.ok) return null;
+    return (await res.json()) as {
+      ok: true;
+      items: Transaction[];
+      totalCount: number;
+      limit: number;
+      offset: number;
+      hasMore: boolean;
+      revision: number;
+      summary: TransactionSearchSummary;
     };
   } catch {
     return null;

@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { createSyncDatabase } from '../server/db.mjs';
+import { computeStateDelta } from '../server/edge/ledgerSyncCore.mjs';
 
 const TX_COUNT = 10000;
 const MONTH_SPAN = 24;
@@ -133,8 +134,47 @@ function run() {
   const exportedJson = JSON.stringify(lastSnap.state);
   const exportMs = Number((performance.now() - tExportStart).toFixed(2));
 
+  // Verify Phase 1 incremental delta sync payload & SQL paginated search latency on 10,000 rows
+  const editedTx = {
+    ...lastSnap.state.transactions[0],
+    note: 'Updated via incremental delta sync',
+  };
+  const nextClientState = {
+    ...lastSnap.state,
+    transactions: [editedTx, ...lastSnap.state.transactions.slice(1)],
+  };
+  const delta = computeStateDelta(lastSnap.state, nextClientState);
+  const deltaJson = JSON.stringify({ baseRevision: lastSnap.revision, delta });
+  const deltaPayloadBytes = Buffer.byteLength(deltaJson, 'utf8');
+  const fullPayloadBytes = Buffer.byteLength(exportedJson, 'utf8');
+
+  const tDeltaStart = performance.now();
+  const deltaRes = db.applyDeltaSync({
+    householdId: 'bench-hh',
+    baseRevision: lastSnap.revision,
+    delta,
+    actor: { memberId: 'm-rajesh', memberName: 'Rajesh', memberAvatar: '🧑🏽‍💻' },
+    auditEntry: { action: 'edit_tx', summary: 'Edited 1 transaction via delta', entityType: 'transaction' },
+  });
+  const deltaSyncMs = Number((performance.now() - tDeltaStart).toFixed(2));
+
+  const tChangesStart = performance.now();
+  const changesSince = db.getChangesSince('bench-hh', lastSnap.revision);
+  const fetchChangesMs = Number((performance.now() - tChangesStart).toFixed(2));
+
+  const tSearchStart = performance.now();
+  const searchPage = db.searchTransactions('bench-hh', {
+    q: 'merchant 12',
+    type: 'expense',
+    limit: 50,
+    offset: 0,
+    sort: 'date_desc',
+  });
+  const sqlSearchMs = Number((performance.now() - tSearchStart).toFixed(2));
+
   const memMb = Number((process.memoryUsage().rss / (1024 * 1024)).toFixed(1));
-  const payloadKb = Number((Buffer.byteLength(exportedJson, 'utf8') / 1024).toFixed(1));
+  const payloadKb = Number((fullPayloadBytes / 1024).toFixed(1));
+  const deltaPayloadKb = Number((deltaPayloadBytes / 1024).toFixed(2));
 
   db.close();
   fs.rmSync(tempDir, { recursive: true, force: true });
@@ -143,9 +183,12 @@ function run() {
     lastSnap.state.transactions.length !== TX_COUNT ||
     sumIncomePaise !== expectedIncomePaise ||
     sumExpensePaise !== expectedExpensePaise ||
-    sumRefundPaise !== expectedRefundPaise
+    sumRefundPaise !== expectedRefundPaise ||
+    deltaRes.appliedCount !== 1 ||
+    (changesSince.upserts.transactions || []).length !== 1 ||
+    searchPage.items.length === 0
   ) {
-    throw new Error('Paise aggregation mismatch in 10k benchmark');
+    throw new Error('Paise aggregation or delta/search mismatch in 10k benchmark');
   }
 
   console.log(
@@ -159,7 +202,14 @@ function run() {
         avgReadMs: Number((read20xMs / 20).toFixed(2)),
         agg10kMs: aggMs,
         exportJsonMs: exportMs,
-        payloadKb,
+        fullSnapshotKb: payloadKb,
+        deltaPayloadBytes,
+        deltaPayloadKb,
+        payloadReductionFactor: `${Math.round(fullPayloadBytes / Math.max(1, deltaPayloadBytes))}x`,
+        deltaSyncMs,
+        fetchChangesMs,
+        sqlSearchMs,
+        sqlMatchedRows: searchPage.totalCount,
         rssMb: memMb,
         paiseParityExact: true,
       },

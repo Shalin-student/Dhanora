@@ -26,6 +26,12 @@ import {
   verifyGoogleState,
 } from './edge/oauthCore.mjs';
 import {
+  NORMALIZED_SCHEMA_VERSION,
+  guardDeltaForRole,
+  sanitizeChangesForRole,
+  validateDeltaPayload,
+} from './edge/ledgerSyncCore.mjs';
+import {
   mergeDependentStateUpdate,
   sanitizeStateForRole,
   validateStatePayload,
@@ -485,16 +491,16 @@ export function createSyncServer(options = {}) {
             return;
           }
           const hhId = session?.householdId || 'default';
-          const snap = store.getSnapshot(hhId);
+          const meta = store.getHouseholdRevisionMeta(hhId);
           sendJson(res, 200, {
             ok: true,
             status: 'healthy',
             engine: 'sqlite',
             storage: 'sqlite',
-            schemaVersion: 4,
+            schemaVersion: NORMALIZED_SCHEMA_VERSION,
             liveChargesAllowed: isLiveChargesExplicitlyApproved(env),
-            revision: snap.revision,
-            updatedAt: snap.updatedAt,
+            revision: meta.revision,
+            updatedAt: meta.updatedAt,
             authenticated: Boolean(session),
             authRequired: requireAuthForSync,
             googleOAuthConfigured: getGoogleOAuthConfig(env).configured,
@@ -1404,6 +1410,78 @@ export function createSyncServer(options = {}) {
             updatedAt: result.updatedAt,
             activity: result.activity,
           });
+          return;
+        }
+
+        if (req.method === 'POST' && pathname === '/api/sync/delta') {
+          const body = await readJsonBody(req, 2 * 1024 * 1024);
+          const deltaPayload = body?.delta ?? {
+            upserts: body?.upserts ?? {},
+            deletes: body?.deletes ?? {},
+            ...(body?.settings !== undefined ? { settings: body.settings } : {}),
+            ...(body?.emergencyInfo !== undefined ? { emergencyInfo: body.emergencyInfo } : {}),
+            ...(body?.emergencyDeleted ? { emergencyDeleted: true } : {}),
+          };
+          const validation = validateDeltaPayload(deltaPayload);
+          if (!validation.ok) {
+            sendJson(res, 400, { error: validation.error, detail: validation.detail });
+            return;
+          }
+          const guard = guardDeltaForRole(
+            deltaPayload,
+            session ? role : 'admin',
+            session?.memberId ?? null
+          );
+          if (!guard.ok) {
+            sendJson(res, guard.statusCode || 403, { error: guard.error });
+            return;
+          }
+          const result = store.applyDeltaSync({
+            householdId,
+            baseRevision: Number(body?.baseRevision ?? 0),
+            delta: deltaPayload,
+            strategy: body?.strategy || 'lww',
+            clientUpdatedAt: body?.clientUpdatedAt,
+            actor: body?.actor,
+            auditEntry: body?.auditEntry,
+            force: Boolean(body?.force),
+            role: session ? role : 'admin',
+            scopedMemberId: session?.memberId ?? null,
+          });
+          if (result.appliedCount > 0) {
+            broadcastEvent(householdId, 'state_updated', {
+              revision: result.revision,
+              updatedAt: result.updatedAt,
+              actorMemberId: body?.actor?.memberId ?? null,
+              actorName: body?.actor?.memberName ?? null,
+              clientId: body?.clientId ?? null,
+              mode: 'delta',
+            });
+          }
+          sendJson(res, 200, {
+            ...result,
+            serverChanges: sanitizeChangesForRole(result.serverChanges, role, session?.memberId),
+          });
+          return;
+        }
+
+        if (req.method === 'GET' && pathname === '/api/sync/changes') {
+          const sinceRevision = Number(url.searchParams.get('sinceRevision') ?? 0);
+          const changes = store.getChangesSince(householdId, sinceRevision);
+          const sanitized = sanitizeChangesForRole(changes, role, session?.memberId);
+          sendJson(res, 200, sanitized);
+          return;
+        }
+
+        if (req.method === 'GET' && pathname === '/api/transactions') {
+          const queryParams = Object.fromEntries(url.searchParams.entries());
+          const searchRes = store.searchTransactions(
+            householdId,
+            queryParams,
+            role,
+            session?.memberId ?? null
+          );
+          sendJson(res, 200, searchRes);
           return;
         }
 

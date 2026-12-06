@@ -11,6 +11,12 @@ import type {
   UpsertGoogleUserInput,
   UpsertGoogleUserResult,
 } from '../db.mjs';
+import type {
+  ComputedStateDelta,
+  EntryConflictRecord,
+  PackedChangesResponse,
+  TransactionSearchResult,
+} from './ledgerSyncCore.mjs';
 
 export interface D1Store {
   getAppliedMigrations: () => Promise<MigrationRecord[]>;
@@ -41,6 +47,11 @@ export interface D1Store {
   listInvoices: (householdId: string) => Promise<Array<Record<string, unknown>>>;
   savePendingOrder: (order: PendingOrderRecord) => Promise<void>;
   getPendingOrder: (orderId: string) => Promise<PendingOrderRecord | null>;
+  getHouseholdRevisionMeta: (householdId?: string) => Promise<{
+    revision: number;
+    updatedAt: string | null;
+    updatedBy: { memberId: string; memberName: string } | null;
+  }>;
   getSnapshot: (householdId?: string) => Promise<{
     revision: number;
     state: AppState | null;
@@ -73,6 +84,36 @@ export interface D1Store {
         activity: ActivityEntry[];
       }
   >;
+  applyDeltaSync: (input: {
+    householdId?: string;
+    baseRevision?: number;
+    delta: Partial<ComputedStateDelta> | Record<string, unknown>;
+    strategy?: 'lww' | 'client-wins' | 'server-wins';
+    clientUpdatedAt?: string;
+    actor?: { memberId?: string; memberName?: string; memberAvatar?: string };
+    auditEntry?: { action?: string; summary?: string; entityType?: string };
+    force?: boolean;
+    role?: string;
+    scopedMemberId?: string | null;
+  }) => Promise<{
+    ok: true;
+    revision: number;
+    updatedAt: string;
+    appliedCount: number;
+    conflicts: EntryConflictRecord[];
+    serverChanges: PackedChangesResponse;
+    activity: ActivityEntry[];
+  }>;
+  getChangesSince: (
+    householdId?: string,
+    sinceRevision?: number
+  ) => Promise<PackedChangesResponse & { ok: true; activity: ActivityEntry[] }>;
+  searchTransactions: (
+    householdId?: string,
+    params?: Record<string, unknown>,
+    role?: string,
+    sessionMemberId?: string | null
+  ) => Promise<TransactionSearchResult & { ok: true }>;
   saveReceipt: (receipt: Record<string, unknown>, householdId?: string) => Promise<void>;
   getReceipt: (id: string, householdId?: string) => Promise<Record<string, unknown> | null>;
   listReceiptsMeta: (householdId?: string) => Promise<Array<Record<string, unknown>>>;

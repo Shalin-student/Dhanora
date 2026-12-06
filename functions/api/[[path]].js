@@ -25,6 +25,12 @@ import {
   verifyGoogleState,
 } from '../../server/edge/oauthCore.mjs';
 import {
+  NORMALIZED_SCHEMA_VERSION,
+  guardDeltaForRole,
+  sanitizeChangesForRole,
+  validateDeltaPayload,
+} from '../../server/edge/ledgerSyncCore.mjs';
+import {
   mergeDependentStateUpdate,
   sanitizeStateForRole,
   validateStatePayload,
@@ -379,16 +385,16 @@ export async function onRequest(context) {
         return jsonResponse(request, env, 401, { error: 'UNAUTHORIZED' });
       }
       const hhId = session?.householdId || 'default';
-      const snap = await store.getSnapshot(hhId);
+      const meta = await store.getHouseholdRevisionMeta(hhId);
       return jsonResponse(request, env, 200, {
         ok: true,
         status: 'healthy',
         engine: 'd1',
         storage: 'd1',
-        schemaVersion: 4,
+        schemaVersion: NORMALIZED_SCHEMA_VERSION,
         liveChargesAllowed: isLiveChargesExplicitlyApproved(env),
-        revision: snap.revision,
-        updatedAt: snap.updatedAt,
+        revision: meta.revision,
+        updatedAt: meta.updatedAt,
         authenticated: Boolean(session),
         authRequired: requireAuthForSync,
         googleOAuthConfigured: getGoogleOAuthConfig(env).configured,
@@ -1245,6 +1251,70 @@ export async function onRequest(context) {
         updatedAt: result.updatedAt,
         activity: result.activity,
       });
+    }
+
+    if (method === 'POST' && pathname === '/api/sync/delta') {
+      const body = await readJsonBody(request, 2 * 1024 * 1024);
+      const deltaPayload = body?.delta ?? {
+        upserts: body?.upserts ?? {},
+        deletes: body?.deletes ?? {},
+        ...(body?.settings !== undefined ? { settings: body.settings } : {}),
+        ...(body?.emergencyInfo !== undefined ? { emergencyInfo: body.emergencyInfo } : {}),
+        ...(body?.emergencyDeleted ? { emergencyDeleted: true } : {}),
+      };
+      const validation = validateDeltaPayload(deltaPayload);
+      if (!validation.ok) {
+        return jsonResponse(request, env, 400, {
+          error: validation.error,
+          detail: validation.detail,
+        });
+      }
+      const guard = guardDeltaForRole(
+        deltaPayload,
+        session ? role : 'admin',
+        session?.memberId ?? null
+      );
+      if (!guard.ok) {
+        return jsonResponse(request, env, guard.statusCode || 403, { error: guard.error });
+      }
+      const result = await store.applyDeltaSync({
+        householdId,
+        baseRevision: Number(body?.baseRevision ?? 0),
+        delta: deltaPayload,
+        strategy: body?.strategy || 'lww',
+        clientUpdatedAt: body?.clientUpdatedAt,
+        actor: body?.actor,
+        auditEntry: body?.auditEntry,
+        force: Boolean(body?.force),
+        role: session ? role : 'admin',
+        scopedMemberId: session?.memberId ?? null,
+      });
+      return jsonResponse(request, env, 200, {
+        ...result,
+        serverChanges: sanitizeChangesForRole(result.serverChanges, role, session?.memberId),
+      });
+    }
+
+    if (method === 'GET' && pathname === '/api/sync/changes') {
+      const sinceRevision = Number(url.searchParams.get('sinceRevision') ?? 0);
+      const changes = await store.getChangesSince(householdId, sinceRevision);
+      return jsonResponse(
+        request,
+        env,
+        200,
+        sanitizeChangesForRole(changes, role, session?.memberId)
+      );
+    }
+
+    if (method === 'GET' && pathname === '/api/transactions') {
+      const queryParams = Object.fromEntries(url.searchParams.entries());
+      const searchRes = await store.searchTransactions(
+        householdId,
+        queryParams,
+        role,
+        session?.memberId ?? null
+      );
+      return jsonResponse(request, env, 200, searchRes);
     }
 
     if (method === 'GET' && pathname === '/api/receipts') {

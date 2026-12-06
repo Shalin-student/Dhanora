@@ -3,6 +3,20 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { safeHexEqual } from './edge/billingCore.mjs';
+import {
+  ENTITY_KINDS,
+  assembleStateFromRows,
+  buildTransactionSearchQuery,
+  evaluateEntryConflict,
+  mapAccountToRow,
+  mapBudgetToRow,
+  mapCategoryToRow,
+  mapEntityToRow,
+  mapGoalToRow,
+  mapTransactionToRow,
+  normalizeStateToRows,
+  packChangesRows,
+} from './edge/ledgerSyncCore.mjs';
 import { generateSupportRefCode, redactSupportMessage } from './edge/supportCore.mjs';
 
 function tableHasColumn(db, tableName, columnName) {
@@ -214,6 +228,125 @@ export function createSyncDatabase(dbPath) {
       detail TEXT,
       created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS household_meta (
+      household_id TEXT PRIMARY KEY,
+      version INTEGER NOT NULL DEFAULT 3,
+      revision INTEGER NOT NULL DEFAULT 0,
+      settings_json TEXT NOT NULL,
+      emergency_json TEXT,
+      extra_json TEXT,
+      updated_at TEXT NOT NULL,
+      updated_by_member_id TEXT,
+      updated_by_name TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS ledger_accounts (
+      household_id TEXT NOT NULL,
+      id TEXT NOT NULL,
+      sort_index INTEGER NOT NULL DEFAULT 0,
+      name TEXT NOT NULL,
+      type TEXT NOT NULL,
+      owner_id TEXT,
+      currency TEXT NOT NULL,
+      initial_balance_minor INTEGER NOT NULL DEFAULT 0,
+      credit_limit_minor INTEGER,
+      is_archived INTEGER NOT NULL DEFAULT 0,
+      data_json TEXT NOT NULL,
+      revision INTEGER NOT NULL,
+      updated_at TEXT NOT NULL,
+      deleted_at TEXT,
+      PRIMARY KEY (household_id, id)
+    );
+
+    CREATE TABLE IF NOT EXISTS ledger_categories (
+      household_id TEXT NOT NULL,
+      id TEXT NOT NULL,
+      sort_index INTEGER NOT NULL DEFAULT 0,
+      name TEXT NOT NULL,
+      type TEXT NOT NULL,
+      icon TEXT,
+      color TEXT,
+      bucket TEXT,
+      budget_limit_minor INTEGER,
+      rollover INTEGER NOT NULL DEFAULT 0,
+      data_json TEXT NOT NULL,
+      revision INTEGER NOT NULL,
+      updated_at TEXT NOT NULL,
+      deleted_at TEXT,
+      PRIMARY KEY (household_id, id)
+    );
+
+    CREATE TABLE IF NOT EXISTS ledger_budgets (
+      household_id TEXT NOT NULL,
+      category_id TEXT NOT NULL,
+      bucket TEXT,
+      limit_minor INTEGER NOT NULL DEFAULT 0,
+      rollover INTEGER NOT NULL DEFAULT 0,
+      period TEXT NOT NULL DEFAULT 'monthly',
+      data_json TEXT NOT NULL,
+      revision INTEGER NOT NULL,
+      updated_at TEXT NOT NULL,
+      deleted_at TEXT,
+      PRIMARY KEY (household_id, category_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS ledger_goals (
+      household_id TEXT NOT NULL,
+      id TEXT NOT NULL,
+      sort_index INTEGER NOT NULL DEFAULT 0,
+      name TEXT NOT NULL,
+      target_minor INTEGER NOT NULL DEFAULT 0,
+      current_minor INTEGER NOT NULL DEFAULT 0,
+      target_date TEXT,
+      category TEXT,
+      linked_account_id TEXT,
+      owner_id TEXT,
+      priority TEXT,
+      data_json TEXT NOT NULL,
+      revision INTEGER NOT NULL,
+      updated_at TEXT NOT NULL,
+      deleted_at TEXT,
+      PRIMARY KEY (household_id, id)
+    );
+
+    CREATE TABLE IF NOT EXISTS ledger_transactions (
+      household_id TEXT NOT NULL,
+      id TEXT NOT NULL,
+      sort_index INTEGER NOT NULL DEFAULT 0,
+      date TEXT NOT NULL,
+      type TEXT NOT NULL,
+      amount_minor INTEGER NOT NULL DEFAULT 0,
+      base_amount_minor INTEGER NOT NULL DEFAULT 0,
+      currency TEXT NOT NULL,
+      merchant TEXT NOT NULL,
+      category_id TEXT NOT NULL,
+      account_id TEXT NOT NULL,
+      to_account_id TEXT,
+      member_id TEXT NOT NULL,
+      status TEXT NOT NULL,
+      note TEXT,
+      tags_text TEXT,
+      created_at TEXT,
+      data_json TEXT NOT NULL,
+      revision INTEGER NOT NULL,
+      updated_at TEXT NOT NULL,
+      deleted_at TEXT,
+      PRIMARY KEY (household_id, id)
+    );
+
+    CREATE TABLE IF NOT EXISTS ledger_entities (
+      household_id TEXT NOT NULL,
+      entity_kind TEXT NOT NULL,
+      id TEXT NOT NULL,
+      sort_index INTEGER NOT NULL DEFAULT 0,
+      owner_id TEXT,
+      data_json TEXT NOT NULL,
+      revision INTEGER NOT NULL,
+      updated_at TEXT NOT NULL,
+      deleted_at TEXT,
+      PRIMARY KEY (household_id, entity_kind, id)
+    );
   `);
 
   // Safe non-destructive schema upgrades for pre-existing local SQLite databases
@@ -250,6 +383,17 @@ export function createSyncDatabase(dbPath) {
     CREATE INDEX IF NOT EXISTS idx_advisor_grants_adv ON advisor_grants (advisor_user_id, status);
     CREATE INDEX IF NOT EXISTS idx_advisor_grants_hh ON advisor_grants (household_id, status);
     CREATE INDEX IF NOT EXISTS idx_support_cases_status ON support_cases (status, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_ltx_hh_date ON ledger_transactions (household_id, deleted_at, date DESC, id);
+    CREATE INDEX IF NOT EXISTS idx_ltx_hh_cat ON ledger_transactions (household_id, deleted_at, category_id, date DESC);
+    CREATE INDEX IF NOT EXISTS idx_ltx_hh_acc ON ledger_transactions (household_id, deleted_at, account_id, date DESC);
+    CREATE INDEX IF NOT EXISTS idx_ltx_hh_mem ON ledger_transactions (household_id, deleted_at, member_id, date DESC);
+    CREATE INDEX IF NOT EXISTS idx_ltx_hh_merchant ON ledger_transactions (household_id, deleted_at, merchant);
+    CREATE INDEX IF NOT EXISTS idx_ltx_hh_rev ON ledger_transactions (household_id, revision);
+    CREATE INDEX IF NOT EXISTS idx_lacc_hh_rev ON ledger_accounts (household_id, revision);
+    CREATE INDEX IF NOT EXISTS idx_lcat_hh_rev ON ledger_categories (household_id, revision);
+    CREATE INDEX IF NOT EXISTS idx_lbud_hh_rev ON ledger_budgets (household_id, revision);
+    CREATE INDEX IF NOT EXISTS idx_lgoal_hh_rev ON ledger_goals (household_id, revision);
+    CREATE INDEX IF NOT EXISTS idx_lent_hh_rev ON ledger_entities (household_id, revision);
   `);
 
   const recordMigrationStmt = db.prepare(`
@@ -262,6 +406,7 @@ export function createSyncDatabase(dbPath) {
   recordMigrationStmt.run(2, '002_oauth_and_billing_columns', migrationStamp);
   recordMigrationStmt.run(3, '003_sync_indexes', migrationStamp);
   recordMigrationStmt.run(4, '004_advisor_grants_and_support_cases', migrationStamp);
+  recordMigrationStmt.run(5, '005_normalized_ledger_and_delta_sync', migrationStamp);
 
   const nowIso = () => new Date().toISOString();
 
@@ -295,16 +440,6 @@ export function createSyncDatabase(dbPath) {
   const getStateStmt = db.prepare(
     'SELECT revision, state_json, updated_at, updated_by_member_id, updated_by_name FROM household_state WHERE id = ?'
   );
-  const upsertStateStmt = db.prepare(`
-    INSERT INTO household_state (id, revision, state_json, updated_at, updated_by_member_id, updated_by_name)
-    VALUES (?, ?, ?, ?, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET
-      revision = excluded.revision,
-      state_json = excluded.state_json,
-      updated_at = excluded.updated_at,
-      updated_by_member_id = excluded.updated_by_member_id,
-      updated_by_name = excluded.updated_by_name
-  `);
 
   const insertActivityStmt = db.prepare(`
     INSERT INTO activity_log (id, household_id, member_id, member_name, member_avatar, action, summary, entity_type, created_at)
@@ -995,6 +1130,13 @@ export function createSyncDatabase(dbPath) {
         'DELETE FROM support_audit_log WHERE case_id IN (SELECT id FROM support_cases WHERE household_id = ?)'
       ).run(householdId);
       db.prepare('DELETE FROM support_cases WHERE household_id = ?').run(householdId);
+      db.prepare('DELETE FROM ledger_transactions WHERE household_id = ?').run(householdId);
+      db.prepare('DELETE FROM ledger_accounts WHERE household_id = ?').run(householdId);
+      db.prepare('DELETE FROM ledger_categories WHERE household_id = ?').run(householdId);
+      db.prepare('DELETE FROM ledger_budgets WHERE household_id = ?').run(householdId);
+      db.prepare('DELETE FROM ledger_goals WHERE household_id = ?').run(householdId);
+      db.prepare('DELETE FROM ledger_entities WHERE household_id = ?').run(householdId);
+      db.prepare('DELETE FROM household_meta WHERE household_id = ?').run(householdId);
       db.prepare('DELETE FROM household_state WHERE id = ?').run(householdId);
       db.prepare('DELETE FROM users WHERE household_id = ?').run(householdId);
       db.prepare('DELETE FROM households WHERE id = ?').run(householdId);
@@ -1022,12 +1164,379 @@ export function createSyncDatabase(dbPath) {
     };
   }
 
+  const getMetaStmt = db.prepare(
+    `SELECT household_id AS householdId, version, revision,
+            settings_json AS settingsJson, emergency_json AS emergencyJson, extra_json AS extraJson,
+            updated_at AS updatedAt, updated_by_member_id AS updatedByMemberId, updated_by_name AS updatedByName,
+            settings_json, emergency_json, updated_at
+     FROM household_meta WHERE household_id = ?`
+  );
+  const upsertMetaStmt = db.prepare(`
+    INSERT INTO household_meta (
+      household_id, version, revision, settings_json, emergency_json, extra_json,
+      updated_at, updated_by_member_id, updated_by_name
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(household_id) DO UPDATE SET
+      version = excluded.version,
+      revision = excluded.revision,
+      settings_json = excluded.settings_json,
+      emergency_json = excluded.emergency_json,
+      extra_json = excluded.extra_json,
+      updated_at = excluded.updated_at,
+      updated_by_member_id = excluded.updated_by_member_id,
+      updated_by_name = excluded.updated_by_name
+  `);
+
+  const upsertAccountStmt = db.prepare(`
+    INSERT INTO ledger_accounts (
+      household_id, id, sort_index, name, type, owner_id, currency,
+      initial_balance_minor, credit_limit_minor, is_archived, data_json, revision, updated_at, deleted_at
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(household_id, id) DO UPDATE SET
+      sort_index = excluded.sort_index,
+      name = excluded.name,
+      type = excluded.type,
+      owner_id = excluded.owner_id,
+      currency = excluded.currency,
+      initial_balance_minor = excluded.initial_balance_minor,
+      credit_limit_minor = excluded.credit_limit_minor,
+      is_archived = excluded.is_archived,
+      data_json = excluded.data_json,
+      revision = excluded.revision,
+      updated_at = excluded.updated_at,
+      deleted_at = excluded.deleted_at
+  `);
+  const upsertCategoryStmt = db.prepare(`
+    INSERT INTO ledger_categories (
+      household_id, id, sort_index, name, type, icon, color, bucket,
+      budget_limit_minor, rollover, data_json, revision, updated_at, deleted_at
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(household_id, id) DO UPDATE SET
+      sort_index = excluded.sort_index,
+      name = excluded.name,
+      type = excluded.type,
+      icon = excluded.icon,
+      color = excluded.color,
+      bucket = excluded.bucket,
+      budget_limit_minor = excluded.budget_limit_minor,
+      rollover = excluded.rollover,
+      data_json = excluded.data_json,
+      revision = excluded.revision,
+      updated_at = excluded.updated_at,
+      deleted_at = excluded.deleted_at
+  `);
+  const upsertBudgetStmt = db.prepare(`
+    INSERT INTO ledger_budgets (
+      household_id, category_id, bucket, limit_minor, rollover, period,
+      data_json, revision, updated_at, deleted_at
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(household_id, category_id) DO UPDATE SET
+      bucket = excluded.bucket,
+      limit_minor = excluded.limit_minor,
+      rollover = excluded.rollover,
+      period = excluded.period,
+      data_json = excluded.data_json,
+      revision = excluded.revision,
+      updated_at = excluded.updated_at,
+      deleted_at = excluded.deleted_at
+  `);
+  const upsertGoalStmt = db.prepare(`
+    INSERT INTO ledger_goals (
+      household_id, id, sort_index, name, target_minor, current_minor,
+      target_date, category, linked_account_id, owner_id, priority,
+      data_json, revision, updated_at, deleted_at
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(household_id, id) DO UPDATE SET
+      sort_index = excluded.sort_index,
+      name = excluded.name,
+      target_minor = excluded.target_minor,
+      current_minor = excluded.current_minor,
+      target_date = excluded.target_date,
+      category = excluded.category,
+      linked_account_id = excluded.linked_account_id,
+      owner_id = excluded.owner_id,
+      priority = excluded.priority,
+      data_json = excluded.data_json,
+      revision = excluded.revision,
+      updated_at = excluded.updated_at,
+      deleted_at = excluded.deleted_at
+  `);
+  const upsertTxStmt = db.prepare(`
+    INSERT INTO ledger_transactions (
+      household_id, id, sort_index, date, type, amount_minor, base_amount_minor,
+      currency, merchant, category_id, account_id, to_account_id, member_id,
+      status, note, tags_text, created_at, data_json, revision, updated_at, deleted_at
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(household_id, id) DO UPDATE SET
+      sort_index = excluded.sort_index,
+      date = excluded.date,
+      type = excluded.type,
+      amount_minor = excluded.amount_minor,
+      base_amount_minor = excluded.base_amount_minor,
+      currency = excluded.currency,
+      merchant = excluded.merchant,
+      category_id = excluded.category_id,
+      account_id = excluded.account_id,
+      to_account_id = excluded.to_account_id,
+      member_id = excluded.member_id,
+      status = excluded.status,
+      note = excluded.note,
+      tags_text = excluded.tags_text,
+      created_at = excluded.created_at,
+      data_json = excluded.data_json,
+      revision = excluded.revision,
+      updated_at = excluded.updated_at,
+      deleted_at = excluded.deleted_at
+  `);
+  const upsertEntityStmt = db.prepare(`
+    INSERT INTO ledger_entities (
+      household_id, entity_kind, id, sort_index, owner_id, data_json, revision, updated_at, deleted_at
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(household_id, entity_kind, id) DO UPDATE SET
+      sort_index = excluded.sort_index,
+      owner_id = excluded.owner_id,
+      data_json = excluded.data_json,
+      revision = excluded.revision,
+      updated_at = excluded.updated_at,
+      deleted_at = excluded.deleted_at
+  `);
+
+  const listActiveAccountsStmt = db.prepare(
+    'SELECT * FROM ledger_accounts WHERE household_id = ? AND deleted_at IS NULL ORDER BY sort_index ASC, id ASC'
+  );
+  const listActiveCategoriesStmt = db.prepare(
+    'SELECT * FROM ledger_categories WHERE household_id = ? AND deleted_at IS NULL ORDER BY sort_index ASC, id ASC'
+  );
+  const listActiveBudgetsStmt = db.prepare(
+    'SELECT * FROM ledger_budgets WHERE household_id = ? AND deleted_at IS NULL ORDER BY category_id ASC'
+  );
+  const listActiveGoalsStmt = db.prepare(
+    'SELECT * FROM ledger_goals WHERE household_id = ? AND deleted_at IS NULL ORDER BY sort_index ASC, id ASC'
+  );
+  const listActiveTxStmt = db.prepare(
+    'SELECT * FROM ledger_transactions WHERE household_id = ? AND deleted_at IS NULL ORDER BY sort_index ASC, id ASC'
+  );
+  const listActiveEntitiesStmt = db.prepare(
+    'SELECT * FROM ledger_entities WHERE household_id = ? AND deleted_at IS NULL ORDER BY entity_kind ASC, sort_index ASC, id ASC'
+  );
+
+  function writeNormalizedRows(hhId, normalized, revision, now, actor) {
+    const { meta, accounts, categories, budgets, goals, transactions, entities } = normalized;
+    upsertMetaStmt.run(
+      hhId,
+      meta.version,
+      revision,
+      meta.settingsJson,
+      meta.emergencyJson,
+      meta.extraJson,
+      now,
+      actor?.memberId ?? null,
+      actor?.memberName ?? null
+    );
+
+    const markMissingDeleted = (table, idCol, keepIds, extraWhere = '', extraBinds = []) => {
+      const existing = db
+        .prepare(
+          `SELECT ${idCol} AS itemId FROM ${table} WHERE household_id = ? AND deleted_at IS NULL ${extraWhere}`
+        )
+        .all(hhId, ...extraBinds);
+      const keep = new Set(keepIds);
+      const delStmt = db.prepare(
+        `UPDATE ${table} SET deleted_at = ?, revision = ?, updated_at = ? WHERE household_id = ? AND ${idCol} = ? ${extraWhere}`
+      );
+      for (const r of existing) {
+        if (!keep.has(String(r.itemId))) {
+          delStmt.run(now, revision, now, hhId, r.itemId, ...extraBinds);
+        }
+      }
+    };
+
+    markMissingDeleted('ledger_accounts', 'id', accounts.map((r) => r.id));
+    markMissingDeleted('ledger_categories', 'id', categories.map((r) => r.id));
+    markMissingDeleted('ledger_budgets', 'category_id', budgets.map((r) => r.categoryId));
+    markMissingDeleted('ledger_goals', 'id', goals.map((r) => r.id));
+    markMissingDeleted('ledger_transactions', 'id', transactions.map((r) => r.id));
+
+    for (const kind of ENTITY_KINDS) {
+      const subset = entities.filter((e) => e.entityKind === kind);
+      markMissingDeleted('ledger_entities', 'id', subset.map((e) => e.id), 'AND entity_kind = ?', [kind]);
+    }
+
+    for (const r of accounts) {
+      upsertAccountStmt.run(
+        hhId,
+        r.id,
+        r.sortIndex,
+        r.name,
+        r.type,
+        r.ownerId,
+        r.currency,
+        r.initialBalanceMinor,
+        r.creditLimitMinor,
+        r.isArchived,
+        r.dataJson,
+        revision,
+        now,
+        null
+      );
+    }
+    for (const r of categories) {
+      upsertCategoryStmt.run(
+        hhId,
+        r.id,
+        r.sortIndex,
+        r.name,
+        r.type,
+        r.icon,
+        r.color,
+        r.bucket,
+        r.budgetLimitMinor,
+        r.rollover,
+        r.dataJson,
+        revision,
+        now,
+        null
+      );
+    }
+    for (const r of budgets) {
+      upsertBudgetStmt.run(
+        hhId,
+        r.categoryId,
+        r.bucket,
+        r.limitMinor,
+        r.rollover,
+        r.period,
+        r.dataJson,
+        revision,
+        now,
+        null
+      );
+    }
+    for (const r of goals) {
+      upsertGoalStmt.run(
+        hhId,
+        r.id,
+        r.sortIndex,
+        r.name,
+        r.targetMinor,
+        r.currentMinor,
+        r.targetDate,
+        r.category,
+        r.linkedAccountId,
+        r.ownerId,
+        r.priority,
+        r.dataJson,
+        revision,
+        now,
+        null
+      );
+    }
+    for (const r of transactions) {
+      upsertTxStmt.run(
+        hhId,
+        r.id,
+        r.sortIndex,
+        r.date,
+        r.type,
+        r.amountMinor,
+        r.baseAmountMinor,
+        r.currency,
+        r.merchant,
+        r.categoryId,
+        r.accountId,
+        r.toAccountId,
+        r.memberId,
+        r.status,
+        r.note,
+        r.tagsText,
+        r.createdAt,
+        r.dataJson,
+        revision,
+        now,
+        null
+      );
+    }
+    for (const r of entities) {
+      upsertEntityStmt.run(
+        hhId,
+        r.entityKind,
+        r.id,
+        r.sortIndex,
+        r.ownerId,
+        r.dataJson,
+        revision,
+        now,
+        null
+      );
+    }
+  }
+
+  function ensureHouseholdNormalized(hhId) {
+    const meta = getMetaStmt.get(hhId);
+    const legacy = getStateStmt.get(hhId);
+    if (!legacy) return meta ?? null;
+    if (meta && Number(meta.revision) >= Number(legacy.revision)) {
+      return meta;
+    }
+    const parsed = JSON.parse(legacy.state_json);
+    const rev = Number(legacy.revision || 1);
+    const ts = legacy.updated_at || nowIso();
+    const normalized = normalizeStateToRows(parsed, rev, ts);
+    if (!normalized) return meta ?? null;
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      writeNormalizedRows(hhId, normalized, rev, ts, {
+        memberId: legacy.updated_by_member_id,
+        memberName: legacy.updated_by_name,
+      });
+      db.exec('COMMIT');
+    } catch (err) {
+      try {
+        db.exec('ROLLBACK');
+      } catch {
+        // ignore
+      }
+      throw err;
+    }
+    return getMetaStmt.get(hhId);
+  }
+
+  // Eagerly backfill any pre-existing legacy household_state rows on startup
+  {
+    const legacyRows = db.prepare('SELECT id FROM household_state').all();
+    for (const row of legacyRows) {
+      if (row?.id) ensureHouseholdNormalized(row.id);
+    }
+  }
+
+  function getHouseholdRevisionMeta(householdId = 'default') {
+    const hhId = householdId || 'default';
+    const meta = ensureHouseholdNormalized(hhId);
+    if (!meta) {
+      return { revision: 0, updatedAt: null, updatedBy: null };
+    }
+    return {
+      revision: Number(meta.revision),
+      updatedAt: meta.updatedAt,
+      updatedBy: meta.updatedByMemberId
+        ? { memberId: meta.updatedByMemberId, memberName: meta.updatedByName }
+        : null,
+    };
+  }
+
   function getSnapshot(householdId = 'default') {
     const hhId = householdId || 'default';
-    const row = getStateStmt.get(hhId);
+    const meta = ensureHouseholdNormalized(hhId);
     const activity = listActivityStmt.all(hhId);
     const hh = getHouseholdStmt.get(hhId);
-    if (!row) {
+    if (!meta) {
       return {
         revision: 0,
         state: null,
@@ -1037,17 +1546,22 @@ export function createSyncDatabase(dbPath) {
         household: hh,
       };
     }
-    const parsedState = JSON.parse(row.state_json);
-    if (hh && parsedState?.settings) {
-      parsedState.settings.planTier = hh.planTier;
-      parsedState.settings.trialEndsAt = hh.trialEndsAt ?? undefined;
-    }
+    const parsedState = assembleStateFromRows({
+      meta,
+      accounts: listActiveAccountsStmt.all(hhId),
+      categories: listActiveCategoriesStmt.all(hhId),
+      budgets: listActiveBudgetsStmt.all(hhId),
+      goals: listActiveGoalsStmt.all(hhId),
+      transactions: listActiveTxStmt.all(hhId),
+      entities: listActiveEntitiesStmt.all(hhId),
+      household: hh,
+    });
     return {
-      revision: row.revision,
+      revision: Number(meta.revision),
       state: parsedState,
-      updatedAt: row.updated_at,
-      updatedBy: row.updated_by_member_id
-        ? { memberId: row.updated_by_member_id, memberName: row.updated_by_name }
+      updatedAt: meta.updatedAt,
+      updatedBy: meta.updatedByMemberId
+        ? { memberId: meta.updatedByMemberId, memberName: meta.updatedByName }
         : null,
       activity,
       household: hh,
@@ -1072,33 +1586,30 @@ export function createSyncDatabase(dbPath) {
       cleanState.settings.trialEndsAt = hh.trialEndsAt ?? undefined;
     }
 
+    ensureHouseholdNormalized(hhId);
+
     db.exec('BEGIN IMMEDIATE');
     try {
-      const current = getStateStmt.get(hhId);
-      const currentRevision = current ? current.revision : 0;
+      const currentMeta = getMetaStmt.get(hhId);
+      const currentRevision = currentMeta ? Number(currentMeta.revision) : 0;
 
       if (!force && currentRevision > 0 && baseRevision !== currentRevision) {
         db.exec('ROLLBACK');
+        const conflictSnap = getSnapshot(hhId);
         return {
           conflict: true,
           snapshot: {
-            revision: currentRevision,
-            state: current ? JSON.parse(current.state_json) : null,
-            updatedAt: current ? current.updated_at : null,
-            activity: listActivityStmt.all(hhId),
+            revision: conflictSnap.revision,
+            state: conflictSnap.state,
+            updatedAt: conflictSnap.updatedAt,
+            activity: conflictSnap.activity,
           },
         };
       }
 
       const nextRevision = currentRevision + 1;
-      upsertStateStmt.run(
-        hhId,
-        nextRevision,
-        JSON.stringify(cleanState),
-        now,
-        actor?.memberId ?? null,
-        actor?.memberName ?? null
-      );
+      const normalized = normalizeStateToRows(cleanState, nextRevision, now);
+      writeNormalizedRows(hhId, normalized, nextRevision, now, actor);
 
       if (auditEntry && auditEntry.summary) {
         const entryId = `act-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -1131,6 +1642,437 @@ export function createSyncDatabase(dbPath) {
       }
       throw err;
     }
+  }
+
+  function queryChangesBetween(hhId, sinceRev, maxRev = null) {
+    const metaRow = getMetaStmt.get(hhId);
+    const hh = getHouseholdStmt.get(hhId);
+    const currentRevision = metaRow ? Number(metaRow.revision) : 0;
+    const revWhere = maxRev !== null ? 'revision > ? AND revision <= ?' : 'revision > ?';
+    const revBinds = maxRev !== null ? [hhId, sinceRev, maxRev] : [hhId, sinceRev];
+
+    const accountRows = db
+      .prepare(`SELECT * FROM ledger_accounts WHERE household_id = ? AND ${revWhere} ORDER BY sort_index ASC, id ASC`)
+      .all(...revBinds);
+    const categoryRows = db
+      .prepare(`SELECT * FROM ledger_categories WHERE household_id = ? AND ${revWhere} ORDER BY sort_index ASC, id ASC`)
+      .all(...revBinds);
+    const budgetRows = db
+      .prepare(`SELECT * FROM ledger_budgets WHERE household_id = ? AND ${revWhere} ORDER BY category_id ASC`)
+      .all(...revBinds);
+    const goalRows = db
+      .prepare(`SELECT * FROM ledger_goals WHERE household_id = ? AND ${revWhere} ORDER BY sort_index ASC, id ASC`)
+      .all(...revBinds);
+    const transactionRows = db
+      .prepare(`SELECT * FROM ledger_transactions WHERE household_id = ? AND ${revWhere} ORDER BY sort_index ASC, id ASC`)
+      .all(...revBinds);
+    const entityRows = db
+      .prepare(`SELECT * FROM ledger_entities WHERE household_id = ? AND ${revWhere} ORDER BY entity_kind ASC, sort_index ASC, id ASC`)
+      .all(...revBinds);
+
+    const effectiveMeta =
+      maxRev !== null && metaRow && Number(metaRow.revision) > maxRev ? null : metaRow;
+
+    return packChangesRows({
+      sinceRevision: sinceRev,
+      currentRevision,
+      metaRow: effectiveMeta,
+      household: hh,
+      accountRows,
+      categoryRows,
+      budgetRows,
+      goalRows,
+      transactionRows,
+      entityRows,
+    });
+  }
+
+  function getChangesSince(householdId = 'default', sinceRevision = 0) {
+    const hhId = householdId || 'default';
+    ensureHouseholdNormalized(hhId);
+    const sinceRev = Math.max(0, Number(sinceRevision || 0));
+    const packed = queryChangesBetween(hhId, sinceRev, null);
+    return {
+      ok: true,
+      ...packed,
+      activity: listActivityStmt.all(hhId),
+    };
+  }
+
+  function applyDeltaSync({
+    householdId = 'default',
+    baseRevision = 0,
+    delta = {},
+    strategy = 'lww',
+    clientUpdatedAt,
+    actor,
+    auditEntry,
+    force = false,
+    role = 'admin',
+    scopedMemberId = null,
+  }) {
+    const hhId = householdId || 'default';
+    const now = nowIso();
+    const effectiveClientTs = clientUpdatedAt || now;
+    ensureHouseholdStmt.run(hhId, delta?.settings?.householdName || 'Household', now);
+    ensureHouseholdNormalized(hhId);
+
+    const baseRev = Math.max(0, Number(baseRevision || 0));
+    const upserts = delta?.upserts ?? {};
+    const deletes = delta?.deletes ?? {};
+
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const currentMeta = getMetaStmt.get(hhId);
+      const currentRevision = currentMeta ? Number(currentMeta.revision) : 0;
+      const nextRevision = currentRevision + 1;
+      const conflicts = [];
+      let appliedCount = 0;
+
+      // 1. Capture any concurrent peer changes committed between baseRevision and currentRevision
+      const serverChanges =
+        baseRev > 0 && currentRevision > baseRev
+          ? queryChangesBetween(hhId, baseRev, currentRevision)
+          : { sinceRevision: baseRev, revision: currentRevision, updatedAt: currentMeta?.updatedAt ?? null, upserts: {}, deletes: {} };
+
+      const getExistingStmtMap = {
+        accounts: db.prepare('SELECT * FROM ledger_accounts WHERE household_id = ? AND id = ?'),
+        categories: db.prepare('SELECT * FROM ledger_categories WHERE household_id = ? AND id = ?'),
+        budgets: db.prepare('SELECT * FROM ledger_budgets WHERE household_id = ? AND category_id = ?'),
+        goals: db.prepare('SELECT * FROM ledger_goals WHERE household_id = ? AND id = ?'),
+        transactions: db.prepare('SELECT * FROM ledger_transactions WHERE household_id = ? AND id = ?'),
+      };
+      const getExistingEntityStmt = db.prepare(
+        'SELECT * FROM ledger_entities WHERE household_id = ? AND entity_kind = ? AND id = ?'
+      );
+
+      const processCollection = (col, isEntityKind = false) => {
+        const colUpserts = Array.isArray(upserts[col]) ? upserts[col] : [];
+        const colDeletes = Array.isArray(deletes[col]) ? deletes[col] : [];
+
+        for (let i = 0; i < colUpserts.length; i += 1) {
+          const item = colUpserts[i];
+          const itemId = String(col === 'budgets' ? item.categoryId ?? item.id : item.id);
+          const existing = isEntityKind
+            ? getExistingEntityStmt.get(hhId, col, itemId)
+            : getExistingStmtMap[col].get(hhId, itemId);
+
+          if (role === 'dependent' && existing) {
+            const existingOwner = col === 'transactions' ? existing.member_id : existing.owner_id;
+            if (existingOwner && existingOwner !== scopedMemberId) {
+              throw Object.assign(new Error('DEPENDENT_SCOPE_FORBIDDEN'), { statusCode: 403 });
+            }
+          }
+
+          const decision = evaluateEntryConflict({
+            collection: col,
+            id: itemId,
+            existingRow: existing,
+            incomingItem: item,
+            isDelete: false,
+            baseRevision: baseRev,
+            strategy,
+            clientUpdatedAt: item.updatedAt ?? effectiveClientTs,
+            force,
+          });
+          if (decision.conflict) conflicts.push(decision.conflict);
+          if (!decision.applyClient) continue;
+
+          const sortIdx = existing ? Number(existing.sort_index ?? i) : currentRevision * 1000 + i;
+          if (col === 'accounts') {
+            const r = mapAccountToRow(item, sortIdx, nextRevision, now);
+            upsertAccountStmt.run(
+              hhId,
+              r.id,
+              r.sortIndex,
+              r.name,
+              r.type,
+              r.ownerId,
+              r.currency,
+              r.initialBalanceMinor,
+              r.creditLimitMinor,
+              r.isArchived,
+              r.dataJson,
+              nextRevision,
+              now,
+              null
+            );
+          } else if (col === 'categories') {
+            const r = mapCategoryToRow(item, sortIdx, nextRevision, now);
+            upsertCategoryStmt.run(
+              hhId,
+              r.id,
+              r.sortIndex,
+              r.name,
+              r.type,
+              r.icon,
+              r.color,
+              r.bucket,
+              r.budgetLimitMinor,
+              r.rollover,
+              r.dataJson,
+              nextRevision,
+              now,
+              null
+            );
+            if (item.budgetLimit !== undefined || item.monthlyBudget !== undefined) {
+              const b = mapBudgetToRow(item, nextRevision, now);
+              upsertBudgetStmt.run(
+                hhId,
+                b.categoryId,
+                b.bucket,
+                b.limitMinor,
+                b.rollover,
+                b.period,
+                b.dataJson,
+                nextRevision,
+                now,
+                null
+              );
+            }
+          } else if (col === 'budgets') {
+            const b = mapBudgetToRow(item, nextRevision, now);
+            upsertBudgetStmt.run(
+              hhId,
+              b.categoryId,
+              b.bucket,
+              b.limitMinor,
+              b.rollover,
+              b.period,
+              b.dataJson,
+              nextRevision,
+              now,
+              null
+            );
+          } else if (col === 'goals') {
+            const r = mapGoalToRow(item, sortIdx, nextRevision, now);
+            upsertGoalStmt.run(
+              hhId,
+              r.id,
+              r.sortIndex,
+              r.name,
+              r.targetMinor,
+              r.currentMinor,
+              r.targetDate,
+              r.category,
+              r.linkedAccountId,
+              r.ownerId,
+              r.priority,
+              r.dataJson,
+              nextRevision,
+              now,
+              null
+            );
+          } else if (col === 'transactions') {
+            const r = mapTransactionToRow(item, sortIdx, nextRevision, now);
+            upsertTxStmt.run(
+              hhId,
+              r.id,
+              r.sortIndex,
+              r.date,
+              r.type,
+              r.amountMinor,
+              r.baseAmountMinor,
+              r.currency,
+              r.merchant,
+              r.categoryId,
+              r.accountId,
+              r.toAccountId,
+              r.memberId,
+              r.status,
+              r.note,
+              r.tagsText,
+              r.createdAt,
+              r.dataJson,
+              nextRevision,
+              now,
+              null
+            );
+          } else if (isEntityKind) {
+            const r = mapEntityToRow(col, item, sortIdx, nextRevision, now);
+            upsertEntityStmt.run(
+              hhId,
+              r.entityKind,
+              r.id,
+              r.sortIndex,
+              r.ownerId,
+              r.dataJson,
+              nextRevision,
+              now,
+              null
+            );
+          }
+          appliedCount += 1;
+        }
+
+        for (const rawDelId of colDeletes) {
+          const itemId = String(rawDelId);
+          const existing = isEntityKind
+            ? getExistingEntityStmt.get(hhId, col, itemId)
+            : getExistingStmtMap[col].get(hhId, itemId);
+          if (!existing || existing.deleted_at) continue;
+
+          if (role === 'dependent') {
+            const existingOwner = col === 'transactions' ? existing.member_id : existing.owner_id;
+            if (existingOwner !== scopedMemberId) {
+              throw Object.assign(new Error('DEPENDENT_SCOPE_FORBIDDEN'), { statusCode: 403 });
+            }
+          }
+
+          const decision = evaluateEntryConflict({
+            collection: col,
+            id: itemId,
+            existingRow: existing,
+            incomingItem: null,
+            isDelete: true,
+            baseRevision: baseRev,
+            strategy,
+            clientUpdatedAt: effectiveClientTs,
+            force,
+          });
+          if (decision.conflict) conflicts.push(decision.conflict);
+          if (!decision.applyClient) continue;
+
+          if (isEntityKind) {
+            db.prepare(
+              'UPDATE ledger_entities SET deleted_at = ?, revision = ?, updated_at = ? WHERE household_id = ? AND entity_kind = ? AND id = ?'
+            ).run(now, nextRevision, now, hhId, col, itemId);
+          } else {
+            const tableMap = {
+              accounts: ['ledger_accounts', 'id'],
+              categories: ['ledger_categories', 'id'],
+              budgets: ['ledger_budgets', 'category_id'],
+              goals: ['ledger_goals', 'id'],
+              transactions: ['ledger_transactions', 'id'],
+            };
+            const [tbl, pk] = tableMap[col];
+            db.prepare(
+              `UPDATE ${tbl} SET deleted_at = ?, revision = ?, updated_at = ? WHERE household_id = ? AND ${pk} = ?`
+            ).run(now, nextRevision, now, hhId, itemId);
+          }
+          appliedCount += 1;
+        }
+      };
+
+      processCollection('accounts', false);
+      processCollection('categories', false);
+      processCollection('budgets', false);
+      processCollection('goals', false);
+      processCollection('transactions', false);
+      for (const kind of ENTITY_KINDS) {
+        processCollection(kind, true);
+      }
+
+      const hh = getHouseholdStmt.get(hhId);
+      let nextSettingsJson = currentMeta?.settingsJson ?? JSON.stringify({ householdName: hh?.name || 'Household', baseCurrency: 'INR' });
+      if (delta.settings && typeof delta.settings === 'object') {
+        const mergedSettings = {
+          ...(currentMeta?.settingsJson ? JSON.parse(currentMeta.settingsJson) : {}),
+          ...delta.settings,
+        };
+        if (hh) {
+          mergedSettings.planTier = hh.planTier;
+          mergedSettings.trialEndsAt = hh.trialEndsAt ?? undefined;
+        }
+        nextSettingsJson = JSON.stringify(mergedSettings);
+        appliedCount += 1;
+      }
+
+      let nextEmergencyJson = currentMeta?.emergencyJson ?? null;
+      if (delta.emergencyDeleted) {
+        nextEmergencyJson = null;
+        appliedCount += 1;
+      } else if (delta.emergencyInfo !== undefined) {
+        nextEmergencyJson = delta.emergencyInfo ? JSON.stringify(delta.emergencyInfo) : null;
+        appliedCount += 1;
+      }
+
+      const effectiveRevision = appliedCount > 0 ? nextRevision : currentRevision;
+      if (appliedCount > 0 || !currentMeta) {
+        upsertMetaStmt.run(
+          hhId,
+          currentMeta?.version ?? 3,
+          effectiveRevision,
+          nextSettingsJson,
+          nextEmergencyJson,
+          currentMeta?.extraJson ?? JSON.stringify({ aliasFlags: {}, passthrough: {} }),
+          now,
+          actor?.memberId ?? currentMeta?.updatedByMemberId ?? null,
+          actor?.memberName ?? currentMeta?.updatedByName ?? null
+        );
+      }
+
+      if (appliedCount > 0 && auditEntry && auditEntry.summary) {
+        const entryId = `act-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        insertActivityStmt.run(
+          entryId,
+          hhId,
+          actor?.memberId ?? 'm-shared',
+          actor?.memberName ?? 'Household',
+          actor?.memberAvatar ?? '🏡',
+          auditEntry.action ?? 'delta_sync',
+          auditEntry.summary,
+          auditEntry.entityType ?? 'sync',
+          now
+        );
+        trimActivityStmt.run(hhId, hhId);
+      }
+
+      db.exec('COMMIT');
+      serverChanges.revision = effectiveRevision;
+      return {
+        ok: true,
+        revision: effectiveRevision,
+        updatedAt: appliedCount > 0 ? now : currentMeta?.updatedAt ?? now,
+        appliedCount,
+        conflicts,
+        serverChanges,
+        activity: listActivityStmt.all(hhId),
+      };
+    } catch (err) {
+      try {
+        db.exec('ROLLBACK');
+      } catch {
+        // ignore
+      }
+      throw err;
+    }
+  }
+
+  function searchTransactions(
+    householdId = 'default',
+    params = {},
+    role = 'admin',
+    sessionMemberId = null
+  ) {
+    const hhId = householdId || 'default';
+    const meta = ensureHouseholdNormalized(hhId);
+    const q = buildTransactionSearchQuery(hhId, params, role, sessionMemberId);
+    const rows = db.prepare(q.itemsSql).all(...q.itemsBinds);
+    const agg = db.prepare(q.summarySql).get(...q.binds) || {};
+    const items = rows.map((r) => JSON.parse(r.data_json));
+    const totalCount = Number(agg.totalCount || 0);
+    const incomeMinor = Number(agg.incomeMinor || 0);
+    const expenseMinor = Number(agg.expenseMinor || 0);
+    const refundMinor = Number(agg.refundMinor || 0);
+    const transferMinor = Number(agg.transferMinor || 0);
+
+    return {
+      ok: true,
+      items,
+      totalCount,
+      limit: q.limit,
+      offset: q.offset,
+      hasMore: q.offset + items.length < totalCount,
+      revision: meta ? Number(meta.revision) : 0,
+      summary: {
+        incomeMinor,
+        expenseMinor,
+        refundMinor,
+        transferMinor,
+        netMinor: incomeMinor + refundMinor - expenseMinor,
+      },
+    };
   }
 
   function saveReceipt(receipt, householdId = 'default') {
@@ -1384,9 +2326,10 @@ export function createSyncDatabase(dbPath) {
       .prepare(
         `SELECT ag.id AS grantId, ag.household_id AS householdId, h.name AS householdName,
                 h.plan_tier AS planTier, ag.status, ag.granted_at AS grantedAt,
-                hs.updated_at AS lastSyncedAt
+                COALESCE(hm.updated_at, hs.updated_at) AS lastSyncedAt
          FROM advisor_grants ag
          JOIN households h ON h.id = ag.household_id
+         LEFT JOIN household_meta hm ON hm.household_id = ag.household_id
          LEFT JOIN household_state hs ON hs.id = ag.household_id
          WHERE ag.advisor_user_id = ? AND ag.status = 'active'
          ORDER BY ag.granted_at DESC`
@@ -1610,8 +2553,12 @@ export function createSyncDatabase(dbPath) {
     listInvoices,
     savePendingOrder,
     getPendingOrder,
+    getHouseholdRevisionMeta,
     getSnapshot,
     updateSnapshot,
+    applyDeltaSync,
+    getChangesSince,
+    searchTransactions,
     saveReceipt,
     getReceipt,
     listReceiptsMeta,
