@@ -523,7 +523,7 @@ export const DashboardView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5 sm:space-y-8">
       <StarterTemplatesModal
         open={templatesModalOpen}
         onClose={() => setTemplatesModalOpen(false)}
@@ -709,6 +709,21 @@ export const DashboardView: React.FC = () => {
       {state.transactions.length === 0 && (
         <section className="wdw-ledger-sheet p-6 text-center sm:p-8">
           <div className="mx-auto max-w-md space-y-3">
+            <svg
+              viewBox="0 0 120 72"
+              width="120"
+              height="72"
+              aria-hidden="true"
+              className="mx-auto text-[#003527] dark:text-[#80bea6]"
+            >
+              <rect x="10" y="10" width="100" height="54" rx="8" fill="#fdfbf7" stroke="currentColor" strokeWidth="2" />
+              <line x1="60" y1="10" x2="60" y2="64" stroke="#d7cfc2" strokeWidth="1.5" />
+              <line x1="20" y1="26" x2="50" y2="26" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              <line x1="20" y1="36" x2="48" y2="36" stroke="#c7bfb0" strokeWidth="1.5" strokeLinecap="round" />
+              <line x1="20" y1="46" x2="44" y2="46" stroke="#c7bfb0" strokeWidth="1.5" strokeLinecap="round" />
+              <rect x="68" y="22" width="32" height="12" rx="4" fill="#fef3c7" stroke="#d97706" strokeWidth="1.4" />
+              <line x1="68" y1="44" x2="98" y2="44" stroke="#c7bfb0" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
             <h2 className="text-lg font-bold text-[#003527] dark:text-[#b0f0d6]">
               {t('dash.welcomeEmptyTitle')}
             </h2>
@@ -994,7 +1009,7 @@ export const DashboardView: React.FC = () => {
                     {formatMonth(selectedMonth)}
                   </span>
                   <h3 className="font-editorial mt-1 text-base font-semibold text-[#18201d] dark:text-white">
-                    {t('dash.spendingByCategory')}
+                    {language === 'gu' ? 'શ્રેણીની પાવતી અને વિગતો' : 'Category Receipts & Details'}
                   </h3>
                   <p className="mt-1 text-xs leading-relaxed text-[#4a544f] dark:text-[#b7c4be]">
                     {t('dash.catSelectHint')}

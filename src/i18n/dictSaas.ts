@@ -17,12 +17,12 @@ export const DICT_SAAS = {
     gu: 'ખાનગી પરિવાર સંપત્તિ આયોજન • બેંક પાસવર્ડ વિના · EN / ગુજ',
   },
   'pub.heroTitle': {
-    en: 'Your family’s monthly account book, calm and clear.',
-    gu: 'તમારા પરિવારનો માસિક હિસાબ — શાંત, સ્પષ્ટ અને સાથે મળીને.',
+    en: 'Where did our money go this month?',
+    gu: 'આ મહિને આપણા પૈસા ક્યાં ખર્ચાયા?',
   },
   'pub.heroSub': {
-    en: 'See what came in this month, where it went, and who can view it — without ever sharing bank passwords.',
-    gu: 'આ મહિને કેટલી આવક થઈ, ક્યાં ખર્ચ થયો અને પરિવારમાં કોણ શું જોઈ શકે છે તે એક જ નજરે જુઓ — બેંક પાસવર્ડ આપ્યા વિના.',
+    en: 'Your family’s monthly account book — see what came in, where it went, and who can view it, without sharing bank passwords.',
+    gu: 'તમારા પરિવારનો માસિક હિસાબ — આ મહિને કેટલી આવક થઈ, ક્યાં ખર્ચ થયો અને પરિવારમાં કોણ શું જોઈ શકે તે સ્પષ્ટ જુઓ.',
   },
   'pub.heroRiskReversal': {
     en: 'Sample data shown in INR · Switch EN / ગુજ anytime · No credit card required',
@@ -117,7 +117,10 @@ export const DICT_SAAS = {
   'pub.mobileCompanionLabel': { en: 'Mobile Synced View', gu: 'મોબાઇલ સિંક દૃશ્ય' },
   'pub.mobileAllowanceCard': { en: 'Monthly Cashflow Calm', gu: 'માસિક રોકડ સંતુલન' },
   'pub.trust1': { en: 'No bank passwords, ever', gu: 'બેંક પાસવર્ડ ક્યારેય જરૂરી નથી' },
-  'pub.trust2': { en: 'Salted crypto + SQLite sync', gu: 'સુરક્ષિત એન્ક્રિપ્શન અને સિંક' },
+  'pub.trust2': {
+    en: 'Private on your device & synced to invited family devices',
+    gu: 'તમારા ઉપકરણ પર સુરક્ષિત અને આમંત્રિત પરિવાર ઉપકરણોમાં સિંક',
+  },
   'pub.trust3': { en: 'Export JSON/CSV anytime', gu: 'ગમે ત્યારે CSV/JSON નિકાસ' },
   'pub.modulesTitle': { en: 'Everything in one calm family plan', gu: 'સમગ્ર પરિવારનું આર્થિક આયોજન એક જગ્યાએ' },
   'pub.modulesSub': {
@@ -229,8 +232,8 @@ export const DICT_SAAS = {
   },
   'auth.roleAdvisorBadge': { en: 'Advisor', gu: 'સલાહકાર' },
   'auth.privacyFooter': {
-    en: 'Your credentials stay hashed locally and sync optionally to your private household SQLite database.',
-    gu: 'તમારો પાસવર્ડ હેશ થયેલો રહે છે અને તમારા ખાનગી SQLite સર્વર સાથે સિંક થઈ શકે છે.',
+    en: 'Saved privately on your device first and synced to your isolated family account book across phones and laptops.',
+    gu: 'તમારો હિસાબ પહેલા તમારા ઉપકરણ પર સાચવાય છે અને પછી પરિવારના ફોન-લેપટોપ વચ્ચે ખાનગી રીતે સિંક થાય છે.',
   },
   'auth.tabSignIn': { en: 'Sign In', gu: 'સાઇન ઇન' },
   'auth.tabSignUp': { en: 'Create Free Account', gu: 'નવું ખાતું બનાવો' },
@@ -685,12 +688,12 @@ export const DICT_SAAS = {
     gu: 'બેંક પાસવર્ડ વગરની સુરક્ષિત રચના',
   },
   'pub.sec1': {
-    en: 'Encrypted local IndexedDB + isolated Cloudflare D1 per household',
-    gu: 'દરેક પરિવાર માટે અલગ સુરક્ષિત IndexedDB અને Cloudflare D1 ડેટાબેઝ',
+    en: 'Receipts save privately on your device & sync only with your invited family phones and laptops',
+    gu: 'રસીદો તમારા ઉપકરણ પર ખાનગી રહે છે અને ફક્ત આમંત્રિત પરિવાર ફોન-લેપટોપ સાથે જ સિંક થાય છે',
   },
   'pub.sec2': {
-    en: 'Salted SHA-256 lock PIN + HttpOnly authentication cookies',
-    gu: 'SHA-256 લોક PIN અને સુરક્ષિત HttpOnly સત્ર',
+    en: 'Adaptive password protection, PIN lock & secure sign-in sessions',
+    gu: 'મજબૂત પાસવર્ડ સુરક્ષા, PIN લૉક અને સુરક્ષિત સત્રો',
   },
   'pub.sec3': {
     en: '1-click full JSON/CSV archive export & permanent delete anytime',
@@ -927,8 +930,8 @@ export const DICT_SAAS = {
     gu: 'ઝડપી રસીદ સ્કેન',
   },
   'auth.montageReceiptSub': {
-    en: 'Local IndexedDB Vault · CSV/JSON Export',
-    gu: 'સ્થાનિક રસીદ તિજોરી · CSV/JSON નિકાસ',
+    en: 'Private Device Receipt Archive · CSV/JSON Export',
+    gu: 'ખાનગી રસીદ સંગ્રહ · CSV/JSON નિકાસ',
   },
   'auth.oauthErrNotConfigured': {
     en: 'Google Sign-In is not configured on this server yet. Use email & password or Explore Demo Roles below.',
@@ -1061,8 +1064,8 @@ export const DICT_SAAS = {
     gu: 'સુરક્ષિત સિંક અને CSV માલિકી',
   },
   'onb.chk5Desc': {
-    en: 'Local-first IndexedDB + optional SQLite sync with 1-click exports.',
-    gu: 'સ્થાનિક IndexedDB + વૈકલ્પિક SQLite સિંક અને સરળ નિકાસ.',
+    en: 'Works offline on this device and syncs across invited family devices with 1-click exports.',
+    gu: 'આ ઉપકરણ પર ઑફલાઇન ચાલે છે અને આમંત્રિત સભ્યોના ઉપકરણોમાં સિંક થાય છે.',
   },
   'onb.closeAria': {
     en: 'Close templates dialog',

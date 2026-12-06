@@ -22,6 +22,8 @@ import {
   Menu,
   MessageSquarePlus,
   Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
   PiggyBank,
   Plus,
   Receipt,
@@ -121,6 +123,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   const { language, t, formatMonth, memName, entityText, roleBadge } = useI18n();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [desktopCollapsed, setDesktopCollapsed] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [planningToolsOpen, setPlanningToolsOpen] = useState(true);
 
@@ -158,11 +161,11 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         />
       )}
 
-      {/* Grouped 4-Section Sidebar */}
+      {/* Grouped 4-Section Sidebar (collapsible on laptop/desktop) */}
       <aside
-        className={`no-print fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-[#d7cfc2]/80 bg-[#fdfbf7] transition-transform duration-200 dark:border-[#2a3b35] dark:bg-[#121c19] lg:translate-x-0 ${
-          mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        className={`no-print fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-[#d7cfc2]/80 bg-[#fdfbf7] transition-transform duration-200 dark:border-[#2a3b35] dark:bg-[#121c19] ${
+          desktopCollapsed ? 'lg:-translate-x-full' : 'lg:translate-x-0'
+        } ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}
         aria-label={t('a11y.primaryNav')}
       >
         <div className="flex h-16 items-center justify-between gap-2 border-b border-[#e6dfd2] px-4 dark:border-[#2a3b35]">
@@ -176,6 +179,15 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             }}
             className="min-w-0 flex-1"
           />
+          <button
+            type="button"
+            onClick={() => setDesktopCollapsed(true)}
+            aria-label={language === 'gu' ? 'સાઇડબાર સંકોચો' : 'Collapse navigation sidebar'}
+            title={language === 'gu' ? 'સાઇડબાર સંકોચો' : 'Collapse sidebar'}
+            className="hidden min-h-[38px] min-w-[38px] shrink-0 items-center justify-center rounded-lg text-[#404944] hover:bg-[#f2ede3] dark:text-[#bfc9c3] dark:hover:bg-[#1b2925] lg:inline-flex"
+          >
+            <PanelLeftClose className="h-4 w-4" />
+          </button>
           <button
             type="button"
             className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg text-[#404944] hover:bg-[#f2ede3] dark:text-[#bfc9c3] dark:hover:bg-[#1b2925] lg:hidden"
@@ -331,10 +343,21 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
 
       {/* Main Column */}
-      <div className="flex min-h-screen flex-col lg:pl-64">
+      <div className={`flex min-h-screen flex-col transition-[padding] duration-200 ${desktopCollapsed ? 'lg:pl-0' : 'lg:pl-64'}`}>
         {/* Top Bar */}
-        <header className="no-print sticky top-0 z-30 flex flex-wrap items-center justify-between gap-2 border-b border-[#d7cfc2]/80 bg-[#f7f4ee]/92 px-3 py-2 backdrop-blur-md dark:border-[#2a3b35] dark:bg-[#0d1412]/92 sm:gap-3 sm:px-6 sm:py-3 lg:px-10">
+        <header className="no-print sticky top-0 z-30 flex flex-wrap items-center justify-between gap-1.5 border-b border-[#d7cfc2]/80 bg-[#f7f4ee]/92 px-3 py-1.5 backdrop-blur-md dark:border-[#2a3b35] dark:bg-[#0d1412]/92 sm:gap-3 sm:px-6 sm:py-3 lg:px-10">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-3">
+            {desktopCollapsed && (
+              <button
+                type="button"
+                onClick={() => setDesktopCollapsed(false)}
+                aria-label={language === 'gu' ? 'સાઇડબાર ખોલો' : 'Expand navigation sidebar'}
+                title={language === 'gu' ? 'સાઇડબાર ખોલો' : 'Expand sidebar'}
+                className="hidden min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-lg border border-[#bfc9c3]/70 bg-white text-[#404944] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:bg-[#121c19] dark:text-[#f2f5f3] lg:inline-flex"
+              >
+                <PanelLeftOpen className="h-4 w-4" />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
@@ -553,7 +576,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           </div>
         </header>
 
-        <main id="main-content" className="mx-auto w-full max-w-[1280px] flex-1 p-4 pb-24 sm:p-6 lg:px-10 lg:pb-8">
+        <main id="main-content" className="mx-auto w-full max-w-[1280px] flex-1 p-3.5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:p-6 lg:px-10 lg:pb-8">
           {activeProfile.role === 'advisor' && (
             <div
               role="status"
@@ -653,7 +676,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         {roleCapabilities.canWriteLedger && (
           <button
             type="button"
-            aria-label="Bottom bar quick entry"
+            aria-label={language === 'gu' ? 'ઝડપી ખર્ચ ઉમેરો (Bottom bar quick entry)' : 'Quick add expense (Bottom bar quick entry)'}
             onClick={() => openQuickAdd(null)}
             className="flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-[#064E3B] text-white shadow-md hover:bg-[#043D2E]"
           >

@@ -1,8 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   CreditCard,
   Crown,
+  FileText,
+  Printer,
   Receipt,
   ShieldCheck,
   Sparkles,
@@ -22,6 +24,10 @@ import {
   type ServerInvoice,
 } from '../storage/syncClient';
 import { formatInvoiceMinorAmount } from '../utils/entitlements';
+import { formatMoney } from '../utils/currency';
+import { computeCategorySpending, computeMonthlySummary, todayISO } from '../utils/calculations';
+import { getEffectiveIndianSampleState } from '../data/sampleOverlay';
+import { useModalA11y } from '../hooks/useModalA11y';
 import { useI18n } from '../i18n/useI18n';
 
 interface RazorpayWindow extends Window {
@@ -55,9 +61,26 @@ export const PricingView: React.FC<{
     pushToast,
     pendingPostAuthPlan,
     clearPendingPostAuthPlan,
+    sampleAmulBillAdded,
   } = useFinance();
-  const { t } = useI18n();
+  const { t, language, formatMonth, catName, entityText } = useI18n();
   const [billing, setBilling] = useState<'yearly' | 'monthly'>('yearly');
+  const [mobileCompareTier, setMobileCompareTier] = useState<PlanTier>('plus');
+  const [statementPreviewOpen, setStatementPreviewOpen] = useState(false);
+  const closeStatementPreview = useCallback(() => setStatementPreviewOpen(false), []);
+  const statementModalRef = useModalA11y(statementPreviewOpen, closeStatementPreview);
+  const sampleStatementData = useMemo(() => {
+    const sampleState = getEffectiveIndianSampleState(language, sampleAmulBillAdded);
+    const activeMonth = todayISO().slice(0, 7);
+    const summary = computeMonthlySummary(sampleState.transactions, activeMonth);
+    const categories = computeCategorySpending(
+      sampleState.transactions,
+      sampleState.categories,
+      activeMonth,
+      'expense'
+    ).slice(0, 5);
+    return { sampleState, activeMonth, summary, categories };
+  }, [language, sampleAmulBillAdded]);
   const [priceCurrency, setPriceCurrency] = useState<'INR' | 'USD'>(
     state.settings.baseCurrency === 'USD' && !embedded ? 'USD' : 'INR'
   );
@@ -608,6 +631,32 @@ export const PricingView: React.FC<{
                   </p>
                 )}
 
+                {tier.id === 'plus' && (
+                  <div className="mt-4 rounded-xl border border-[#003527]/15 bg-[#fdfbf7] p-3 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-[#003527] dark:text-[#b0f0d6]">
+                        {language === 'gu' ? 'માસિક સ્ટેટમેન્ટ નમૂનો' : 'Monthly Statement Benefit'}
+                      </span>
+                      <span className="font-numeric text-[11px] font-semibold text-[#4a544f] dark:text-[#b7c4be]">
+                        {formatMoney(sampleStatementData.summary.netSavings, 'INR', false)} {language === 'gu' ? 'બચત' : 'saved'}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-[#4a544f] dark:text-[#b7c4be]">
+                      {language === 'gu'
+                        ? 'આવક, ખર્ચ અને શ્રેણી મુજબ પ્રિન્ટ થઈ શકે તેવું દ્વિભાષી માસિક સ્ટેટમેન્ટ જુઓ.'
+                        : 'Preview an accessible printable EN/GU monthly family statement built from real entries.'}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setStatementPreviewOpen(true)}
+                      className="wdw-btn-quiet mt-2 inline-flex min-h-[34px] items-center gap-1.5 px-2 text-[11px] font-bold"
+                    >
+                      <FileText className="h-3.5 w-3.5" />
+                      <span>{language === 'gu' ? 'નમૂના સ્ટેટમેન્ટ જુઓ →' : 'Preview sample statement →'}</span>
+                    </button>
+                  </div>
+                )}
+
                 <ul className="mt-5 space-y-2.5 text-xs text-[#18201d] dark:text-[#f2f5f3]">
                   {tier.features.map((feat) => (
                     <li key={feat} className="flex items-start gap-2">
@@ -751,14 +800,63 @@ export const PricingView: React.FC<{
         </div>
       )}
 
-      {/* Side-by-Side Comparison Matrix */}
+      {/* Side-by-Side Comparison Matrix: Stacked selector on phones (<640px), 4-col table on sm+ */}
       <div className="wdw-card overflow-hidden">
         <div className="border-b border-[#e6dfd2] px-5 py-3.5 dark:border-[#24342f]">
           <h3 className="text-sm font-semibold text-[#18201d] dark:text-white">
             {t('price.matrixTitle')}
           </h3>
         </div>
-        <div className="overflow-x-auto">
+        {/* Mobile stacked comparison (zero horizontal scroll) */}
+        <div className="space-y-3 p-4 sm:hidden">
+          <div className="grid grid-cols-3 gap-1 rounded-xl border border-[#d7cfc2] bg-[#f7f4ee] p-1 dark:border-[#2a3b35] dark:bg-[#15211e]">
+            {(
+              [
+                ['free', t('price.freeName')],
+                ['plus', t('price.plusName')],
+                ['advisor', t('price.advisorName')],
+              ] as const
+            ).map(([tierId, tierLabel]) => (
+              <button
+                key={tierId}
+                type="button"
+                onClick={() => setMobileCompareTier(tierId)}
+                aria-pressed={mobileCompareTier === tierId}
+                className={`min-h-[40px] rounded-lg px-2 py-1 text-[11px] font-bold transition ${
+                  mobileCompareTier === tierId
+                    ? 'bg-[#003527] text-white'
+                    : 'text-[#404944] dark:text-[#b7c4be]'
+                }`}
+              >
+                {tierLabel}
+              </button>
+            ))}
+          </div>
+          <dl className="divide-y divide-[#e6dfd2] rounded-xl border border-[#e6dfd2] bg-white text-xs dark:divide-[#24342f] dark:border-[#24342f] dark:bg-[#15211e]">
+            {[
+              { label: t('price.rowTx'), free: t('price.unlimited'), plus: t('price.unlimited'), adv: t('price.unlimited') },
+              { label: t('price.rowGoals'), free: t('price.upTo3Goals'), plus: t('price.unlimited'), adv: t('price.unlimited') },
+              { label: t('price.rowMembers'), free: t('price.upTo4Members'), plus: t('price.unlimited'), adv: t('price.unlimited') },
+              { label: t('price.rowCalcs'), free: t('price.included'), plus: t('price.included'), adv: t('price.included') },
+              { label: t('price.rowVault'), free: '—', plus: t('price.included'), adv: t('price.included') },
+              { label: t('price.rowDebt'), free: '—', plus: t('price.included'), adv: t('price.included') },
+              { label: t('price.rowAdvisor'), free: t('price.ownerOnly'), plus: t('price.ownerOnly'), adv: t('price.isolatedAdvisor') },
+            ].map((row) => (
+              <div key={row.label} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+                <dt className="font-medium text-[#18201d] dark:text-[#f2f5f3]">{row.label}</dt>
+                <dd className="font-numeric shrink-0 font-bold text-[#003527] dark:text-[#b0f0d6]">
+                  {mobileCompareTier === 'free'
+                    ? row.free
+                    : mobileCompareTier === 'plus'
+                    ? row.plus
+                    : row.adv}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+
+        <div className="hidden overflow-x-auto sm:block">
           <table className="w-full min-w-[560px] text-left text-xs">
             <thead>
               <tr className="label-caps border-b border-[#e6dfd2] bg-[#f2ede3] text-[#404944] dark:border-[#24342f] dark:bg-[#15211e] dark:text-[#bfc9c3]">
@@ -808,6 +906,100 @@ export const PricingView: React.FC<{
         <span className="font-medium">{t('price.razorpayBadge')}</span>
         <span>{t('price.noAutoRenewNote')}</span>
       </div>
+
+      {/* Accessible Live Sample Monthly Statement Modal */}
+      {statementPreviewOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#18201d]/60 p-4 backdrop-blur-xs"
+          onClick={closeStatementPreview}
+        >
+          <div
+            ref={statementModalRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label={language === 'gu' ? 'નમૂના માસિક સ્ટેટમેન્ટ' : 'Sample Monthly Statement'}
+            onClick={(e) => e.stopPropagation()}
+            className="wdw-ledger-sheet wdw-ledger-ruled max-h-[90vh] w-full max-w-2xl overflow-y-auto p-5 sm:p-7"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-[#18201d]/10 pb-3 dark:border-[#2a3b35]">
+              <div>
+                <div className="label-caps text-[#003527] dark:text-[#b0f0d6]">
+                  {entityText(sampleStatementData.sampleState.settings.householdName)} ·{' '}
+                  {formatMonth(sampleStatementData.activeMonth, true)}
+                </div>
+                <h3 className="font-editorial mt-1 text-xl font-semibold text-[#18201d] dark:text-white">
+                  {language === 'gu' ? 'માસિક પરિવાર સ્ટેટમેન્ટ (નમૂનો)' : 'Monthly Household Statement (Sample)'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={closeStatementPreview}
+                aria-label={language === 'gu' ? 'સ્ટેટમેન્ટ બંધ કરો' : 'Close statement preview'}
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#4a544f] hover:bg-[#f2ede3] dark:text-[#b7c4be]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 divide-y divide-[#18201d]/10 rounded-xl border border-[#18201d]/12 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-[#2a3b35] dark:border-[#2a3b35] dark:bg-[#15211e]">
+              <div className="p-3.5">
+                <div className="label-caps text-[#4a544f] dark:text-[#b7c4be]">{t('pub.statementMoneyIn')}</div>
+                <div className="font-numeric mt-1 text-lg font-bold text-[#003527] dark:text-[#b0f0d6]">
+                  {formatMoney(sampleStatementData.summary.income, 'INR', false)}
+                </div>
+              </div>
+              <div className="p-3.5">
+                <div className="label-caps text-[#4a544f] dark:text-[#b7c4be]">{t('pub.statementMoneyOut')}</div>
+                <div className="font-numeric mt-1 text-lg font-bold text-[#18201d] dark:text-white">
+                  {formatMoney(sampleStatementData.summary.expense, 'INR', false)}
+                </div>
+              </div>
+              <div className="bg-[#003527]/[0.04] p-3.5 dark:bg-[#064e3b]/30">
+                <div className="label-caps text-[#003527] dark:text-[#b0f0d6]">{t('pub.statementRemaining')}</div>
+                <div className="font-numeric mt-1 text-lg font-bold text-[#003527] dark:text-[#b0f0d6]">
+                  +{formatMoney(sampleStatementData.summary.netSavings, 'INR', false)}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-4 rounded-xl border border-[#18201d]/10 bg-white p-4 dark:border-[#2a3b35] dark:bg-[#15211e]">
+              <h4 className="mb-2 text-xs font-bold uppercase tracking-wide text-[#4a544f] dark:text-[#b7c4be]">
+                {language === 'gu' ? 'મુખ્ય ખર્ચની શ્રેણીઓ' : 'Top Spending Categories'}
+              </h4>
+              <ul className="divide-y divide-[#e6dfd2] text-xs dark:divide-[#2a3b35]">
+                {sampleStatementData.categories.map((row) => (
+                  <li key={row.category.id} className="flex items-center justify-between py-2">
+                    <span className="font-semibold text-[#18201d] dark:text-white">
+                      {row.category.icon} {catName(row.category)}
+                    </span>
+                    <span className="font-numeric font-bold text-[#18201d] dark:text-white">
+                      {formatMoney(row.spent, 'INR', false)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="no-print mt-4 flex flex-wrap items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => window.print?.()}
+                className="wdw-btn-secondary inline-flex min-h-[40px] items-center gap-1.5 px-3.5 text-xs font-semibold"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                <span>{language === 'gu' ? 'પ્રિન્ટ / PDF સાચવો' : 'Print / Save PDF'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={closeStatementPreview}
+                className="wdw-btn-primary inline-flex min-h-[40px] items-center px-4 text-xs font-bold"
+              >
+                {language === 'gu' ? 'બંધ કરો' : 'Close'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

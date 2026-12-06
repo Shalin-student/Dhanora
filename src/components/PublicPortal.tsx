@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
@@ -7,6 +7,7 @@ import {
   Menu,
   Moon,
   Plus,
+  Receipt,
   RotateCcw,
   Sun,
   X,
@@ -22,8 +23,20 @@ import { BrandLogoButton, BrandMark, BrandWordmark } from './BrandMark';
 import { LanguageToggle } from './LanguageToggle';
 import { RouteRecoveryView } from './RouteRecoveryView';
 import { useI18n } from '../i18n/useI18n';
+import {
+  localizeAccountName,
+  localizeCategoryName,
+  localizeEntityText,
+  localizeMemberName,
+  localizeShortDay,
+} from '../i18n/localize';
 import { INDIAN_SAMPLE_GROCERIES_CAT_ID } from '../data/indianSampleSeed';
-import { getEffectiveIndianSampleState } from '../data/sampleOverlay';
+import {
+  createSampleAmulTransaction,
+  getEffectiveIndianSampleState,
+  SAMPLE_AMUL_BILL_ID,
+} from '../data/sampleOverlay';
+import { useModalA11y } from '../hooks/useModalA11y';
 import { computeCategorySpending, computeMonthlySummary, todayISO } from '../utils/calculations';
 import { formatMoney } from '../utils/currency';
 import { getRoleCapabilities } from '../utils/permissions';
@@ -78,6 +91,15 @@ export const PublicPortal: React.FC = () => {
   const [selectedPlan, setSelectedPlan] = useState<PlanTier>('free');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sampleReceiptOpen, setSampleReceiptOpen] = useState(false);
+  const [stillLifeHidden, setStillLifeHidden] = useState(false);
+  const [familyPhotoHidden, setFamilyPhotoHidden] = useState(false);
+  const receiptTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const closeSampleReceipt = useCallback(() => {
+    setSampleReceiptOpen(false);
+    setTimeout(() => receiptTriggerRef.current?.focus(), 0);
+  }, []);
+  const sampleReceiptModalRef = useModalA11y(sampleReceiptOpen, closeSampleReceipt);
 
   // Demonstration 2 state: verified product role selector
   const [demoRole, setDemoRole] = useState<MemberRole>('partner');
@@ -110,6 +132,28 @@ export const PublicPortal: React.FC = () => {
   const demoGroceriesTotal = baseGroceriesSpent;
   const demoMonthlyOut = baseSummary.expense;
   const demoRemaining = baseSummary.income - demoMonthlyOut;
+
+  const sampleReceiptTx = useMemo(() => {
+    if (sampleAmulBillAdded) {
+      return (
+        sampleState.transactions.find((tx) => tx.id === SAMPLE_AMUL_BILL_ID) ??
+        createSampleAmulTransaction(sampleMonth)
+      );
+    }
+    return createSampleAmulTransaction(sampleMonth);
+  }, [sampleAmulBillAdded, sampleState.transactions, sampleMonth]);
+  const sampleReceiptCategory = useMemo(
+    () => sampleState.categories.find((c) => c.id === sampleReceiptTx.categoryId) ?? null,
+    [sampleState.categories, sampleReceiptTx.categoryId]
+  );
+  const sampleReceiptMember = useMemo(
+    () => sampleState.members.find((m) => m.id === sampleReceiptTx.memberId) ?? null,
+    [sampleState.members, sampleReceiptTx.memberId]
+  );
+  const sampleReceiptAccount = useMemo(
+    () => sampleState.accounts.find((a) => a.id === sampleReceiptTx.accountId) ?? null,
+    [sampleState.accounts, sampleReceiptTx.accountId]
+  );
 
   const roleCap = useMemo(() => getRoleCapabilities(demoRole), [demoRole]);
   const roleChecklist = useMemo(() => {
@@ -492,27 +536,40 @@ export const PublicPortal: React.FC = () => {
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
             {/* Demo 1: Follow one expense from entry to monthly total */}
             <article className="wdw-card flex flex-col justify-between p-5 sm:p-6">
+              <div className="mb-4 overflow-hidden rounded-xl border border-[#18201d]/10 bg-[#f7f4ee] dark:border-[#2a3b35] dark:bg-[#15211e]">
+                {!stillLifeHidden && (
+                  <picture>
+                    <source srcSet="/images/grocery-receipt-still-life.webp" type="image/webp" />
+                    <img
+                      src="/images/grocery-receipt-still-life.png"
+                      alt={
+                        isGu
+                          ? 'તાજું કરિયાણું, કાગળની પાવતી અને સ્ટીલના દૂધના વાસણ સાથેની પરિવાર ખાતાવહી'
+                          : 'Indian groceries, folded paper receipt, and stainless-steel milk vessel beside a forest-green account book'
+                      }
+                      width={720}
+                      height={480}
+                      loading="lazy"
+                      onError={() => setStillLifeHidden(true)}
+                      className="aspect-[3/2] w-full object-cover object-center"
+                    />
+                  </picture>
+                )}
+              </div>
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold text-[#003527] dark:text-[#b0f0d6]">
                     {t('pub.demo1Eyebrow')}
                   </span>
-                  {/* Bespoke lightweight account-book & receipt slip SVG */}
-                  <svg
-                    width="36"
-                    height="28"
-                    viewBox="0 0 36 28"
-                    fill="none"
-                    aria-hidden="true"
-                    className="shrink-0 text-[#003527] dark:text-[#80bea6]"
+                  <button
+                    ref={receiptTriggerRef}
+                    type="button"
+                    onClick={() => setSampleReceiptOpen(true)}
+                    className="wdw-btn-quiet inline-flex min-h-[32px] items-center gap-1 px-2 text-[11px] font-bold"
                   >
-                    <rect x="2" y="3" width="22" height="22" rx="3" stroke="currentColor" strokeWidth="1.5" fill="#FBF9F4" />
-                    <line x1="6" y1="9" x2="20" y2="9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-                    <line x1="6" y1="14" x2="17" y2="14" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-                    <rect x="17" y="10" width="16" height="14" rx="2.5" stroke="#D97706" strokeWidth="1.5" fill="#FEF3C7" />
-                    <line x1="21" y1="16" x2="29" y2="16" stroke="#78350F" strokeWidth="1.5" strokeLinecap="round" />
-                    <line x1="21" y1="20" x2="26" y2="20" stroke="#78350F" strokeWidth="1.5" strokeLinecap="round" />
-                  </svg>
+                    <Receipt className="h-3.5 w-3.5" />
+                    <span>{isGu ? 'નમૂના પાવતી જુઓ' : 'View sample receipt'}</span>
+                  </button>
                 </div>
 
                 <h3 className="mt-2 text-base font-bold text-[#18201d] dark:text-white">
@@ -604,6 +661,34 @@ export const PublicPortal: React.FC = () => {
             {/* Demo 2: Real Partner / Dependent / Advisor visibility */}
             <article className="wdw-card flex flex-col justify-between p-5 sm:p-6">
               <div>
+                {!familyPhotoHidden && (
+                  <div className="mb-4 overflow-hidden rounded-xl border border-[#18201d]/10 bg-[#f7f4ee] dark:border-[#2a3b35] dark:bg-[#15211e]">
+                    <picture>
+                      <source
+                        media="(min-width: 768px)"
+                        srcSet="/images/family-gujarat-review-wide.webp"
+                        type="image/webp"
+                      />
+                      <source
+                        srcSet="/images/family-gujarat-review-card.webp"
+                        type="image/webp"
+                      />
+                      <img
+                        src="/images/family-gujarat-review-card.png"
+                        alt={
+                          isGu
+                            ? 'ગુજરાતી ઘરમાં બે પેઢીના સભ્યો ટેબલ પર કરિયાણાની પાવતી અને પરિવાર ખાતાવહી સાથે મળીને તપાસે છે'
+                            : 'Two generations of a Gujarati family reviewing a grocery receipt, dark green notebook, and phone together at the dining table'
+                        }
+                        width={720}
+                        height={540}
+                        loading="lazy"
+                        onError={() => setFamilyPhotoHidden(true)}
+                        className="aspect-[4/3] w-full object-cover object-center lg:aspect-[16/10]"
+                      />
+                    </picture>
+                  </div>
+                )}
                 <span className="text-xs font-bold text-[#003527] dark:text-[#b0f0d6]">
                   {t('pub.demo2Eyebrow')}
                 </span>
@@ -768,107 +853,54 @@ export const PublicPortal: React.FC = () => {
               </a>
             </article>
           </div>
-        </section>
 
-        {/* Everyday Household Context Moment: Four Questions Behind Every Page */}
-        <section
-          aria-label={isGu ? 'ધનોરાના ચાર મૂળભૂત સવાલો' : 'Four household questions Dhanora answers'}
-          className="wdw-ledger-sheet grid grid-cols-1 items-center gap-6 p-6 sm:p-8 lg:grid-cols-12"
-        >
-          <div className="lg:col-span-4">
-            <figure className="overflow-hidden rounded-xl border border-[#18201d]/10 bg-[#f7f4ee] p-4 dark:border-[#2a3b35] dark:bg-[#15211e]">
-              <svg
-                viewBox="0 0 320 190"
-                role="img"
-                aria-label={
-                  isGu
-                    ? 'ભારતીય પરિવારના ટેબલ પર ખુલ્લી હિસાબવહી, ચાનો કપ અને કરિયાણાની પાવતીનું ચિત્ર'
-                    : 'Illustration of an open household account book, tea cup, and grocery receipt slip on a family table'
-                }
-                className="h-auto w-full"
-              >
-                <rect x="0" y="0" width="320" height="190" rx="10" fill="#f7f4ee" />
-                {/* Open Ledger Book */}
-                <rect x="24" y="26" width="188" height="136" rx="8" fill="#fdfbf7" stroke="#003527" strokeWidth="1.8" />
-                <line x1="118" y1="26" x2="118" y2="162" stroke="#d7cfc2" strokeWidth="1.5" />
-                <rect x="24" y="26" width="188" height="18" rx="4" fill="#003527" />
-                <rect x="36" y="32" width="68" height="5" rx="2.5" fill="#b0f0d6" fillOpacity="0.85" />
-                {/* Ruled ledger lines */}
-                <line x1="36" y1="62" x2="106" y2="62" stroke="#18201d" strokeOpacity="0.22" strokeWidth="1.4" />
-                <line x1="36" y1="80" x2="106" y2="80" stroke="#18201d" strokeOpacity="0.16" strokeWidth="1.4" />
-                <line x1="36" y1="98" x2="106" y2="98" stroke="#18201d" strokeOpacity="0.16" strokeWidth="1.4" />
-                <line x1="36" y1="116" x2="94" y2="116" stroke="#18201d" strokeOpacity="0.16" strokeWidth="1.4" />
-                <rect x="128" y="54" width="72" height="22" rx="4" fill="#fef3c7" stroke="#d97706" strokeWidth="1.2" />
-                <rect x="138" y="62" width="44" height="6" rx="3" fill="#904d00" fillOpacity="0.7" />
-                <line x1="128" y1="92" x2="198" y2="92" stroke="#18201d" strokeOpacity="0.16" strokeWidth="1.4" />
-                <line x1="128" y1="108" x2="198" y2="108" stroke="#18201d" strokeOpacity="0.16" strokeWidth="1.4" />
-                <line x1="128" y1="124" x2="180" y2="124" stroke="#18201d" strokeOpacity="0.16" strokeWidth="1.4" />
-                <rect x="128" y="139" width="54" height="7" rx="3.5" fill="#003527" />
-                {/* Folded Grocery Receipt Slip */}
-                <path d="M226 42 H292 V128 L283 122 L274 128 L265 122 L256 128 L247 122 L238 128 L226 122 Z" fill="#ffffff" stroke="#cfc7b8" strokeWidth="1.4" />
-                <rect x="236" y="54" width="36" height="5" rx="2.5" fill="#003527" />
-                <line x1="236" y1="72" x2="282" y2="72" stroke="#18201d" strokeOpacity="0.2" strokeWidth="1.4" />
-                <line x1="236" y1="84" x2="282" y2="84" stroke="#18201d" strokeOpacity="0.2" strokeWidth="1.4" />
-                <line x1="236" y1="96" x2="274" y2="96" stroke="#18201d" strokeOpacity="0.2" strokeWidth="1.4" />
-                <rect x="246" y="106" width="36" height="6" rx="3" fill="#d97706" />
-                {/* Warm Chai Cup Accent */}
-                <circle cx="258" cy="154" r="18" fill="#e6dfd2" />
-                <circle cx="258" cy="154" r="12" fill="#904d00" fillOpacity="0.82" />
-                <circle cx="258" cy="154" r="14" fill="none" stroke="#fdfbf7" strokeWidth="2" />
-              </svg>
-              <figcaption className="mt-2.5 text-[11px] font-medium text-[#4a544f] dark:text-[#b7c4be]">
-                {isGu
-                  ? 'દર મહિનાના અંતે ચાના ટેબલ પર પરિવાર સાથે મળીને સમજી શકાય તેવો સ્પષ્ટ હિસાબ.'
-                  : 'Designed for the Sunday table check-in — clear enough for every earner and elder in the home.'}
-              </figcaption>
-            </figure>
-          </div>
-          <div className="space-y-4 lg:col-span-8">
-            <h2 className="font-editorial text-2xl font-semibold tracking-tight text-[#003527] sm:text-[28px] dark:text-[#f2f5f3]">
+          {/* Unified Four Household Questions Summary Strip */}
+          <div className="wdw-ledger-sheet p-5 sm:p-6">
+            <h3 className="font-editorial text-lg font-semibold tracking-tight text-[#003527] sm:text-xl dark:text-[#f2f5f3]">
               {isGu
                 ? 'દરેક પાનું ફક્ત ચાર જરૂરી સવાલોના જવાબ આપે છે'
                 : 'Every screen earns its space around four household questions'}
-            </h2>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            </h3>
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {[
                 {
                   num: '01',
                   q: isGu ? 'આ મહિને કેટલી આવક થઈ?' : 'What came in this month?',
                   a: isGu
                     ? 'પગાર, વ્યવસાય અને અન્ય આવક એક જ માસિક સ્ટેટમેન્ટમાં.'
-                    : 'Salaries, retainers, and credits grouped in one calm monthly total.',
+                    : 'Salaries, retainers, and credits grouped in one calm total.',
                 },
                 {
                   num: '02',
                   q: isGu ? 'પૈસા ક્યાં ખર્ચાયા?' : 'Where did it go?',
                   a: isGu
-                    ? 'કોઈ પણ શ્રેણી પર ક્લિક કરો અને તેની નીચેની દરેક પાવતી તરત જુઓ.'
-                    : 'Select any spending category to inspect every merchant entry behind it.',
+                    ? 'કોઈ પણ શ્રેણી પર ક્લિક કરો અને તેની દરેક પાવતી જુઓ.'
+                    : 'Inspect any spending category down to every merchant receipt.',
                 },
                 {
                   num: '03',
                   q: isGu ? 'આગળ શેના પર ધ્યાન આપવું?' : 'What needs our attention next?',
                   a: isGu
-                    ? 'આવનારા બિલ, દૈનિક ખર્ચ મર્યાદા અને ટેક્સ બચત અગાઉથી જુઓ.'
-                    : 'Upcoming bills, daily safe spend, and tax choices surface before deadlines.',
+                    ? 'આવનારા બિલ, દૈનિક મર્યાદા અને ટેક્સ બચત અગાઉથી જુઓ.'
+                    : 'Upcoming bills, daily safe spend, and tax choices surface early.',
                 },
                 {
                   num: '04',
                   q: isGu ? 'પરિવારમાં કોણ શું જોઈ શકે?' : 'Who in the family is allowed to see this?',
                   a: isGu
-                    ? 'ભાગીદાર, આશ્રિત અને CA માટે અલગ મર્યાદિત દૃશ્ય અને એક-ક્લિક રકમ ગોપનીયતા.'
-                    : 'Scoped access for partners, dependents, and advisors plus instant amount masking.',
+                    ? 'ભાગીદાર, આશ્રિત અને CA માટે અલગ મર્યાદિત દૃશ્ય અને ગોપનીયતા.'
+                    : 'Scoped views for partner, dependent & CA plus instant masking.',
                 },
               ].map((item) => (
                 <div
                   key={item.num}
-                  className="rounded-xl border border-[#18201d]/10 bg-white p-4 dark:border-[#2a3b35] dark:bg-[#15211e]"
+                  className="rounded-xl border border-[#18201d]/10 bg-white p-3.5 dark:border-[#2a3b35] dark:bg-[#15211e]"
                 >
                   <div className="flex items-baseline gap-2">
                     <span className="font-numeric text-xs font-bold text-[#d97706]">{item.num}</span>
-                    <h3 className="text-sm font-bold text-[#18201d] dark:text-white">{item.q}</h3>
+                    <span className="text-xs font-bold text-[#18201d] dark:text-white">{item.q}</span>
                   </div>
-                  <p className="mt-1 text-xs leading-relaxed text-[#4a544f] dark:text-[#b7c4be]">
+                  <p className="mt-1 text-[11px] leading-relaxed text-[#4a544f] dark:text-[#b7c4be]">
                     {item.a}
                   </p>
                 </div>
@@ -1027,6 +1059,137 @@ export const PublicPortal: React.FC = () => {
           </div>
         </div>
       </footer>
+
+      {/* Accessible Selectable-HTML Sample Receipt Modal */}
+      {sampleReceiptOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#18201d]/55 p-4 backdrop-blur-xs"
+          onClick={closeSampleReceipt}
+        >
+          <div
+            ref={sampleReceiptModalRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label={isGu ? 'નમૂના પાવતી વિગત' : 'Sample receipt preview'}
+            onClick={(e) => e.stopPropagation()}
+            className="wdw-ledger-sheet wdw-ledger-ruled w-full max-w-lg overflow-hidden p-5 sm:p-6"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-[#18201d]/10 pb-3 dark:border-[#2a3b35]">
+              <div>
+                <div className="label-caps text-[#003527] dark:text-[#b0f0d6]">
+                  {isGu ? 'નમૂના કરિયાણાની પાવતી' : 'Sample Grocery Receipt'}
+                </div>
+                <h3 className="font-editorial mt-0.5 text-lg font-semibold text-[#18201d] dark:text-white">
+                  {localizeEntityText(sampleReceiptTx.merchant, language)}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={closeSampleReceipt}
+                aria-label={isGu ? 'પાવતી બંધ કરો' : 'Close receipt preview'}
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#4a544f] hover:bg-[#f2ede3] dark:text-[#b7c4be] dark:hover:bg-[#1b2925]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {!stillLifeHidden && (
+              <div className="mt-4 overflow-hidden rounded-xl border border-[#18201d]/10 dark:border-[#2a3b35]">
+                <picture>
+                  <source srcSet="/images/grocery-receipt-still-life.webp" type="image/webp" />
+                  <img
+                    src="/images/grocery-receipt-still-life.png"
+                    alt={
+                      isGu
+                        ? 'કરિયાણા, પાવતી અને સ્ટીલના દૂધના વાસણની ઝલક'
+                        : 'Still life of groceries, folded receipt, and steel milk vessel'
+                    }
+                    width={720}
+                    height={480}
+                    onError={() => setStillLifeHidden(true)}
+                    className="aspect-[16/9] w-full object-cover object-center"
+                  />
+                </picture>
+              </div>
+            )}
+
+            <div className="mt-4 select-text rounded-xl border border-[#18201d]/12 bg-white p-4 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]">
+              <div className="flex items-center justify-between border-b border-dashed border-[#d7cfc2] pb-2 dark:border-[#2a3b35]">
+                <span className="font-semibold text-[#4a544f] dark:text-[#b7c4be]">
+                  {isGu ? 'દુકાન' : 'Merchant'}
+                </span>
+                <span className="font-bold text-[#18201d] dark:text-white">
+                  {localizeEntityText(sampleReceiptTx.merchant, language)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between border-b border-dashed border-[#d7cfc2] py-2 dark:border-[#2a3b35]">
+                <span className="font-semibold text-[#4a544f] dark:text-[#b7c4be]">
+                  {isGu ? 'તારીખ' : 'Date'}
+                </span>
+                <span className="font-numeric font-semibold text-[#18201d] dark:text-white">
+                  {localizeShortDay(sampleReceiptTx.date, language)} ({sampleReceiptTx.date})
+                </span>
+              </div>
+              <div className="flex items-center justify-between border-b border-dashed border-[#d7cfc2] py-2 dark:border-[#2a3b35]">
+                <span className="font-semibold text-[#4a544f] dark:text-[#b7c4be]">
+                  {isGu ? 'શ્રેણી અને સભ્ય' : 'Category & Member'}
+                </span>
+                <span className="font-semibold text-[#18201d] dark:text-white">
+                  {localizeCategoryName(sampleReceiptCategory, language)} ·{' '}
+                  {localizeMemberName(sampleReceiptMember, language)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between border-b border-dashed border-[#d7cfc2] py-2 dark:border-[#2a3b35]">
+                <span className="font-semibold text-[#4a544f] dark:text-[#b7c4be]">
+                  {isGu ? 'ચુકવણી ખાતું' : 'Paid from'}
+                </span>
+                <span className="font-semibold text-[#18201d] dark:text-white">
+                  {localizeAccountName(sampleReceiptAccount, language)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between pt-3 text-sm">
+                <span className="font-bold text-[#003527] dark:text-[#b0f0d6]">
+                  {isGu ? 'કુલ બિલ રકમ' : 'Total Receipt Amount'}
+                </span>
+                <span className="font-numeric text-lg font-extrabold text-[#003527] dark:text-[#b0f0d6]">
+                  {formatMoney(sampleReceiptTx.amount, 'INR', privacyMode)}
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+              {!sampleAmulBillAdded ? (
+                <button
+                  type="button"
+                  onClick={addSampleAmulBill}
+                  className="wdw-btn-primary inline-flex min-h-[40px] items-center gap-1.5 px-3.5 text-xs font-bold"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>{t('pub.demo1AfterBtn')}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeSampleReceipt();
+                    enterSampleMonthDemo('dashboard', sampleMonth, INDIAN_SAMPLE_GROCERIES_CAT_ID);
+                  }}
+                  className="wdw-btn-primary inline-flex min-h-[40px] items-center gap-1.5 px-3.5 text-xs font-bold"
+                >
+                  <span>{t('pub.demo1DestBtn')}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={closeSampleReceipt}
+                className="wdw-btn-secondary inline-flex min-h-[40px] items-center px-4 text-xs font-semibold"
+              >
+                {isGu ? 'બંધ કરો' : 'Close'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
