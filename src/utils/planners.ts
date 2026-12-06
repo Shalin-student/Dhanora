@@ -261,6 +261,7 @@ export interface RentVsBuyInput {
 
 export interface RentVsBuyResult {
   monthlyEmi: number;
+  loanTermMonths: number;
   buyNetWealth: number;
   rentNetWealth: number;
   winner: 'buy' | 'rent';
@@ -268,41 +269,47 @@ export interface RentVsBuyResult {
 }
 
 export function compareRentVsBuy(input: RentVsBuyInput): RentVsBuyResult {
-  const price = Math.max(100000, input.homePrice);
-  const downPct = Math.max(0.05, Math.min(0.95, input.downPaymentPct / 100));
+  const price = Math.max(1000, Number.isFinite(input.homePrice) ? input.homePrice : 100000);
+  const downPct = Math.max(0, Math.min(0.95, (Number.isFinite(input.downPaymentPct) ? input.downPaymentPct : 0) / 100));
   const downPayment = price * downPct;
-  const principal = price - downPayment;
-  const r = Math.max(0.0001, input.loanRatePct / 100 / 12);
-  const n = Math.max(12, Math.round(input.loanYears * 12));
-  const emi = (principal * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+  const principal = Math.max(0, price - downPayment);
+  const rawRatePct = Number.isFinite(input.loanRatePct) ? Math.max(0, input.loanRatePct) : 0;
+  const r = rawRatePct === 0 ? 0 : rawRatePct / 100 / 12;
+  const years = Math.max(1, Number.isFinite(input.loanYears) ? input.loanYears : 1);
+  const n = Math.max(1, Math.round(years * 12));
+  const emi =
+    r === 0
+      ? principal / n
+      : (principal * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
 
-  const horizon = Math.max(1, Math.min(30, Math.round(input.horizonYears)));
+  const horizon = Math.max(1, Math.min(40, Math.round(Number.isFinite(input.horizonYears) ? input.horizonYears : 1)));
   let remainingLoan = principal;
   let rentPortfolio = downPayment + price * 0.06; // includes ~6% stamp duty saved by renting
-  let currentMonthlyRent = Math.max(0, input.monthlyRent);
+  let currentMonthlyRent = Math.max(0, input.monthlyRent || 0);
   const annualMaint = price * 0.01;
-  const monthlyInvRate = input.investmentReturnPct / 100 / 12;
+  const monthlyInvRate = (input.investmentReturnPct || 0) / 100 / 12;
 
   for (let yr = 1; yr <= horizon; yr++) {
     for (let m = 0; m < 12; m++) {
-      if (yr <= input.loanYears && remainingLoan > 0) {
+      if (yr <= years && remainingLoan > 0) {
         const interest = remainingLoan * r;
         const principalPaid = Math.min(remainingLoan, emi - interest);
         remainingLoan -= principalPaid;
       }
-      const buyOutflow = (yr <= input.loanYears ? emi : 0) + annualMaint / 12;
+      const buyOutflow = (yr <= years ? emi : 0) + annualMaint / 12;
       const monthlySurplusForRenter = buyOutflow - currentMonthlyRent;
       rentPortfolio = rentPortfolio * (1 + monthlyInvRate) + monthlySurplusForRenter;
     }
-    currentMonthlyRent *= 1 + input.rentGrowthPct / 100;
+    currentMonthlyRent *= 1 + (input.rentGrowthPct || 0) / 100;
   }
 
-  const futureHomeValue = price * Math.pow(1 + input.homeAppreciationPct / 100, horizon);
+  const futureHomeValue = price * Math.pow(1 + (input.homeAppreciationPct || 0) / 100, horizon);
   const buyNetWealth = Math.round(futureHomeValue - Math.max(0, remainingLoan));
   const rentNetWealth = Math.round(Math.max(0, rentPortfolio));
 
   return {
     monthlyEmi: Math.round(emi),
+    loanTermMonths: n,
     buyNetWealth,
     rentNetWealth,
     winner: buyNetWealth >= rentNetWealth ? 'buy' : 'rent',
@@ -330,10 +337,15 @@ export interface PrepayVsInvestResult {
 }
 
 export function comparePrepayVsInvest(input: PrepayVsInvestInput): PrepayVsInvestResult {
-  const principal = Math.max(1000, input.outstandingLoan);
-  const monthlyRate = Math.max(0.0001, input.loanAprPct / 100 / 12);
-  const months = Math.max(1, Math.min(360, Math.round(input.remainingMonths)));
-  const emi = (principal * monthlyRate * Math.pow(1 + monthlyRate, months)) / (Math.pow(1 + monthlyRate, months) - 1);
+  const principal = Math.max(0, Number.isFinite(input.outstandingLoan) ? input.outstandingLoan : 0);
+  const rawApr = Number.isFinite(input.loanAprPct) ? Math.max(0, input.loanAprPct) : 0;
+  const monthlyRate = rawApr === 0 ? 0 : rawApr / 100 / 12;
+  const months = Math.max(1, Math.min(360, Math.round(input.remainingMonths || 1)));
+  const emi =
+    monthlyRate === 0
+      ? principal / months
+      : (principal * monthlyRate * Math.pow(1 + monthlyRate, months)) /
+        (Math.pow(1 + monthlyRate, months) - 1);
 
   // Baseline interest
   let bBal = principal;
@@ -348,7 +360,7 @@ export function comparePrepayVsInvest(input: PrepayVsInvestInput): PrepayVsInves
   let pBal = principal;
   let prepayInterest = 0;
   let pMonths = 0;
-  const extra = Math.max(0, input.extraMonthlySurplus);
+  const extra = Math.max(0, input.extraMonthlySurplus || 0);
   while (pBal > 0.01 && pMonths < months) {
     pMonths++;
     const intr = pBal * monthlyRate;

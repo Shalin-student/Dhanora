@@ -366,6 +366,19 @@ html[lang="gu"] .label-caps {
   animation: wdwReveal 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes wdwTotalPulse {
+  0% {
+    background-color: rgba(217, 119, 6, 0.28);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.wdw-total-pulse {
+  animation: wdwTotalPulse 650ms ease-out both;
+}
+
 @keyframes subtleFloat {
   0%, 100% {
     transform: translateY(0px);

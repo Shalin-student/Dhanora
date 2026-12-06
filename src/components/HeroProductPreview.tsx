@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, ChevronDown, Eye, EyeOff } from 'lucide-react';
-import { createIndianSampleState, INDIAN_SAMPLE_GROCERIES_CAT_ID } from '../data/indianSampleSeed';
+import { INDIAN_SAMPLE_GROCERIES_CAT_ID } from '../data/indianSampleSeed';
+import { getEffectiveIndianSampleState } from '../data/sampleOverlay';
 import { useFinance } from '../store/FinanceContext';
 import { useI18n } from '../i18n/useI18n';
 import {
@@ -17,11 +18,14 @@ interface HeroProductPreviewProps {
 }
 
 export const HeroProductPreview: React.FC<HeroProductPreviewProps> = ({ onExploreSampleMonth }) => {
-  const { state, selectedMonth, updateSettings } = useFinance();
+  const { state, selectedMonth, updateSettings, sampleAmulBillAdded } = useFinance();
   const { t, language, catName, memName, entityText } = useI18n();
   const privacyMode = state.settings.privacyMode;
 
-  const sampleState = useMemo(() => createIndianSampleState(language), [language]);
+  const sampleState = useMemo(
+    () => getEffectiveIndianSampleState(language, sampleAmulBillAdded),
+    [language, sampleAmulBillAdded]
+  );
   const fallbackMonth = todayISO().slice(0, 7);
 
   // Use selectedMonth if user returned from exploring a different sample month that has rows
@@ -124,7 +128,11 @@ export const HeroProductPreview: React.FC<HeroProductPreviewProps> = ({ onExplor
           <div className="label-caps text-[#4a544f] dark:text-[#b7c4be]">
             {t('pub.statementMoneyOut')}
           </div>
-          <div className="font-numeric text-right text-base font-bold whitespace-nowrap text-[#18201d] min-[460px]:mt-1.5 sm:text-xl dark:text-white">
+          <div
+            className={`font-numeric text-right text-base font-bold whitespace-nowrap text-[#18201d] min-[460px]:mt-1.5 sm:text-xl dark:text-white ${
+              sampleAmulBillAdded ? 'wdw-total-pulse rounded-md px-1' : ''
+            }`}
+          >
             {formatMoney(summary.expense, 'INR', privacyMode)}
           </div>
         </div>
@@ -133,7 +141,11 @@ export const HeroProductPreview: React.FC<HeroProductPreviewProps> = ({ onExplor
           <div className="label-caps text-[#003527] dark:text-[#b0f0d6]">
             {t('pub.statementRemaining')}
           </div>
-          <div className="font-numeric text-right text-base font-bold whitespace-nowrap text-[#003527] min-[460px]:mt-1.5 sm:text-xl dark:text-[#b0f0d6]">
+          <div
+            className={`font-numeric text-right text-base font-bold whitespace-nowrap text-[#003527] min-[460px]:mt-1.5 sm:text-xl dark:text-[#b0f0d6] ${
+              sampleAmulBillAdded ? 'wdw-total-pulse rounded-md px-1' : ''
+            }`}
+          >
             {remainingPrefix}
             {formatMoney(summary.netSavings, 'INR', privacyMode)}
           </div>
@@ -172,7 +184,13 @@ export const HeroProductPreview: React.FC<HeroProductPreviewProps> = ({ onExplor
                     </span>
                     {isGroceries && !isSelected && (
                       <span className="hidden rounded-full bg-[#f2ede3] px-2 py-0.5 text-[10px] font-semibold text-[#4a544f] sm:inline-block dark:bg-[#20312c] dark:text-[#b7c4be]">
-                        {language === 'gu' ? '૩ નોંધો' : '3 entries'}
+                        {sampleAmulBillAdded
+                          ? language === 'gu'
+                            ? '૪ નોંધો'
+                            : '4 entries'
+                          : language === 'gu'
+                          ? '૩ નોંધો'
+                          : '3 entries'}
                       </span>
                     )}
                   </span>

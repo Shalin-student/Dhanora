@@ -66,7 +66,7 @@ export const BrandWordmark: React.FC<{
 }) => {
   const titleSize =
     size === 'sm'
-      ? 'text-[12.5px] sm:text-sm'
+      ? 'text-[12px] sm:text-sm'
       : size === 'lg'
       ? 'text-lg sm:text-xl'
       : 'text-[14px] sm:text-base';
@@ -132,7 +132,7 @@ export const BrandLogoButton: React.FC<{
       type="button"
       onClick={onClick}
       aria-label={ariaLabel}
-      className={`inline-flex min-h-[44px] min-w-[44px] max-w-full shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-0.5 py-1 text-left transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] sm:gap-2.5 sm:px-1 ${className}`}
+      className={`inline-flex min-h-[44px] min-w-[44px] max-w-full shrink items-center gap-1 rounded-xl px-0.5 py-1 text-left transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] sm:shrink-0 sm:gap-2.5 sm:px-1 ${className}`}
     >
       <BrandMark size={size} />
       <BrandWordmark

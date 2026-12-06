@@ -174,6 +174,7 @@ const GU_SEED_TEXT_MAP: Record<string, string> = {
   'D-Mart Supermart': 'ડી-માર્ટ સુપરમાર્ટ',
   'Reliance Fresh Dairy & Produce': 'રિલાયન્સ ફ્રેશ શાકભાજી અને ડેરી',
   'Kiranabhai Corner Store': 'કિરાણાભાઈ કરિયાણા સ્ટોર',
+  'Amul Parlour · Milk & Curd': 'અમૂલ પાર્લર · દૂધ અને દહીં',
   'Parents Monthly Envelope': 'માતા-પિતા માસિક સહાય',
   'Torrent Power & Fiber Wi-Fi': 'ટોરેન્ટ પાવર અને ફાઇબર વાઇ-ફાઇ',
   'Udupi Tiffin & Family Dinner': 'ઉડુપી ટિફિન અને પરિવાર ભોજન',

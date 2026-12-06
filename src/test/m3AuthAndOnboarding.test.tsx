@@ -239,6 +239,8 @@ describe('M3: Split-Screen Auth, Folk Onboarding & OAuth Client Hydration', () =
       'google_cancelled',
       'google_state_expired',
     ] as const) {
+      localStorage.clear();
+      document.documentElement.lang = 'en';
       window.history.replaceState({}, '', `/?authError=${code}`);
       const { unmount } = render(<App />);
       expect(window.location.search).toBe('');

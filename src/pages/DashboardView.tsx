@@ -11,6 +11,7 @@ import {
   EyeOff,
   FileImage,
   Plus,
+  RotateCcw,
   ShieldCheck,
   Sparkles,
   TrendingUp,
@@ -61,6 +62,7 @@ export const DashboardView: React.FC = () => {
     openReceiptPreview,
     postRecurringDue,
     updateSettings,
+    resetSampleDemo,
     leaveSampleToSignup,
     signOut,
     lastSaveNotice,
@@ -573,6 +575,16 @@ export const DashboardView: React.FC = () => {
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {authSession.isSampleHousehold && (
+              <button
+                type="button"
+                onClick={resetSampleDemo}
+                className="wdw-btn-secondary inline-flex min-h-[36px] items-center gap-1.5 px-3 text-xs font-semibold"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>{language === 'gu' ? 'નમૂનો રીસેટ કરો' : 'Reset sample'}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={leaveSampleToSignup}

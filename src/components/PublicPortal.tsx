@@ -22,7 +22,8 @@ import { BrandLogoButton, BrandMark, BrandWordmark } from './BrandMark';
 import { LanguageToggle } from './LanguageToggle';
 import { RouteRecoveryView } from './RouteRecoveryView';
 import { useI18n } from '../i18n/useI18n';
-import { createIndianSampleState, INDIAN_SAMPLE_GROCERIES_CAT_ID } from '../data/indianSampleSeed';
+import { INDIAN_SAMPLE_GROCERIES_CAT_ID } from '../data/indianSampleSeed';
+import { getEffectiveIndianSampleState } from '../data/sampleOverlay';
 import { computeCategorySpending, computeMonthlySummary, todayISO } from '../utils/calculations';
 import { formatMoney } from '../utils/currency';
 import { getRoleCapabilities } from '../utils/permissions';
@@ -52,6 +53,9 @@ export const PublicPortal: React.FC = () => {
     selectedMonth,
     enterGuestDemo,
     enterSampleMonthDemo,
+    sampleAmulBillAdded,
+    addSampleAmulBill,
+    resetSampleDemo,
     updateSettings,
     canInstallPwa,
     triggerInstallPwa,
@@ -75,14 +79,15 @@ export const PublicPortal: React.FC = () => {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Demonstration 1 state: live addition of ₹450 milk bill
-  const [addedMilkBill, setAddedMilkBill] = useState(false);
   // Demonstration 2 state: verified product role selector
   const [demoRole, setDemoRole] = useState<MemberRole>('partner');
   // Demonstration 3 state: assumption slider in FY 2026-27 Tax Regime comparison
   const [demoExemptions, setDemoExemptions] = useState(150000);
 
-  const sampleState = useMemo(() => createIndianSampleState(language), [language]);
+  const sampleState = useMemo(
+    () => getEffectiveIndianSampleState(language, sampleAmulBillAdded),
+    [language, sampleAmulBillAdded]
+  );
   const sampleMonth = useMemo(() => {
     const check = computeMonthlySummary(sampleState.transactions, selectedMonth);
     return check.income > 0 || check.expense > 0 ? selectedMonth : todayISO().slice(0, 7);
@@ -102,8 +107,8 @@ export const PublicPortal: React.FC = () => {
     return match?.spent ?? 9250;
   }, [sampleState.transactions, sampleState.categories, sampleMonth]);
 
-  const demoGroceriesTotal = baseGroceriesSpent + (addedMilkBill ? 450 : 0);
-  const demoMonthlyOut = baseSummary.expense + (addedMilkBill ? 450 : 0);
+  const demoGroceriesTotal = baseGroceriesSpent;
+  const demoMonthlyOut = baseSummary.expense;
   const demoRemaining = baseSummary.income - demoMonthlyOut;
 
   const roleCap = useMemo(() => getRoleCapabilities(demoRole), [demoRole]);
@@ -299,7 +304,7 @@ export const PublicPortal: React.FC = () => {
             <button
               type="button"
               onClick={() => openAuth('signin')}
-              className="wdw-btn-secondary inline-flex min-h-[40px] items-center whitespace-nowrap px-2 text-[11px] font-semibold sm:px-3.5 sm:text-xs"
+              className="wdw-btn-secondary hidden min-h-[40px] items-center whitespace-nowrap px-2 text-[11px] font-semibold min-[390px]:inline-flex sm:px-3.5 sm:text-xs"
             >
               {t('pub.signInBtn')}
             </button>
@@ -315,7 +320,7 @@ export const PublicPortal: React.FC = () => {
               aria-label={t('pub.navMenuAria')}
               aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="inline-flex min-h-[40px] min-w-[38px] items-center justify-center rounded-lg border border-[#d7cfc2] bg-white text-[#18201d] sm:min-w-[40px] lg:hidden dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-[#f2f5f3]"
+              className="inline-flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-lg border border-[#d7cfc2] bg-white text-[#18201d] lg:hidden dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-[#f2f5f3]"
             >
               {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
@@ -355,6 +360,13 @@ export const PublicPortal: React.FC = () => {
                 {t('pub.navFaq')}
               </a>
               <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-[#18201d]/10 pt-2 dark:border-[#2a3b35]">
+                <button
+                  type="button"
+                  onClick={() => openAuth('signin')}
+                  className="wdw-btn-secondary inline-flex min-h-[44px] items-center px-3 text-xs font-semibold min-[390px]:hidden"
+                >
+                  {t('pub.signInBtn')}
+                </button>
                 <button
                   type="button"
                   onClick={() => updateSettings({ theme: isDark ? 'light' : 'dark' })}
@@ -513,10 +525,10 @@ export const PublicPortal: React.FC = () => {
                 <div className="mt-4 flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={() => setAddedMilkBill(false)}
-                    aria-pressed={!addedMilkBill}
+                    onClick={resetSampleDemo}
+                    aria-pressed={!sampleAmulBillAdded}
                     className={`min-h-[36px] rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
-                      !addedMilkBill
+                      !sampleAmulBillAdded
                         ? 'wdw-marigold-active'
                         : 'border border-[#18201d]/15 bg-white text-[#404944] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-[#bfc9c3]'
                     }`}
@@ -525,15 +537,15 @@ export const PublicPortal: React.FC = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setAddedMilkBill(true)}
-                    aria-pressed={addedMilkBill}
+                    onClick={addSampleAmulBill}
+                    aria-pressed={sampleAmulBillAdded}
                     className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
-                      addedMilkBill
+                      sampleAmulBillAdded
                         ? 'wdw-marigold-active'
                         : 'border border-[#18201d]/15 bg-white text-[#404944] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-[#bfc9c3]'
                     }`}
                   >
-                    {addedMilkBill ? <RotateCcw className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
+                    {sampleAmulBillAdded ? <RotateCcw className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
                     <span>{t('pub.demo1AfterBtn')}</span>
                   </button>
                 </div>
@@ -543,7 +555,11 @@ export const PublicPortal: React.FC = () => {
                     <span className="text-[#404944] dark:text-[#bfc9c3]">
                       {isGu ? 'કરિયાણું અને રાશન' : 'Groceries'}
                     </span>
-                    <span className="font-numeric text-right font-bold text-[#18201d] dark:text-white">
+                    <span
+                      className={`font-numeric text-right font-bold text-[#18201d] dark:text-white ${
+                        sampleAmulBillAdded ? 'wdw-total-pulse rounded px-1' : ''
+                      }`}
+                    >
                       {formatMoney(demoGroceriesTotal, 'INR', privacyMode)}
                     </span>
                   </div>
@@ -551,7 +567,11 @@ export const PublicPortal: React.FC = () => {
                     <span className="text-[#404944] dark:text-[#bfc9c3]">
                       {t('pub.statementMoneyOut')}
                     </span>
-                    <span className="font-numeric text-right font-semibold text-[#18201d] dark:text-white">
+                    <span
+                      className={`font-numeric text-right font-semibold text-[#18201d] dark:text-white ${
+                        sampleAmulBillAdded ? 'wdw-total-pulse rounded px-1' : ''
+                      }`}
+                    >
                       {formatMoney(demoMonthlyOut, 'INR', privacyMode)}
                     </span>
                   </div>
@@ -559,7 +579,11 @@ export const PublicPortal: React.FC = () => {
                     <span className="font-semibold text-[#003527] dark:text-[#b0f0d6]">
                       {t('pub.statementRemaining')}
                     </span>
-                    <span className="font-numeric text-right font-bold text-[#003527] dark:text-[#b0f0d6]">
+                    <span
+                      className={`font-numeric text-right font-bold text-[#003527] dark:text-[#b0f0d6] ${
+                        sampleAmulBillAdded ? 'wdw-total-pulse rounded px-1' : ''
+                      }`}
+                    >
                       +{formatMoney(demoRemaining, 'INR', privacyMode)}
                     </span>
                   </div>
@@ -568,7 +592,9 @@ export const PublicPortal: React.FC = () => {
 
               <button
                 type="button"
-                onClick={() => enterSampleMonthDemo('dashboard', sampleMonth)}
+                onClick={() =>
+                  enterSampleMonthDemo('dashboard', sampleMonth, INDIAN_SAMPLE_GROCERIES_CAT_ID)
+                }
                 className="wdw-btn-quiet mt-4 inline-flex min-h-[38px] items-center gap-1 px-2 text-xs font-bold"
               >
                 <span>{t('pub.demo1DestBtn')}</span>

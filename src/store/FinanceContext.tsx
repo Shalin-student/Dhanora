@@ -36,10 +36,15 @@ import type {
 } from '../types/finance';
 import { createCleanHouseholdSeed, createSeedState } from '../data/seed';
 import {
-  createIndianSampleState,
   getIndianSampleReceipts,
   INDIAN_SAMPLE_HOUSEHOLD_ID,
 } from '../data/indianSampleSeed';
+import {
+  applySampleAmulOverlay,
+  getEffectiveIndianSampleState,
+  readSampleAmulBillFlag,
+  writeSampleAmulBillFlag,
+} from '../data/sampleOverlay';
 import { applyRulesToTransactions, runDueAutoPost } from '../utils/automation';
 import {
   buildWorkspaceUrl,
@@ -208,17 +213,19 @@ export interface LedgerLaunchFilter {
   returnTo?: LedgerReturnContext;
 }
 
-function readCachedLanguage(): AppLanguage {
+function readCachedLanguage(): AppLanguage | null {
   try {
     const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(LANGUAGE_KEY) : null;
-    return saved === 'gu' ? 'gu' : 'en';
+    if (saved === 'gu' || saved === 'en') return saved;
+    return null;
   } catch {
-    return 'en';
+    return null;
   }
 }
 
 function loadSyncBootstrapState(session: AuthSession | null): AppState {
-  const cachedLang = readCachedLanguage();
+  const explicitLang = readCachedLanguage();
+  const cachedLang: AppLanguage = explicitLang ?? 'en';
   const hhId = session?.householdId || (session?.isDemo ? DEMO_HOUSEHOLD_ID : 'default');
   const storageKey =
     hhId && hhId !== 'default' ? `${LEGACY_LOCALSTORAGE_KEY}:${hhId}` : LEGACY_LOCALSTORAGE_KEY;
@@ -242,7 +249,7 @@ function loadSyncBootstrapState(session: AuthSession | null): AppState {
           auditLog: parsed.auditLog ?? [],
           settings: {
             ...parsed.settings,
-            language: parsed.settings.language ?? cachedLang,
+            language: explicitLang ?? parsed.settings.language ?? 'en',
             planTier: parsed.settings.planTier ?? 'free',
             autoLockMinutes: parsed.settings.autoLockMinutes ?? 0,
             csvPresets: parsed.settings.csvPresets ?? [],
@@ -270,7 +277,7 @@ function loadSyncBootstrapState(session: AuthSession | null): AppState {
   }
 
   if (session?.isSampleHousehold || session?.householdId === INDIAN_SAMPLE_HOUSEHOLD_ID) {
-    return createIndianSampleState(cachedLang);
+    return getEffectiveIndianSampleState(cachedLang, readSampleAmulBillFlag());
   }
 
   const seed = createSeedState();
@@ -278,7 +285,7 @@ function loadSyncBootstrapState(session: AuthSession | null): AppState {
     ...seed,
     settings: {
       ...seed.settings,
-      language: seed.settings.language ?? cachedLang,
+      language: explicitLang ?? seed.settings.language ?? 'en',
     },
   };
 }
@@ -329,7 +336,14 @@ export interface FinanceContextValue {
     redirectView?: ActiveView;
   }) => Promise<{ ok: boolean; errorKey?: string }>;
   enterGuestDemo: (presetIndex?: number) => void;
-  enterSampleMonthDemo: (targetView?: ActiveView, monthKey?: string) => void;
+  enterSampleMonthDemo: (
+    targetView?: ActiveView,
+    monthKey?: string,
+    initialCategoryId?: string | null
+  ) => void;
+  sampleAmulBillAdded: boolean;
+  addSampleAmulBill: () => void;
+  resetSampleDemo: () => void;
   leaveSampleToSignup: () => void;
   signOut: () => void;
   deleteHouseholdAccount: () => Promise<boolean>;
@@ -572,6 +586,11 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     () => setRestoringOverviewCategoryId(null),
     []
   );
+  const [sampleAmulBillAdded, setSampleAmulBillAdded] = useState<boolean>(() =>
+    readSampleAmulBillFlag()
+  );
+  const sampleAmulBillRef = useRef(sampleAmulBillAdded);
+  sampleAmulBillRef.current = sampleAmulBillAdded;
   const suppressNextRepoSaveRef = useRef(false);
   const committedRequestIdsRef = useRef<Map<string, TransactionSaveResult>>(new Map());
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
@@ -884,7 +903,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
       setOauthNoticeState(null);
       oauthAppliedRemoteRef.current = false;
-      const preservedLang = stateRef.current.settings.language ?? 'en';
+      const explicitLang = readCachedLanguage();
+      const preservedLang = explicitLang ?? stateRef.current.settings.language ?? 'en';
       const preservedTheme = stateRef.current.settings.theme ?? 'light';
       suppressNextPushRef.current = true;
       setAuthSession(session);
@@ -903,7 +923,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         ...nextState,
         settings: {
           ...nextState.settings,
-          language: nextState.settings.language || preservedLang,
+          language: explicitLang ?? nextState.settings.language ?? preservedLang,
           theme: preservedTheme,
           ...(session.planTier ? { planTier: session.planTier } : {}),
           ...(session.trialEndsAt ? { trialEndsAt: session.trialEndsAt } : {}),
@@ -998,25 +1018,53 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   );
 
   const enterSampleMonthDemo = useCallback(
-    (targetView: ActiveView = 'dashboard', monthKey?: string) => {
-      const lang = stateRef.current.settings.language ?? 'en';
+    (targetView: ActiveView = 'dashboard', monthKey?: string, initialCategoryId?: string | null) => {
+      const lang = readCachedLanguage() ?? stateRef.current.settings.language ?? 'en';
       const privacy = stateRef.current.settings.privacyMode;
+      const targetMonth = monthKey ?? todayISO().slice(0, 7);
       const session = createIndianSampleSession();
-      const sampleState = createIndianSampleState(lang);
+      const sampleState = getEffectiveIndianSampleState(
+        lang,
+        sampleAmulBillRef.current,
+        targetMonth
+      );
       sampleState.settings.privacyMode = privacy;
       getIndianSampleReceipts().forEach((rec) => {
         void saveReceiptRecord(rec);
       });
       setLastSaveNotice(null);
       setLedgerLaunchFilter(null);
-      setRestoringOverviewCategoryId(null);
       setRouteState('ok');
       setAttemptedRoutePath(null);
-      setSelectedMonth(monthKey ?? todayISO().slice(0, 7));
+      setSelectedMonth(targetMonth);
       applySessionTransition(session, sampleState, targetView);
+      setRestoringOverviewCategoryId(initialCategoryId ?? null);
     },
     [applySessionTransition]
   );
+
+  const addSampleAmulBill = useCallback(() => {
+    writeSampleAmulBillFlag(true);
+    sampleAmulBillRef.current = true;
+    setSampleAmulBillAdded(true);
+    if (authSessionRef.current?.isSampleHousehold) {
+      const updated = applySampleAmulOverlay(stateRef.current, true, selectedMonthRef.current);
+      dispatch({ type: 'RESTORE_STATE', payload: updated });
+    }
+  }, []);
+
+  const resetSampleDemo = useCallback(() => {
+    writeSampleAmulBillFlag(false);
+    sampleAmulBillRef.current = false;
+    setSampleAmulBillAdded(false);
+    if (authSessionRef.current?.isSampleHousehold) {
+      const lang = readCachedLanguage() ?? stateRef.current.settings.language ?? 'en';
+      const privacy = stateRef.current.settings.privacyMode;
+      const resetState = getEffectiveIndianSampleState(lang, false, selectedMonthRef.current);
+      resetState.settings.privacyMode = privacy;
+      dispatch({ type: 'RESTORE_STATE', payload: resetState });
+    }
+  }, []);
 
   const leaveSampleToSignup = useCallback(() => {
     try {
@@ -1505,7 +1553,12 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
           if (!active) return;
 
           if (loaded && !hasMutatedBeforeHydrationRef.current && !oauthAppliedRemoteRef.current) {
-            const { nextState, postedCount, postedTitles } = runDueAutoPost(loaded);
+            const explicitLang = readCachedLanguage();
+            const mergedLoaded =
+              explicitLang && loaded.settings.language !== explicitLang
+                ? { ...loaded, settings: { ...loaded.settings, language: explicitLang } }
+                : loaded;
+            const { nextState, postedCount, postedTitles } = runDueAutoPost(mergedLoaded);
             currentLocal = nextState;
             suppressNextPushRef.current = true;
             dispatch({ type: 'HYDRATE_STATE', payload: nextState });
@@ -2731,6 +2784,9 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     signUpWithAccount,
     enterGuestDemo,
     enterSampleMonthDemo,
+    sampleAmulBillAdded,
+    addSampleAmulBill,
+    resetSampleDemo,
     leaveSampleToSignup,
     signOut,
     deleteHouseholdAccount,
