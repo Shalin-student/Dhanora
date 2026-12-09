@@ -52,6 +52,11 @@ const ReportsView = lazy(() =>
 const SettingsView = lazy(() =>
   import('./pages/SettingsView').then((m) => ({ default: m.SettingsView }))
 );
+const DesignSystemWorkbench = lazy(() =>
+  import('./design-system/DesignSystemWorkbench').then((m) => ({
+    default: m.DesignSystemWorkbench,
+  }))
+);
 
 const ViewLoadingFallback: React.FC = () => {
   const { t } = useI18n();
@@ -132,6 +137,24 @@ const AppContent: React.FC = () => {
   const { authSession, activeView, isUnlocked, routeState, attemptedRoutePath, clearRouteRecovery } =
     useFinance();
   const { t } = useI18n();
+
+  const isDesignSystemRoute =
+    typeof window !== 'undefined' &&
+    (window.location.pathname === '/design-system' || window.location.pathname === '/storybook');
+
+  if (isDesignSystemRoute) {
+    return (
+      <div className="min-h-screen bg-[#f7f4ee] text-[#18201d] dark:bg-[#0d1412] dark:text-[#f2f5f3]">
+        <Suspense fallback={<ViewLoadingFallback />}>
+          <DesignSystemWorkbench
+            onBack={() => {
+              window.location.assign('/');
+            }}
+          />
+        </Suspense>
+      </div>
+    );
+  }
 
   if (!authSession) {
     return (

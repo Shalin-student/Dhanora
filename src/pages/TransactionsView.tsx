@@ -33,6 +33,8 @@ import {
   type CsvColumnMapping,
 } from '../utils/csv';
 import { MemberRoleAvatar } from '../components/WdwPrimitives';
+import { VirtualList } from '../design-system/VirtualList';
+import { useServerTransactionsQuery } from '../features/ledger/useServerTransactionsQuery';
 import { useI18n } from '../i18n/useI18n';
 
 const PAGE_SIZE = 20;
@@ -40,6 +42,9 @@ const PAGE_SIZE = 20;
 export const TransactionsView: React.FC = () => {
   const {
     state,
+    authSession,
+    syncStatus,
+    getAuthSyncConfig,
     roleCapabilities,
     selectedMonth,
     setSelectedMonth,
@@ -90,6 +95,7 @@ export const TransactionsView: React.FC = () => {
   const [sortBy, setSortBy] = useState<'date' | 'amount' | 'merchant'>('date');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [page, setPage] = useState(1);
+  const [forceVirtualMode, setForceVirtualMode] = useState<boolean | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectedPresetId, setSelectedPresetId] = useState('');
   const [isMobileViewport, setIsMobileViewport] = useState(() => {
@@ -154,6 +160,40 @@ export const TransactionsView: React.FC = () => {
     state.transactions,
     selectedMemberId,
   ]);
+
+  const categoryById = useMemo(
+    () => new Map(state.categories.map((c) => [c.id, c])),
+    [state.categories]
+  );
+  const memberById = useMemo(
+    () => new Map(state.members.map((m) => [m.id, m])),
+    [state.members]
+  );
+  const accountById = useMemo(
+    () => new Map(state.accounts.map((a) => [a.id, a])),
+    [state.accounts]
+  );
+
+  // Optional background SWR server search query when connected to normalized v5 backend
+  const serverSearchEnabled = Boolean(
+    authSession && !authSession.isDemo && syncStatus === 'synced' && search.trim().length >= 2
+  );
+  useServerTransactionsQuery({
+    config: getAuthSyncConfig(),
+    householdId: authSession?.householdId,
+    params: {
+      q: search.trim() || undefined,
+      month: monthScope === 'selected' ? selectedMonth : undefined,
+      type: typeFilter,
+      status: statusFilter,
+      categoryId: categoryFilter,
+      accountId: accountFilter,
+      memberId: selectedMemberId,
+      limit: 50,
+      offset: 0,
+    },
+    enabled: serverSearchEnabled,
+  });
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -234,6 +274,7 @@ export const TransactionsView: React.FC = () => {
     setAccountFilter('all');
   };
 
+  const isVirtualized = forceVirtualMode ?? filtered.length > 250;
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
 
@@ -874,6 +915,25 @@ export const TransactionsView: React.FC = () => {
           <span className="font-bold text-[#0F766E] dark:text-[#6ac0b6]">
             {t('tx.netPrefix')} {formatMoney(totals.net, state.settings.baseCurrency, state.settings.privacyMode)}
           </span>
+          {filtered.length > PAGE_SIZE && (
+            <button
+              type="button"
+              onClick={() => setForceVirtualMode((prev) => !(prev ?? filtered.length > 250))}
+              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                isVirtualized
+                  ? 'border-[#064E3B] bg-[#b0f0d6]/55 text-[#003527] dark:bg-[#064E3B]/60 dark:text-[#b0f0d6]'
+                  : 'border-[#cfc7b8] bg-white text-[#404944] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-[#bfc9c3]'
+              }`}
+            >
+              {isVirtualized
+                ? language === 'gu'
+                  ? '⚡ વર્ચ્યુઅલ સ્ટ્રીમ ચાલુ'
+                  : '⚡ Virtualized Stream'
+                : language === 'gu'
+                  ? 'વર્ચ્યુઅલ સ્ટ્રીમ'
+                  : 'Stream All'}
+            </button>
+          )}
         </div>
 
         {selectedIds.length > 0 && (
@@ -898,9 +958,97 @@ export const TransactionsView: React.FC = () => {
         )}
       </div>
 
-      {/* Ledger Table / Zero-Overflow Mobile Card List */}
+      {/* Ledger Table / Virtualized 10k+ Stream / Zero-Overflow Mobile Card List */}
       <div className="wdw-card overflow-hidden">
-        {isMobileViewport ? (
+        {isVirtualized && filtered.length > 0 ? (
+          <VirtualList
+            items={filtered}
+            itemHeight={isMobileViewport ? 116 : 62}
+            viewportHeight={600}
+            getKey={(tx) => tx.id}
+            ariaLabel={t('tx.title')}
+            renderItem={(tx) => {
+              const cat = categoryById.get(tx.categoryId);
+              const mem = memberById.get(tx.memberId);
+              const acc = accountById.get(tx.accountId);
+              const toAcc = tx.toAccountId ? accountById.get(tx.toAccountId) : undefined;
+              const checked = selectedIds.includes(tx.id);
+              return (
+                <div className="flex h-full items-center justify-between gap-3 border-b border-[#e6dfd2] px-4 text-xs transition hover:bg-[#f2ede3]/60 dark:border-[#24342f] dark:hover:bg-[#1b2925]/50">
+                  <div className="flex min-w-0 items-center gap-3">
+                    {roleCapabilities.canWriteLedger && (
+                      <button
+                        type="button"
+                        onClick={() => toggleSelect(tx.id)}
+                        aria-label={t('tx.selectItem', { merchant: tx.merchant })}
+                        className="shrink-0"
+                      >
+                        {checked ? (
+                          <CheckSquare className="h-4 w-4 text-[#064E3B] dark:text-[#b0f0d6]" />
+                        ) : (
+                          <Square className="h-4 w-4 text-[#707974]" />
+                        )}
+                      </button>
+                    )}
+                    <span className="font-numeric hidden w-24 shrink-0 text-[#404944] sm:inline dark:text-[#bfc9c3]">
+                      {tx.date}
+                    </span>
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#064E3B]/10 text-sm dark:bg-[#064E3B]/40">
+                      {cat?.icon ?? '💳'}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="truncate font-semibold text-[#18201d] dark:text-white">
+                        {entityText(tx.merchant)}
+                      </div>
+                      <div className="truncate text-[11px] text-[#404944] dark:text-[#bfc9c3]">
+                        {tx.type === 'transfer' ? t('tx.transferBadge') : catName(cat)} · {accName(acc)}
+                        {toAcc ? ` → ${accName(toAcc)}` : ''} · {memName(mem)}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span
+                      className={`font-numeric text-sm font-bold ${
+                        tx.type === 'income' || tx.type === 'refund'
+                          ? 'text-[#10B981]'
+                          : tx.type === 'transfer'
+                            ? 'text-[#0F766E] dark:text-[#6ac0b6]'
+                            : 'text-[#18201d] dark:text-white'
+                      }`}
+                    >
+                      {tx.type === 'income' || tx.type === 'refund'
+                        ? '+'
+                        : tx.type === 'expense'
+                          ? '-'
+                          : ''}
+                      {formatMoney(tx.amount, tx.currency, state.settings.privacyMode)}
+                    </span>
+                    {roleCapabilities.canWriteLedger && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => openQuickAdd(tx)}
+                          className="rounded-lg p-1.5 text-[#404944] hover:bg-[#f2ede3] hover:text-[#064E3B] dark:hover:bg-[#1b2925]"
+                          aria-label={t('tx.editItem', { merchant: tx.merchant })}
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteTransactions([tx.id])}
+                          className="rounded-lg p-1.5 text-[#404944] hover:bg-[#ffdad6]/50 hover:text-[#ba1a1a] dark:hover:bg-[#1b2925]"
+                          aria-label={t('tx.deleteItem', { merchant: tx.merchant })}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              );
+            }}
+          />
+        ) : isMobileViewport ? (
           <div className="divide-y divide-[#e6dfd2] dark:divide-[#24342f]">
             {paginatedRows.length === 0 ? (
               <div className="space-y-3 px-4 py-10 text-center text-sm text-[#404944] dark:text-[#bfc9c3]">
@@ -925,12 +1073,10 @@ export const TransactionsView: React.FC = () => {
               </div>
             ) : (
               paginatedRows.map((tx) => {
-                const cat = state.categories.find((c) => c.id === tx.categoryId);
-                const mem = state.members.find((m) => m.id === tx.memberId);
-                const acc = state.accounts.find((a) => a.id === tx.accountId);
-                const toAcc = tx.toAccountId
-                  ? state.accounts.find((a) => a.id === tx.toAccountId)
-                  : undefined;
+                const cat = categoryById.get(tx.categoryId);
+                const mem = memberById.get(tx.memberId);
+                const acc = accountById.get(tx.accountId);
+                const toAcc = tx.toAccountId ? accountById.get(tx.toAccountId) : undefined;
                 const checked = selectedIds.includes(tx.id);
                 return (
                   <div key={tx.id} className="space-y-3 p-4">
@@ -1124,12 +1270,10 @@ export const TransactionsView: React.FC = () => {
                 </tr>
               ) : (
                 paginatedRows.map((tx) => {
-                  const cat = state.categories.find((c) => c.id === tx.categoryId);
-                  const mem = state.members.find((m) => m.id === tx.memberId);
-                  const acc = state.accounts.find((a) => a.id === tx.accountId);
-                  const toAcc = tx.toAccountId
-                    ? state.accounts.find((a) => a.id === tx.toAccountId)
-                    : undefined;
+                  const cat = categoryById.get(tx.categoryId);
+                  const mem = memberById.get(tx.memberId);
+                  const acc = accountById.get(tx.accountId);
+                  const toAcc = tx.toAccountId ? accountById.get(tx.toAccountId) : undefined;
                   const checked = selectedIds.includes(tx.id);
 
                   return (
@@ -1314,7 +1458,7 @@ export const TransactionsView: React.FC = () => {
         </div>
         )}
 
-        {totalPages > 1 && (
+        {!isVirtualized && totalPages > 1 && (
           <div className="flex items-center justify-between border-t border-[#e6dfd2] px-4 py-3 text-xs dark:border-[#24342f]">
             <span className="font-numeric text-[#404944] dark:text-[#bfc9c3]">
               {t('tx.pageInfo', { page: safePage, total: totalPages, count: filtered.length })}

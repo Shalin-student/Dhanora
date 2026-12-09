@@ -154,6 +154,9 @@ export function parsePublicLocation(pathname: string, search = ''): PublicRouteM
     return { route: 'legal', authMode: 'signin', legalPage: 'refund-policy' };
   }
   if (norm === '/contact') return { route: 'legal', authMode: 'signin', legalPage: 'contact' };
+  if (norm === '/design-system' || norm === '/storybook') {
+    return { route: 'landing', authMode: 'signin', legalPage: 'privacy' };
+  }
   if (norm === '/pricing') {
     return { route: 'landing', authMode: 'signin', legalPage: 'privacy', scrollSection: 'pricing' };
   }
@@ -203,6 +206,8 @@ export function isUnknownSignedInPath(pathname: string): boolean {
     norm === '/terms' ||
     norm === '/refund-policy' ||
     norm === '/contact' ||
+    norm === '/design-system' ||
+    norm === '/storybook' ||
     norm === '/dashboard' ||
     norm === '/app'
   ) {
