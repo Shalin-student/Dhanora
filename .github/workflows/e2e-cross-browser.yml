@@ -1,0 +1,53 @@
+name: Cross-Browser E2E & Accessibility (Chromium, Firefox, WebKit)
+
+on:
+  push:
+    branches: [main, staging, 'feat/**']
+  pull_request:
+    branches: [main, staging]
+  workflow_dispatch:
+
+concurrency:
+  group: dhanora-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e-matrix:
+    name: E2E & WCAG AA (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install application dependencies & build production bundle
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install Playwright & Axe runner dependencies
+        working-directory: e2e
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Run Playwright real-browser E2E & Axe accessibility checks
+        working-directory: e2e
+        run: npx playwright test --project=${{ matrix.browser }}
+
+      - name: Upload Playwright trace & HTML report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ matrix.browser }}
+          path: e2e/playwright-report/
+          retention-days: 14

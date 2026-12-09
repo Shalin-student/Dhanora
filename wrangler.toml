@@ -1,0 +1,46 @@
+name = "hearthledger"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-03-01"
+
+# Default local / preview bindings
+[[d1_databases]]
+binding = "DB"
+database_name = "dhanora-preview-db"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+[vars]
+ENVIRONMENT = "development"
+REQUIRE_AUTH_FOR_SYNC = "true"
+ALLOW_TEST_BILLING = "true"
+ALLOW_LIVE_CHARGES = "false"
+STRUCTURED_LOGS = "true"
+
+# Isolated Staging Environment (PR previews & `staging` branch deployments)
+[env.staging]
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "dhanora-staging-db"
+database_id = "REPLACE_WITH_STAGING_D1_UUID"
+
+[env.staging.vars]
+ENVIRONMENT = "staging"
+APP_BASE_URL = "https://staging.hearthledger-7ar.pages.dev"
+REQUIRE_AUTH_FOR_SYNC = "true"
+ALLOW_TEST_BILLING = "true"
+ALLOW_LIVE_CHARGES = "false"
+STRUCTURED_LOGS = "true"
+
+# Production Environment (`main` branch deployments — live charges stay locked until founder approval)
+[env.production]
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "dhanora-production-db"
+database_id = "REPLACE_WITH_PRODUCTION_D1_UUID"
+
+[env.production.vars]
+ENVIRONMENT = "production"
+APP_BASE_URL = "https://hearthledger-7ar.pages.dev"
+REQUIRE_AUTH_FOR_SYNC = "true"
+ALLOW_TEST_BILLING = "false"
+ALLOW_LIVE_CHARGES = "false"
+STRUCTURED_LOGS = "true"

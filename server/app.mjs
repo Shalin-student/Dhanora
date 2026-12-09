@@ -32,6 +32,12 @@ import {
   validateDeltaPayload,
 } from './edge/ledgerSyncCore.mjs';
 import {
+  createMetricsCollector,
+  emitStructuredLog,
+  forwardToSentryEnvelope,
+  resolveRequestId,
+} from './edge/observability.mjs';
+import {
   mergeDependentStateUpdate,
   sanitizeStateForRole,
   validateStatePayload,
@@ -193,6 +199,7 @@ export function createSyncServer(options = {}) {
     options.googleSiteVerification ?? env.GOOGLE_SITE_VERIFICATION ?? '';
 
   const store = createSyncDatabase(dbPath);
+  const metrics = createMetricsCollector('sqlite');
   // Map<householdId, Set<http.ServerResponse>>
   const sseChannels = new Map();
   // Map<rateKey, { count: number, resetAt: number }>
@@ -304,11 +311,42 @@ export function createSyncServer(options = {}) {
   }
 
   const server = http.createServer(async (req, res) => {
+    const reqStartedMs = performance.now();
+    const requestId = resolveRequestId(req.headers['x-request-id']);
+    res.setHeader('X-Request-Id', requestId);
+
     const url = new URL(req.url || '/', 'http://localhost');
     const pathname = url.pathname;
     const clientIp = String(
       req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'local'
     ).split(',')[0].trim();
+
+    if (pathname.startsWith('/api/')) {
+      res.on('finish', () => {
+        const durationMs = Number((performance.now() - reqStartedMs).toFixed(2));
+        const status = res.statusCode || 200;
+        metrics.recordRequest({
+          requestId,
+          method: req.method,
+          path: pathname,
+          status,
+          durationMs,
+        });
+        emitStructuredLog(
+          {
+            level: status >= 500 ? 'error' : status >= 400 ? 'warn' : 'info',
+            engine: 'sqlite',
+            environment: env.ENVIRONMENT || env.NODE_ENV || 'production',
+            requestId,
+            method: req.method,
+            path: pathname,
+            status,
+            durationMs,
+          },
+          env
+        );
+      });
+    }
 
     applySecurityHeaders(req, res);
 
@@ -318,8 +356,9 @@ export function createSyncServer(options = {}) {
     res.setHeader('Access-Control-Allow-Credentials', 'true');
     res.setHeader(
       'Access-Control-Allow-Headers',
-      'Content-Type, Authorization, X-Household-Sync-Key, X-Operator-Key'
+      'Content-Type, Authorization, X-Household-Sync-Key, X-Operator-Key, X-Request-Id'
     );
+    res.setHeader('Access-Control-Expose-Headers', 'X-Request-Id');
     res.setHeader('Access-Control-Allow-Methods', 'GET, PUT, POST, DELETE, OPTIONS');
     if (req.method === 'OPTIONS') {
       res.writeHead(204);
@@ -504,8 +543,78 @@ export function createSyncServer(options = {}) {
             authenticated: Boolean(session),
             authRequired: requireAuthForSync,
             googleOAuthConfigured: getGoogleOAuthConfig(env).configured,
+            requestId,
             timestamp: new Date().toISOString(),
           });
+          return;
+        }
+
+        if (req.method === 'GET' && pathname === '/api/health/ready') {
+          const probeStarted = performance.now();
+          const migrations = store.getAppliedMigrations();
+          const latestVersion =
+            migrations.length > 0 ? Number(migrations[migrations.length - 1].version) : 0;
+          const ready = latestVersion >= NORMALIZED_SCHEMA_VERSION;
+          sendJson(res, ready ? 200 : 503, {
+            ok: ready,
+            ready,
+            engine: 'sqlite',
+            storage: 'sqlite',
+            environment: env.ENVIRONMENT || env.NODE_ENV || 'production',
+            schemaVersion: latestVersion,
+            expectedSchemaVersion: NORMALIZED_SCHEMA_VERSION,
+            dbLatencyMs: Number((performance.now() - probeStarted).toFixed(2)),
+            requestId,
+            timestamp: new Date().toISOString(),
+          });
+          return;
+        }
+
+        if (req.method === 'POST' && pathname === '/api/telemetry/errors') {
+          if (!checkRateLimit(`telemetry:${clientIp}`, 25, 60_000)) {
+            sendJson(res, 429, { error: 'RATE_LIMITED' });
+            return;
+          }
+          const body = await readJsonBody(req, 32 * 1024);
+          const recorded = metrics.recordClientError({
+            requestId,
+            message: body?.message,
+            stack: body?.stack,
+            pagePath: body?.pagePath,
+            appVersion: body?.appVersion,
+            userAgent: req.headers['user-agent'] || null,
+          });
+          emitStructuredLog(
+            {
+              level: 'error',
+              engine: 'sqlite',
+              environment: env.ENVIRONMENT || env.NODE_ENV || 'production',
+              requestId,
+              method: 'POST',
+              path: pathname,
+              status: 202,
+              errorCode: 'CLIENT_CRASH_REPORT',
+              message: recorded.message,
+            },
+            env
+          );
+          if (env.SENTRY_DSN) {
+            void forwardToSentryEnvelope({
+              dsn: env.SENTRY_DSN,
+              environment: env.ENVIRONMENT || env.NODE_ENV || 'production',
+              event: {
+                level: 'error',
+                engine: 'sqlite',
+                source: body?.source || 'client',
+                requestId,
+                message: recorded.message,
+                stack: recorded.stack,
+                pagePath: recorded.pagePath,
+              },
+              fetchImpl,
+            });
+          }
+          sendJson(res, 202, { ok: true, id: recorded.id, redacted: true });
           return;
         }
 
@@ -981,7 +1090,11 @@ export function createSyncServer(options = {}) {
           return;
         }
 
-        if (pathname === '/api/operator/cases' || pathname.startsWith('/api/operator/cases/')) {
+        if (
+          pathname === '/api/operator/metrics' ||
+          pathname === '/api/operator/cases' ||
+          pathname.startsWith('/api/operator/cases/')
+        ) {
           const operatorSecret = String(env.OPERATOR_API_KEY || '').trim();
           if (!operatorSecret) {
             sendJson(res, 503, { error: 'OPERATOR_API_NOT_CONFIGURED' });
@@ -994,6 +1107,10 @@ export function createSyncServer(options = {}) {
           ]);
           if (!supplied || !safeHexEqual(suppliedHash, expectedHash)) {
             sendJson(res, 401, { error: 'UNAUTHORIZED_OPERATOR' });
+            return;
+          }
+          if (req.method === 'GET' && pathname === '/api/operator/metrics') {
+            sendJson(res, 200, { ok: true, metrics: metrics.getSnapshot(), requestId });
             return;
           }
           if (req.method === 'GET' && pathname === '/api/operator/cases') {
@@ -1547,7 +1664,23 @@ export function createSyncServer(options = {}) {
         sendJson(res, 404, { error: 'API_ROUTE_NOT_FOUND' });
       } catch (err) {
         const status = err?.statusCode || 500;
-        sendJson(res, status, { error: err?.message || 'INTERNAL_SERVER_ERROR' });
+        if (status >= 500 && env.SENTRY_DSN) {
+          void forwardToSentryEnvelope({
+            dsn: env.SENTRY_DSN,
+            environment: env.ENVIRONMENT || env.NODE_ENV || 'production',
+            event: {
+              level: 'error',
+              engine: 'sqlite',
+              source: 'server',
+              requestId,
+              message: err?.message || 'INTERNAL_SERVER_ERROR',
+              stack: err?.stack,
+              pagePath: pathname,
+            },
+            fetchImpl,
+          });
+        }
+        sendJson(res, status, { error: err?.message || 'INTERNAL_SERVER_ERROR', requestId });
       }
       return;
     }

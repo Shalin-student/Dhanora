@@ -31,6 +31,12 @@ import {
   validateDeltaPayload,
 } from '../../server/edge/ledgerSyncCore.mjs';
 import {
+  createMetricsCollector,
+  emitStructuredLog,
+  forwardToSentryEnvelope,
+  resolveRequestId,
+} from '../../server/edge/observability.mjs';
+import {
   mergeDependentStateUpdate,
   sanitizeStateForRole,
   validateStatePayload,
@@ -38,6 +44,7 @@ import {
 
 const SESSION_COOKIE_NAME = 'hl_session';
 const rateBuckets = new Map();
+const edgeMetrics = createMetricsCollector('d1');
 
 function checkRateLimit(key, maxRequests = 60, windowMs = 60_000, disabled = false) {
   if (disabled) return true;
@@ -135,7 +142,9 @@ function buildSecurityHeaders(request, env, extra = {}) {
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Access-Control-Allow-Origin': allowedOrigin,
     'Access-Control-Allow-Credentials': 'true',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Household-Sync-Key, X-Operator-Key',
+    'Access-Control-Allow-Headers':
+      'Content-Type, Authorization, X-Household-Sync-Key, X-Operator-Key, X-Request-Id',
+    'Access-Control-Expose-Headers': 'X-Request-Id',
     'Access-Control-Allow-Methods': 'GET, PUT, POST, DELETE, OPTIONS',
   });
   for (const [k, v] of Object.entries(extra)) {
@@ -188,6 +197,45 @@ function allowSandboxBilling(env) {
 }
 
 export async function onRequest(context) {
+  const reqStartedMs = performance.now();
+  const { request, env } = context;
+  const requestId = resolveRequestId(request.headers.get('x-request-id'));
+  const url = new URL(request.url);
+  const pathname = url.pathname;
+  const method = request.method.toUpperCase();
+
+  const finalizeResponse = (resp) => {
+    resp.headers.set('X-Request-Id', requestId);
+    const durationMs = Number((performance.now() - reqStartedMs).toFixed(2));
+    const status = resp.status || 200;
+    edgeMetrics.recordRequest({
+      requestId,
+      method,
+      path: pathname,
+      status,
+      durationMs,
+    });
+    emitStructuredLog(
+      {
+        level: status >= 500 ? 'error' : status >= 400 ? 'warn' : 'info',
+        engine: 'd1',
+        environment: env?.ENVIRONMENT || env?.NODE_ENV || 'production',
+        requestId,
+        method,
+        path: pathname,
+        status,
+        durationMs,
+      },
+      env || {}
+    );
+    return resp;
+  };
+
+  const innerResp = await handleEdgeRequest(context, requestId);
+  return finalizeResponse(innerResp);
+}
+
+async function handleEdgeRequest(context, requestId) {
   const { request, env } = context;
   const url = new URL(request.url);
   const pathname = url.pathname;
@@ -398,8 +446,76 @@ export async function onRequest(context) {
         authenticated: Boolean(session),
         authRequired: requireAuthForSync,
         googleOAuthConfigured: getGoogleOAuthConfig(env).configured,
+        requestId,
         timestamp: new Date().toISOString(),
       });
+    }
+
+    if (method === 'GET' && pathname === '/api/health/ready') {
+      const probeStarted = performance.now();
+      const migrations = await store.getAppliedMigrations();
+      const latestVersion =
+        migrations.length > 0 ? Number(migrations[migrations.length - 1].version) : 0;
+      const ready = latestVersion >= NORMALIZED_SCHEMA_VERSION;
+      return jsonResponse(request, env, ready ? 200 : 503, {
+        ok: ready,
+        ready,
+        engine: 'd1',
+        storage: 'd1',
+        environment: env.ENVIRONMENT || env.NODE_ENV || 'production',
+        schemaVersion: latestVersion,
+        expectedSchemaVersion: NORMALIZED_SCHEMA_VERSION,
+        dbLatencyMs: Number((performance.now() - probeStarted).toFixed(2)),
+        requestId,
+        timestamp: new Date().toISOString(),
+      });
+    }
+
+    if (method === 'POST' && pathname === '/api/telemetry/errors') {
+      if (!checkRateLimit(`telemetry:${clientIp}`, 25, 60_000, disableRateLimit)) {
+        return jsonResponse(request, env, 429, { error: 'RATE_LIMITED' });
+      }
+      const body = await readJsonBody(request, 32 * 1024);
+      const recorded = edgeMetrics.recordClientError({
+        requestId,
+        message: body?.message,
+        stack: body?.stack,
+        pagePath: body?.pagePath,
+        appVersion: body?.appVersion,
+        userAgent: request.headers.get('user-agent'),
+      });
+      emitStructuredLog(
+        {
+          level: 'error',
+          engine: 'd1',
+          environment: env.ENVIRONMENT || env.NODE_ENV || 'production',
+          requestId,
+          method: 'POST',
+          path: pathname,
+          status: 202,
+          errorCode: 'CLIENT_CRASH_REPORT',
+          message: recorded.message,
+        },
+        env
+      );
+      if (env.SENTRY_DSN) {
+        await scheduleBg(
+          forwardToSentryEnvelope({
+            dsn: env.SENTRY_DSN,
+            environment: env.ENVIRONMENT || env.NODE_ENV || 'production',
+            event: {
+              level: 'error',
+              engine: 'd1',
+              source: body?.source || 'client',
+              requestId,
+              message: recorded.message,
+              stack: recorded.stack,
+              pagePath: recorded.pagePath,
+            },
+          })
+        );
+      }
+      return jsonResponse(request, env, 202, { ok: true, id: recorded.id, redacted: true });
     }
 
     // 3. Public Invite Lookup
@@ -827,7 +943,11 @@ export async function onRequest(context) {
       return jsonResponse(request, env, 200, revoked);
     }
 
-    if (pathname === '/api/operator/cases' || pathname.startsWith('/api/operator/cases/')) {
+    if (
+      pathname === '/api/operator/metrics' ||
+      pathname === '/api/operator/cases' ||
+      pathname.startsWith('/api/operator/cases/')
+    ) {
       const operatorSecret = String(env.OPERATOR_API_KEY || '').trim();
       if (!operatorSecret) {
         return jsonResponse(request, env, 503, { error: 'OPERATOR_API_NOT_CONFIGURED' });
@@ -839,6 +959,13 @@ export async function onRequest(context) {
       ]);
       if (!supplied || !safeHexEqual(suppliedHash, expectedHash)) {
         return jsonResponse(request, env, 401, { error: 'UNAUTHORIZED_OPERATOR' });
+      }
+      if (method === 'GET' && pathname === '/api/operator/metrics') {
+        return jsonResponse(request, env, 200, {
+          ok: true,
+          metrics: edgeMetrics.getSnapshot(),
+          requestId,
+        });
       }
       if (method === 'GET' && pathname === '/api/operator/cases') {
         const statusFilter = url.searchParams.get('status');
@@ -1369,6 +1496,26 @@ export async function onRequest(context) {
     return jsonResponse(request, env, 404, { error: 'API_ROUTE_NOT_FOUND' });
   } catch (err) {
     const status = err?.statusCode || 500;
-    return jsonResponse(request, env, status, { error: err?.message || 'INTERNAL_SERVER_ERROR' });
+    if (status >= 500 && env.SENTRY_DSN) {
+      await scheduleBg(
+        forwardToSentryEnvelope({
+          dsn: env.SENTRY_DSN,
+          environment: env.ENVIRONMENT || env.NODE_ENV || 'production',
+          event: {
+            level: 'error',
+            engine: 'd1',
+            source: 'server',
+            requestId,
+            message: err?.message || 'INTERNAL_SERVER_ERROR',
+            stack: err?.stack,
+            pagePath: pathname,
+          },
+        })
+      );
+    }
+    return jsonResponse(request, env, status, {
+      error: err?.message || 'INTERNAL_SERVER_ERROR',
+      requestId,
+    });
   }
 }

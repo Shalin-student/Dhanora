@@ -1,0 +1,55 @@
+name: Nightly Cloudflare D1 Backup & Automated Restore Verification
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+jobs:
+  backup-and-verify:
+    name: Export D1, Cold Restore & Integer-Paise Parity Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Export remote Cloudflare D1 database (when credentials configured)
+        id: d1_export
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_NAME: ${{ vars.D1_PRODUCTION_DB_NAME || 'dhanora-production-db' }}
+        run: |
+          mkdir -p ./backup-artifacts
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            npx --yes wrangler@3 d1 export "$D1_DATABASE_NAME" --remote --output=./backup-artifacts/d1-export.sql
+            echo "has_d1_dump=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Cloudflare D1 secrets not configured; running full multi-household self-test restore verification."
+            echo "has_d1_dump=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run cold SQLite restore, schema v5 check & zero-paise-drift verification
+        run: |
+          if [ "${{ steps.d1_export.outputs.has_d1_dump }}" = "true" ]; then
+            node scripts/backup_and_verify.mjs --d1-sql ./backup-artifacts/d1-export.sql --out-dir ./backup-artifacts
+          else
+            node scripts/backup_and_verify.mjs --self-test --out-dir ./backup-artifacts
+          fi
+
+      - name: Upload verified backup & SHA-256 manifest (30-day retention)
+        uses: actions/upload-artifact@v4
+        with:
+          name: dhanora-verified-backup-${{ github.run_id }}
+          path: ./backup-artifacts/
+          retention-days: 30
+          if-no-files-found: error

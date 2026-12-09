@@ -17,12 +17,15 @@
      - `2`: `002_oauth_and_billing_columns` (`auth_provider`, `google_sub`)
      - `3`: `003_sync_indexes` (household, session, OAuth, and billing indexes)
      - `4`: `004_advisor_grants_and_support_cases` (`advisor_grants`, `support_cases`, `support_audit_log`)
+     - `5`: `005_normalized_ledger_and_delta_sync` (`household_meta`, `ledger_accounts`, `ledger_categories`, `ledger_budgets`, `ledger_goals`, `ledger_transactions`, `ledger_entities` + automatic backfill & composite SQL search indexes)
 2. **Core Environment Variables:**
    - `APP_BASE_URL=https://hearthledger-7ar.pages.dev` (or your custom domain)
    - `REQUIRE_AUTH_FOR_SYNC=true`
    - `ALLOW_TEST_BILLING=false` (set to `false` once live Razorpay/Stripe keys are configured)
    - `ALLOW_LIVE_CHARGES=false` (safety gate: set to `true` ONLY after explicit founder approval of retail pricing & merchant keys)
-   - `OPERATOR_API_KEY=<strong-random-secret>` (protects `/api/operator/cases*` support triage endpoints)
+   - `OPERATOR_API_KEY=<strong-random-secret>` (protects `/api/operator/cases*` support triage and `/api/operator/metrics` SLO endpoints)
+   - `SENTRY_DSN=<optional-sentry-dsn>` / `VITE_SENTRY_DSN=<optional-client-dsn>` (forwards PII-redacted server 5xx & client crash reports via Sentry Envelope v7)
+   - `STRUCTURED_LOGS=true` (emits JSON-structured request/error telemetry with `X-Request-Id` correlation)
    - `SESSION_HMAC_SECRET=<64-char random hex>`
 3. **Google OAuth 2.0 Credentials:**
    - In Google Cloud Console (**APIs & Services -> Credentials -> OAuth 2.0 Client ID**):
@@ -49,8 +52,14 @@ npm run build   # Must exit 0 with self-hosted @fontsource .woff2 bundles
 npm test        # All unit, UI, RBAC, D1, and migration tests must pass
 ```
 
+### Staging vs Production Promotion (`wrangler.toml` & GitHub Actions)
+- **Templates:** Copy `.env.staging.example` or `.env.production.example` for environment-specific secrets.
+- **Staging (`staging` branch / `[env.staging]`):** Uses isolated `dhanora-staging-db`, `ALLOW_TEST_BILLING=true`, and `ALLOW_LIVE_CHARGES=false`.
+- **Production (`main` branch / `[env.production]`):** Uses `dhanora-production-db`, `REQUIRE_AUTH_FOR_SYNC=true`, `ALLOW_TEST_BILLING=false`, and keeps `ALLOW_LIVE_CHARGES=false` until explicit founder approval.
+- **Cross-Browser E2E & Accessibility Gate (`.github/workflows/e2e-cross-browser.yml`):** Runs Playwright + `@axe-core/playwright` WCAG 2.1 AA checks across **Chromium**, **Firefox**, and **WebKit (Safari)**.
+
 ### Staging Smoke Checks
-1. Verify `GET /api/health` returns `200 { ok: true, status: "healthy", schemaVersion: 4, storage: "d1", authRequired: true }`.
+1. Verify `GET /api/health/ready` returns `200 { ok: true, ready: true, schemaVersion: 5, storage: "d1" }` with an `X-Request-Id` header.
 2. Open `/`, `/pricing`, `/calculators`, `/signin`, `/signup`, `/nonexistent-test` (404 recovery) in EN and ગુજરાતી.
 3. Verify **Explore a sample month** -> `/app/overview` -> `/app/review` -> category drill-down -> `/app/transactions` -> Browser Back.
 4. Verify **Sign in with Google** completes `/api/auth/google/callback` and sets `HttpOnly; Secure; SameSite=Lax` cookie.
@@ -58,10 +67,13 @@ npm test        # All unit, UI, RBAC, D1, and migration tests must pass
 
 ---
 
-## 3. Database Backup & Recovery
-- **Cloudflare D1 Backup (before any schema change or major release):**
+## 3. Database Backup & Automated Restore Verification
+- **Nightly Automated Cloudflare D1 Backup (`.github/workflows/nightly-d1-backup.yml`):**
+  Runs nightly at `02:00 UTC` (`wrangler d1 export`) and executes `node scripts/backup_and_verify.mjs` to cold-restore the SQL dump into a fresh SQLite instance, verify `PRAGMA integrity_check === 'ok'`, assert `schemaVersion === 5`, verify `paiseDrift === 0` across every household, and upload a 30-day retained SHA-256 manifest artifact.
+- **Manual / Pre-Release Backup & Restore Verification:**
   ```sh
-  wrangler d1 export <YOUR_D1_DB_NAME> --remote --output=./d1-backup-$(date +%Y%m%d).sql
+  wrangler d1 export dhanora-production-db --remote --output=./d1-backup.sql
+  node scripts/backup_and_verify.mjs --d1-sql ./d1-backup.sql --out-dir ./backups
   ```
 - **Node SQLite Hosting Backup (Docker / VPS / Render / Fly.io):**
   ```sh

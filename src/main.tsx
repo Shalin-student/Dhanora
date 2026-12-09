@@ -16,6 +16,9 @@ import '@fontsource/noto-serif-gujarati/gujarati-600.css';
 import '@fontsource/noto-serif-gujarati/gujarati-700.css';
 import './index.css';
 import { App } from './App';
+import { installGlobalErrorTracking } from './features/observability/errorTracker';
+
+installGlobalErrorTracking();
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {

@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertTriangle, Download, RotateCcw } from 'lucide-react';
 import { LEGACY_LOCALSTORAGE_KEY } from '../storage/repository';
+import { reportClientError } from '../features/observability/errorTracker';
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -28,6 +29,11 @@ export class ErrorBoundary extends React.Component<
     if (import.meta.env.DEV) {
       console.error('[Dhanora ErrorBoundary]', error);
     }
+    void reportClientError({
+      message: error?.message || 'ErrorBoundary caught UI crash',
+      stack: error?.stack,
+      source: 'error-boundary',
+    });
   }
 
   handleExportEmergencyBackup = () => {

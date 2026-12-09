@@ -1,0 +1,68 @@
+name: Production Uptime & Schema Readiness Probe
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  probe:
+    name: Synthetic Readiness & Schema v5 Health Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe /api/health/ready
+        id: health
+        env:
+          HEALTH_URL: ${{ vars.PRODUCTION_READY_URL || 'https://hearthledger-7ar.pages.dev/api/health/ready' }}
+          FALLBACK_URL: 'https://hearthledger-7ar.pages.dev/api/health'
+        run: |
+          set -e
+          STATUS=$(curl -s -o /tmp/health.json -w "%{http_code}" "$HEALTH_URL" || echo "000")
+          if [ "$STATUS" = "404" ]; then
+            STATUS=$(curl -s -o /tmp/health.json -w "%{http_code}" "$FALLBACK_URL" || echo "000")
+          fi
+          cat /tmp/health.json || true
+          if [ "$STATUS" != "200" ]; then
+            echo "Readiness probe failed with HTTP $STATUS"
+            exit 1
+          fi
+          node -e '
+            const fs = require("node:fs");
+            const data = JSON.parse(fs.readFileSync("/tmp/health.json", "utf8"));
+            if (!data.ok) throw new Error("Health ok=false");
+            if (Number(data.schemaVersion || 0) < 4) throw new Error("Unexpected schemaVersion");
+          '
+
+      - name: Open operational incident alert issue on failure
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const title = '🚨 [Uptime Alert] Dhanora Production Readiness Probe Failed';
+            const existing = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              per_page: 25,
+            });
+            const match = existing.data.find((i) => i.title === title);
+            const body = `Synthetic uptime probe failed on workflow run ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId} at ${new Date().toISOString()}.`;
+            if (match) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: match.number,
+                body,
+              });
+            } else {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title,
+                body,
+              });
+            }
