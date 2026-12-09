@@ -49,11 +49,15 @@ jobs:
           cache: npm
       - run: npm ci && npm run build
       - name: Deploy dist/ & functions/ to Cloudflare Pages (staging)
-        if: env.CLOUDFLARE_API_TOKEN != ''
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx --yes wrangler@3 pages deploy dist --project-name=hearthledger --branch=staging
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            npx --yes wrangler@3 pages deploy dist --project-name=hearthledger --branch=staging
+          else
+            echo "CLOUDFLARE_API_TOKEN not set; relying on Cloudflare Pages Git integration for staging."
+          fi
 
   deploy-production:
     name: Deploy to Production
@@ -69,8 +73,12 @@ jobs:
           cache: npm
       - run: npm ci && npm run build
       - name: Deploy dist/ & functions/ to Cloudflare Pages (production)
-        if: env.CLOUDFLARE_API_TOKEN != ''
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx --yes wrangler@3 pages deploy dist --project-name=hearthledger --branch=main
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            npx --yes wrangler@3 pages deploy dist --project-name=hearthledger --branch=main
+          else
+            echo "CLOUDFLARE_API_TOKEN not set; relying on Cloudflare Pages Git integration for production."
+          fi

@@ -52,8 +52,8 @@ npm run build   # Must exit 0 with self-hosted @fontsource .woff2 bundles
 npm test        # All unit, UI, RBAC, D1, and migration tests must pass
 ```
 
-### Staging vs Production Promotion (`wrangler.toml` & GitHub Actions)
-- **Templates:** Copy `.env.staging.example` or `.env.production.example` for environment-specific secrets.
+### Staging vs Production Promotion (`wrangler.example.toml` & GitHub Actions)
+- **Templates:** Copy `.env.staging.example`, `.env.production.example`, or `wrangler.example.toml` (only if migrating away from Dashboard-managed Cloudflare Pages bindings) for environment-specific secrets.
 - **Staging (`staging` branch / `[env.staging]`):** Uses isolated `dhanora-staging-db`, `ALLOW_TEST_BILLING=true`, and `ALLOW_LIVE_CHARGES=false`.
 - **Production (`main` branch / `[env.production]`):** Uses `dhanora-production-db`, `REQUIRE_AUTH_FOR_SYNC=true`, `ALLOW_TEST_BILLING=false`, and keeps `ALLOW_LIVE_CHARGES=false` until explicit founder approval.
 - **Cross-Browser E2E & Accessibility Gate (`.github/workflows/e2e-cross-browser.yml`):** Runs Playwright + `@axe-core/playwright` WCAG 2.1 AA checks across **Chromium**, **Firefox**, and **WebKit (Safari)**.
