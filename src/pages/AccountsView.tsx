@@ -155,7 +155,7 @@ export const AccountsView: React.FC = () => {
           </div>
         </div>
         <div className="wdw-hero-vault p-6">
-          <div className="label-caps text-accent-ink">
+          <div className="label-caps text-sky-200">
             {t('acc.householdNetWorth')}
           </div>
           <div className="font-numeric mt-1.5 text-2xl font-bold text-white">
@@ -339,7 +339,7 @@ export const AccountsView: React.FC = () => {
                         {accName(acc)}
                       </h3>
                       {acc.isArchived && (
-                        <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold uppercase text-muted dark:bg-slate-700">
+                        <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-700 dark:bg-slate-700 dark:text-slate-100">
                           {t('acc.archivedBadge')}
                         </span>
                       )}

@@ -511,7 +511,7 @@ export const SettingsView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => void deleteHouseholdAccount()}
-                  className="mt-2.5 inline-flex items-center gap-1.5 rounded-xl bg-expense px-3.5 py-2 text-xs font-bold text-white hover:bg-expense"
+                  className="mt-2.5 inline-flex items-center gap-1.5 rounded-xl bg-danger px-3.5 py-2 text-xs font-bold text-white hover:bg-danger-hover"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   {t('set.deleteAccountBtn')}

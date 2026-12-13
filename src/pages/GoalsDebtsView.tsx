@@ -861,7 +861,7 @@ export const GoalsDebtsView: React.FC = () => {
             </div>
             <button
               type="submit"
-              className="inline-flex items-center justify-center gap-1 rounded-xl bg-expense px-4 py-2 text-xs font-semibold text-white hover:bg-expense"
+              className="inline-flex items-center justify-center gap-1 rounded-xl bg-danger px-4 py-2 text-xs font-semibold text-white hover:bg-danger-hover"
             >
               <Plus className="h-4 w-4" /> {t('goals.addLoanBtn')}
             </button>

@@ -750,7 +750,7 @@ export const PricingView: React.FC<{
                         ? 'cursor-default rounded-lg border border-accent-line/40 bg-accent-soft text-accent-ink dark:border-accent-line dark:bg-primary/40'
                         : tier.featured
                         ? 'wdw-btn-primary'
-                        : 'rounded-lg bg-primary text-white hover:bg-primary dark:bg-surface-low dark:text-ink dark:hover:bg-white'
+                        : 'rounded-lg bg-primary text-white hover:bg-primary-hover'
                     }`}
                   >
                     {isCurrent

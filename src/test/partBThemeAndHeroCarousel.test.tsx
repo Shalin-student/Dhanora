@@ -112,4 +112,30 @@ describe('Part B: Trust Blue Theme Tokens, Real Photos & 5-Slide Hero Carousel',
     const { container } = render(<NumberTicker value={1250000} prefix="₹" suffix="+" />);
     expect(container.textContent).toBe('₹12,50,000+');
   });
+
+  it('enforces WCAG AA contrast guardrails: no white-on-soft-tint, dark-text-on-primary, or dark-mode bg-expense buttons', async () => {
+    const { readFileSync, readdirSync, resolvePath } = await loadNodeHelpers();
+    const violations: string[] = [];
+    for (const dir of ['src/components', 'src/pages', 'src/design-system']) {
+      for (const file of readdirSync(resolvePath(dir))) {
+        if (!file.endsWith('.tsx')) continue;
+        const lines = readFileSync(resolvePath(dir, file), 'utf8').split('\n');
+        lines.forEach((line, idx) => {
+          for (const m of line.matchAll(/['"`]([^'"`]{6,300})['"`]/g)) {
+            const seg = m[1];
+            if (/\bbg-(?:warn-soft|warn-line|accent-soft|expense-soft)\b/.test(seg) && /\btext-white\b/.test(seg)) {
+              violations.push(`${dir}/${file}:${idx + 1} soft/warn bg with text-white -> ${seg.slice(0, 80)}`);
+            }
+            if (/(?<![a-z]:)\bbg-primary(?!\/)\b/.test(seg) && /(?<![a-z]:)\btext-(?:ink|muted|primary-ink|accent-ink)\b/.test(seg)) {
+              violations.push(`${dir}/${file}:${idx + 1} bg-primary with dark text -> ${seg.slice(0, 80)}`);
+            }
+            if (/(?<![a-z]:)\bbg-expense(?!\/)\b/.test(seg) && /(?<![a-z]:)\btext-white\b/.test(seg)) {
+              violations.push(`${dir}/${file}:${idx + 1} bg-expense text-white (use bg-danger) -> ${seg.slice(0, 80)}`);
+            }
+          }
+        });
+      }
+    }
+    expect(violations).toEqual([]);
+  });
 });

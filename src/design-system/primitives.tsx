@@ -16,7 +16,7 @@ const BUTTON_VARIANTS: Record<DsButtonVariant, string> = {
   secondary: 'wdw-btn-secondary font-semibold',
   quiet: 'wdw-btn-quiet font-semibold',
   danger:
-    'rounded-xl bg-expense text-white font-semibold hover:bg-expense focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-expense disabled:opacity-50',
+    'rounded-xl bg-danger text-white font-semibold hover:bg-danger-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger disabled:opacity-50',
 };
 
 const BUTTON_SIZES: Record<DsButtonSize, string> = {

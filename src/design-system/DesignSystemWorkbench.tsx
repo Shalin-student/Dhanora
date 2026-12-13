@@ -104,7 +104,7 @@ export const DesignSystemWorkbench: React.FC<{ onBack?: () => void }> = ({ onBac
             onClick={() => setActiveStory(tab.id)}
             className={`min-h-[40px] rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
               activeStory === tab.id
-                ? 'bg-primary text-white dark:bg-primary dark:text-accent-ink'
+                ? 'bg-primary text-white'
                 : 'bg-surface-low text-ink hover:bg-surface-high dark:bg-card dark:text-muted'
             }`}
           >

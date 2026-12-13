@@ -163,7 +163,7 @@ export const ReportsView: React.FC = () => {
               val === 0
                 ? 'bg-accent-soft text-accent-ink dark:bg-emerald-950/30 dark:text-emerald-300'
                 : intensity > 0.65
-                ? 'bg-expense text-white'
+                ? 'bg-danger text-white'
                 : intensity > 0.3
                 ? 'bg-amber-400 text-slate-950'
                 : 'bg-accent-soft text-primary-ink dark:bg-primary/50 dark:text-accent-ink';

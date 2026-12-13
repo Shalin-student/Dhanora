@@ -1008,16 +1008,16 @@ export const AuthPages: React.FC<{
             {/* Card 2: SIP & FIRE */}
             <div className="translate-y-4 rotate-2 rounded-2xl border border-accent-line bg-primary p-4 text-white shadow-lg">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-accent-ink">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-blue-100">
                   {t('auth.montageSipTitle')}
                 </span>
-                <Sparkles className="h-4 w-4 text-warn" aria-hidden="true" />
+                <Sparkles className="h-4 w-4 text-amber-300" aria-hidden="true" />
               </div>
               <div className="font-numeric mt-2 text-2xl font-extrabold text-white">
                 ₹2.48 Cr
               </div>
-              <p className="mt-1 text-[11px] text-accent-ink">{t('auth.montageSipSub')}</p>
-              <div className="mt-3 inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold text-warn">
+              <p className="mt-1 text-[11px] text-blue-100">{t('auth.montageSipSub')}</p>
+              <div className="mt-3 inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold text-amber-200">
                 <span>12% Step-Up · 20 Yrs</span>
               </div>
             </div>
@@ -1060,7 +1060,7 @@ export const AuthPages: React.FC<{
             <div className="col-span-2 -rotate-1 rounded-2xl border border-line bg-card p-4 shadow-md">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-accent-ink">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-white">
                     <Receipt className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <div>

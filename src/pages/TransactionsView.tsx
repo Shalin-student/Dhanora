@@ -668,7 +668,7 @@ export const TransactionsView: React.FC = () => {
                         deleteCsvPreset(selectedPresetId);
                         setSelectedPresetId('');
                       }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-expense/30 bg-white px-2 py-1 text-[11px] font-semibold text-expense hover:bg-expense-soft"
+                      className="inline-flex items-center gap-1 rounded-lg border border-expense/30 bg-card px-2 py-1 text-[11px] font-semibold text-expense hover:bg-expense-soft"
                       aria-label={t('tx.deletePreset')}
                     >
                       <Trash2 className="h-3 w-3" />
@@ -956,7 +956,7 @@ export const TransactionsView: React.FC = () => {
             <button
               type="button"
               onClick={handleBulkDelete}
-              className="inline-flex items-center gap-1 rounded-lg bg-expense px-3 py-1 text-xs font-semibold text-white hover:bg-expense"
+              className="inline-flex items-center gap-1 rounded-lg bg-danger px-3 py-1 text-xs font-semibold text-white hover:bg-danger-hover"
             >
               <Trash2 className="h-3.5 w-3.5" />
               {t('tx.deleteSelected', { count: selectedIds.length })}

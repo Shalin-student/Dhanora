@@ -443,11 +443,11 @@ export const StarterTemplatesModal: React.FC<{
           </div>
         </div>
 
-        {/* Right Accent Panel (#003527 Deep Sanctuary Emerald) */}
+        {/* Right Accent Panel (Trust Blue High-Contrast Checklist) */}
         <div className="flex flex-col justify-between bg-primary p-6 text-white sm:p-8 lg:col-span-5">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-[11px] font-semibold text-accent-ink">
-              <ShieldCheck className="h-3.5 w-3.5 text-warn" aria-hidden="true" />
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold text-white">
+              <ShieldCheck className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
               <span>{t('brand.name')}</span>
             </div>
             <h3 className="font-display mt-3 text-lg font-bold tracking-tight text-white">
@@ -459,15 +459,15 @@ export const StarterTemplatesModal: React.FC<{
                 const Icon = item.icon;
                 return (
                   <li key={item.title} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center text-accent-ink">
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center text-sky-200">
                       <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 text-xs font-bold text-white">
-                        <Icon className="h-3.5 w-3.5 shrink-0 text-warn" aria-hidden="true" />
+                        <Icon className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
                         <span>{item.title}</span>
                       </div>
-                      <p className="mt-0.5 text-[11px] leading-relaxed text-accent-ink/90">
+                      <p className="mt-0.5 text-[11px] leading-relaxed text-blue-100">
                         {item.desc}
                       </p>
                     </div>
@@ -477,7 +477,7 @@ export const StarterTemplatesModal: React.FC<{
             </ul>
           </div>
 
-          <p className="mt-6 border-t border-white/15 pt-4 text-[11px] text-accent-ink/85">
+          <p className="mt-6 border-t border-white/15 pt-4 text-[11px] text-blue-100">
             {t('auth.montageTrustLine')}
           </p>
         </div>

@@ -170,7 +170,7 @@ export const ReceiptLightboxModal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void handleDelete()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-expense px-3 py-1.5 text-xs font-semibold text-white hover:bg-expense"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-danger px-3 py-1.5 text-xs font-semibold text-white hover:bg-danger-hover"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 {t('lightbox.remove')}

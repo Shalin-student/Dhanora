@@ -652,7 +652,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                       value={advisorInviteInput}
                       onChange={(e) => setAdvisorInviteInput(e.target.value)}
                       placeholder={language === 'gu' ? 'નવો આમંત્રણ કોડ' : 'Accept invite code'}
-                      className="rounded-lg border border-line bg-white px-2 py-1 text-xs text-ink"
+                      className="rounded-lg border border-line bg-card px-2 py-1 text-xs text-ink"
                     />
                     <button
                       type="submit"

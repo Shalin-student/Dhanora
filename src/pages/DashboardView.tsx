@@ -268,7 +268,7 @@ export const DashboardView: React.FC = () => {
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div className="wdw-hero-vault p-6">
-            <div className="label-caps text-accent-ink">
+            <div className="label-caps text-sky-200">
               {t('dash.monthlyAllowance')}
             </div>
             <div className="font-numeric mt-2 text-2xl font-bold text-white">
@@ -1077,7 +1077,7 @@ export const DashboardView: React.FC = () => {
           {/* Visually distinct Shared Household Net Worth Card */}
           <div className="wdw-hero-vault flex flex-col justify-between p-6 lg:col-span-5">
             <div className="flex items-center justify-between gap-2">
-              <span className="label-caps inline-flex items-center gap-1.5 text-accent-ink">
+              <span className="label-caps inline-flex items-center gap-1.5 text-sky-200">
                 <Wallet className="h-3.5 w-3.5" />
                 {t('dash.familyNetWorth')}
               </span>
@@ -1096,7 +1096,7 @@ export const DashboardView: React.FC = () => {
                       : 'Mask net worth amounts'
                   }
                   title={t('layout.privacyTitle')}
-                  className="rounded-lg bg-white/10 p-1.5 text-accent-ink transition hover:bg-white/20 hover:text-white"
+                  className="rounded-lg bg-white/10 p-1.5 text-sky-200 transition hover:bg-white/20 hover:text-white"
                 >
                   {privacyMode ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                 </button>
@@ -1105,8 +1105,8 @@ export const DashboardView: React.FC = () => {
             <div className="font-numeric mt-3 text-right text-3xl font-bold text-white">
               {formatMoney(netWorth.netWorth, baseCurrency, privacyMode)}
             </div>
-            <p className="mt-1.5 text-xs text-accent-ink">{t('dash.netWorthSub')}</p>
-            <div className="font-numeric mt-3 border-t border-white/15 pt-2.5 text-xs text-accent-ink">
+            <p className="mt-1.5 text-xs text-sky-100">{t('dash.netWorthSub')}</p>
+            <div className="font-numeric mt-3 border-t border-white/15 pt-2.5 text-xs text-sky-200">
               {t('dash.assetsShort', {
                 amt: formatMoney(netWorth.assets, baseCurrency, privacyMode, true),
               })}{' '}
@@ -1246,7 +1246,7 @@ export const DashboardView: React.FC = () => {
                 {t('dash.healthTitle')}
               </h2>
             </div>
-            <span className="font-numeric rounded-full bg-accent-soft px-2.5 py-1 text-xs font-bold text-ink dark:bg-primary dark:text-accent-ink">
+            <span className="font-numeric rounded-full bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent-ink">
               {t('dash.scoreGrade', { score: health.score, grade: health.grade })}
             </span>
           </div>

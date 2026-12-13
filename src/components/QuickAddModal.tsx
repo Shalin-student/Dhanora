@@ -453,12 +453,12 @@ export const QuickAddModal: React.FC = () => {
                 type="button"
                 aria-pressed={active}
                 onClick={() => handleTypeChange(txT)}
-                className={`min-h-[40px] rounded-lg px-1 py-1.5 text-xs font-semibold capitalize transition sm:text-sm ${
+                className={`min-h-[40px] rounded-lg px-1 py-1.5 text-xs font-bold capitalize transition sm:text-sm ${
                   active
                     ? txT === 'income'
-                      ? 'bg-primary text-white shadow-xs'
+                      ? 'bg-income-solid text-white shadow-xs'
                       : txT === 'expense'
-                      ? 'bg-warn-soft text-white shadow-xs'
+                      ? 'bg-danger text-white shadow-xs'
                       : txT === 'refund'
                       ? 'bg-primary text-white shadow-xs'
                       : 'bg-primary text-white shadow-xs'
