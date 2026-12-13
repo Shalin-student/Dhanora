@@ -942,20 +942,27 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     document.title = translate(activeLang, 'meta.docTitle');
 
     if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-      const pathname = window.location.pathname || '/';
-      const isPrivateRoute =
+      const pathname = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
+      const INDEXABLE_PUBLIC_PATHS = new Set([
+        '/',
+        '/pricing',
+        '/calculators',
+        '/privacy',
+        '/terms',
+        '/refund-policy',
+        '/contact',
+      ]);
+      const isNoIndexRoute =
         Boolean(authSession) ||
         router.routeState !== 'ok' ||
-        pathname.startsWith('/app') ||
-        pathname === '/signin' ||
-        pathname === '/signup';
+        !INDEXABLE_PUBLIC_PATHS.has(pathname);
       let robotsMeta = document.querySelector('meta[name="robots"]') as HTMLMetaElement | null;
       if (!robotsMeta) {
         robotsMeta = document.createElement('meta');
         robotsMeta.name = 'robots';
         document.head.appendChild(robotsMeta);
       }
-      robotsMeta.content = isPrivateRoute ? 'noindex, nofollow' : 'index, follow';
+      robotsMeta.content = isNoIndexRoute ? 'noindex, nofollow' : 'index, follow';
 
       let canonicalLink = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
       if (!canonicalLink) {
@@ -963,8 +970,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         canonicalLink.rel = 'canonical';
         document.head.appendChild(canonicalLink);
       }
-      const cleanPath =
-        pathname.startsWith('/app') || router.routeState !== 'ok' ? '/' : pathname;
+      const cleanPath = isNoIndexRoute ? '/' : pathname;
       canonicalLink.href = `${window.location.origin}${cleanPath}`;
     }
 

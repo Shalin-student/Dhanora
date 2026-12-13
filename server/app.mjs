@@ -1917,6 +1917,14 @@ export function createSyncServer(options = {}) {
         fs.existsSync(filePath) &&
         !fs.statSync(filePath).isDirectory();
       if (!isDirectAsset) {
+        if (pathname.startsWith('/assets/')) {
+          res.writeHead(404, {
+            'Content-Type': 'text/plain; charset=utf-8',
+            'Cache-Control': 'no-store',
+          });
+          res.end('Asset Not Found');
+          return;
+        }
         filePath = path.join(distDir, 'index.html');
       }
       if (fs.existsSync(filePath)) {
