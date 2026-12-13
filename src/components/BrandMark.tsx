@@ -17,7 +17,7 @@ export const BrandMark: React.FC<{
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center bg-gradient-to-br from-zinc-950 via-zinc-900 to-zinc-800 text-white shadow-sm ring-1 ring-inset ring-emerald-400/30 ${dims} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center bg-gradient-to-br from-blue-900 via-blue-700 to-blue-600 text-white shadow-sm ring-1 ring-inset ring-white/25 ${dims} ${className}`}
       aria-hidden="true"
     >
       <svg
@@ -42,8 +42,8 @@ export const BrandMark: React.FC<{
           strokeWidth="2.1"
           strokeLinecap="round"
         />
-        {/* Fresh Mint Spark Coin Accent */}
-        <circle cx="18" cy="5.5" r="2.2" fill="#10B981" />
+        {/* Trusted Savings Green Coin Accent */}
+        <circle cx="18" cy="5.5" r="2.2" fill="#22C55E" />
       </svg>
     </span>
   );

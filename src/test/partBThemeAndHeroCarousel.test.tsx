@@ -34,16 +34,16 @@ async function loadNodeHelpers(): Promise<{
   };
 }
 
-describe('Part B: Obsidian & Mint Theme Tokens, Real Photos & 5-Slide Hero Carousel', () => {
-  it('defines Tailwind v4 @theme inline Obsidian & Mint tokens and leaves zero hardcoded hex utility classes in components/pages', async () => {
+describe('Part B: Trust Blue Theme Tokens, Real Photos & 5-Slide Hero Carousel', () => {
+  it('defines Tailwind v4 @theme inline Trust Blue tokens and leaves zero hardcoded hex utility classes in components/pages', async () => {
     const { readFileSync, readdirSync, resolvePath } = await loadNodeHelpers();
     const css = readFileSync(resolvePath('src/index.css'), 'utf8');
     expect(css).toContain('@theme inline');
-    expect(css).toContain('--theme-surface: #fafafa;');
-    expect(css).toContain('--theme-primary: #18181b;');
-    expect(css).toContain('--theme-accent: #10b981;');
+    expect(css).toContain('--theme-surface: #f1f5f9;');
+    expect(css).toContain('--theme-primary: #1d4ed8;');
+    expect(css).toContain('--theme-accent: #2563eb;');
     expect(css).toContain('.dark');
-    expect(css).toContain('--theme-surface: #09090b;');
+    expect(css).toContain('--theme-surface: #0b1220;');
     expect(css).toContain('@media (prefers-reduced-motion: reduce)');
 
     const leftoverHex: string[] = [];

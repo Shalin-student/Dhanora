@@ -169,9 +169,9 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
                   />
                 </picture>
               )}
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-zinc-950/85 via-zinc-950/25 to-transparent" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/25 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 p-4 text-white sm:p-6">
-                <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-zinc-950/75 px-3 py-1 text-[11px] font-bold text-emerald-300 backdrop-blur-xs">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/45 bg-slate-950/75 px-3 py-1 text-[11px] font-bold text-sky-200 backdrop-blur-xs">
                   <Users className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{slidesMeta[1].tab}</span>
                 </div>
@@ -225,9 +225,9 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
                   />
                 </picture>
               )}
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-zinc-950/88 via-zinc-950/25 to-transparent" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/88 via-slate-950/25 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 p-4 text-white sm:p-6">
-                <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-zinc-950/75 px-3 py-1 text-[11px] font-bold text-emerald-300 backdrop-blur-xs">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/45 bg-slate-950/75 px-3 py-1 text-[11px] font-bold text-sky-200 backdrop-blur-xs">
                   <Receipt className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{slidesMeta[2].tab}</span>
                 </div>
@@ -310,14 +310,14 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
             className="wdw-hero-vault wdw-panel-reveal p-5 sm:p-6"
             aria-label={slidesMeta[4].title}
           >
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-white/10 px-3 py-1 text-[11px] font-bold text-emerald-300">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-sky-300/45 bg-white/10 px-3 py-1 text-[11px] font-bold text-sky-200">
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{slidesMeta[4].tab}</span>
             </div>
             <h2 className="mt-3 text-lg font-bold tracking-tight text-white sm:text-xl">
               {t('pub.heroSlides.s5Title')}
             </h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-zinc-200 sm:text-sm">
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-200 sm:text-sm">
               {t('pub.heroSlides.s5Desc')}
             </p>
             <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -343,10 +343,10 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
                   key={item.title}
                   className="flex items-start gap-2.5 rounded-xl border border-white/15 bg-white/8 p-3"
                 >
-                  <FileCheck2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" aria-hidden="true" />
+                  <FileCheck2 className="mt-0.5 h-4 w-4 shrink-0 text-sky-300" aria-hidden="true" />
                   <div>
                     <div className="text-xs font-bold text-white">{item.title}</div>
-                    <div className="mt-0.5 text-[11px] text-zinc-300">{item.meta}</div>
+                    <div className="mt-0.5 text-[11px] text-slate-200">{item.meta}</div>
                   </div>
                 </div>
               ))}
