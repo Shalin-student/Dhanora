@@ -102,7 +102,7 @@ export function VirtualList<T>({
       onScroll={onScroll}
       tabIndex={0}
       style={{ height: `${viewportHeight}px`, overflowY: 'auto', position: 'relative' }}
-      className={`focus-visible:outline-2 focus-visible:outline-[#064E3B] ${className}`.trim()}
+      className={`focus-visible:outline-2 focus-visible:outline-accent-line ${className}`.trim()}
     >
       <div style={{ height: `${totalHeight}px`, position: 'relative', width: '100%' }}>
         {visibleSlice}

@@ -233,7 +233,7 @@ export const CommandPalette: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-[#18201d]/55 px-4 pt-16 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/55 px-4 pt-16 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-label={t('palette.dialogLabel')}
@@ -242,21 +242,21 @@ export const CommandPalette: React.FC = () => {
         ref={dialogRef}
         className="wdw-card-elevated w-full max-w-xl overflow-hidden rounded-2xl"
       >
-        <div className="flex items-center gap-2.5 border-b border-[#e6dfd2] px-4 py-3 dark:border-[#24342f]">
-          <Search className="h-4 w-4 text-[#0F766E]" />
+        <div className="flex items-center gap-2.5 border-b border-line-subtle px-4 py-3">
+          <Search className="h-4 w-4 text-accent-ink" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleInputKeyDown}
             placeholder={t('palette.placeholder')}
-            className="flex-1 border-none bg-transparent text-sm text-[#18201d] placeholder:text-[#5a635e] focus:shadow-none focus:outline-none dark:text-white"
+            className="flex-1 border-none bg-transparent text-sm text-ink placeholder:text-muted focus:shadow-none focus:outline-none dark:text-white"
             aria-label={t('palette.searchLabel')}
           />
           <button
             type="button"
             onClick={closeCommandPalette}
-            className="rounded-lg p-1 text-[#5a635e] hover:bg-[#f2ede3] hover:text-[#18201d] dark:hover:bg-[#1b2925]"
+            className="rounded-lg p-1 text-muted hover:bg-surface-low hover:text-ink"
             aria-label={t('palette.closeLabel')}
           >
             <X className="h-4 w-4" />
@@ -265,7 +265,7 @@ export const CommandPalette: React.FC = () => {
 
         <div className="max-h-80 overflow-y-auto p-2" role="listbox">
           {items.length === 0 ? (
-            <div className="py-8 text-center text-xs text-[#404944] dark:text-[#bfc9c3]">
+            <div className="py-8 text-center text-xs text-muted">
               {t('palette.empty')}
             </div>
           ) : (
@@ -281,12 +281,12 @@ export const CommandPalette: React.FC = () => {
                   onClick={item.onSelect}
                   className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left transition ${
                     selected
-                      ? 'bg-[#064E3B]/10 text-[#064E3B] dark:bg-[#064E3B]/45 dark:text-[#b0f0d6]'
-                      : 'text-[#18201d] hover:bg-[#f2ede3] dark:text-[#f2f5f3] dark:hover:bg-[#1b2925]'
+                      ? 'bg-primary/10 text-accent-ink dark:bg-primary/45'
+                      : 'text-ink hover:bg-surface-low'
                   }`}
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#f2ede3] text-[#064E3B] dark:bg-[#1b2925] dark:text-[#b0f0d6]">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-surface-low text-accent-ink">
                       {item.id === 'act-add-tx' ? (
                         <Plus className="h-3.5 w-3.5" />
                       ) : item.id === 'act-theme' ? (
@@ -304,13 +304,13 @@ export const CommandPalette: React.FC = () => {
                     <div className="min-w-0">
                       <div className="truncate text-xs font-semibold">{item.label}</div>
                       {item.subtitle && (
-                        <div className="truncate text-[11px] text-[#404944] dark:text-[#bfc9c3]">
+                        <div className="truncate text-[11px] text-muted">
                           {item.subtitle}
                         </div>
                       )}
                     </div>
                   </div>
-                  <span className="ml-2 shrink-0 rounded-full bg-[#f2ede3] px-2 py-0.5 text-[10px] font-semibold text-[#404944] dark:bg-[#1b2925] dark:text-[#bfc9c3]">
+                  <span className="ml-2 shrink-0 rounded-full bg-surface-low px-2 py-0.5 text-[10px] font-semibold text-muted">
                     {item.groupLabel}
                   </span>
                 </button>
@@ -319,7 +319,7 @@ export const CommandPalette: React.FC = () => {
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-[#e6dfd2] bg-[#f2ede3]/70 px-4 py-2 text-[11px] text-[#404944] dark:border-[#24342f] dark:bg-[#15211e] dark:text-[#bfc9c3]">
+        <div className="flex items-center justify-between border-t border-line-subtle bg-surface-low/70 px-4 py-2 text-[11px] text-muted dark:bg-card">
           <span>{t('palette.footerHint')}</span>
           <span className="font-numeric font-semibold">Ctrl/⌘ + K</span>
         </div>

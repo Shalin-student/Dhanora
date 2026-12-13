@@ -411,7 +411,7 @@ export const QuickAddModal: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-[#18201d]/55 p-3 backdrop-blur-xs sm:items-center sm:p-4"
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/55 p-3 backdrop-blur-xs sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="quick-add-title"
@@ -420,14 +420,14 @@ export const QuickAddModal: React.FC = () => {
         ref={modalRef}
         className="wdw-ledger-sheet wdw-ledger-ruled wdw-panel-reveal max-h-[92vh] w-full max-w-xl overflow-y-auto p-5 sm:p-6"
       >
-        <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#18201d]/10 pb-3 dark:border-[#2a3b35]">
+        <div className="mb-4 flex items-center justify-between gap-2 border-b border-line pb-3">
           <div>
-            <h2 id="quick-add-title" className="font-editorial text-xl font-semibold text-[#003527] dark:text-[#f2f5f3]">
+            <h2 id="quick-add-title" className="font-editorial text-xl font-semibold text-primary-ink dark:text-ink">
               {editingTransaction ? t('qa.editTitle') : t('qa.newTitle')}
             </h2>
-            <p className="mt-0.5 text-xs text-[#4a544f] dark:text-[#b7c4be]">
+            <p className="mt-0.5 text-xs text-muted">
               {t('qa.tipPrefix')}{' '}
-              <kbd className="font-numeric rounded border border-[#d7cfc2] bg-[#f2ede3] px-1.5 py-0.5 text-[11px] font-semibold text-[#18201d] dark:border-[#2a3b35] dark:bg-[#1b2925] dark:text-[#f2f5f3]">
+              <kbd className="font-numeric rounded border border-line bg-surface-low px-1.5 py-0.5 text-[11px] font-semibold text-ink">
                 N
               </kbd>{' '}
               {t('qa.tipSuffix')}
@@ -436,7 +436,7 @@ export const QuickAddModal: React.FC = () => {
           <button
             type="button"
             onClick={closeQuickAdd}
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#4a544f] hover:bg-[#f2ede3] dark:text-[#b7c4be] dark:hover:bg-[#1b2925]"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-muted hover:bg-surface-low"
             aria-label={t('a11y.closeModal')}
           >
             <X className="h-5 w-5" />
@@ -444,7 +444,7 @@ export const QuickAddModal: React.FC = () => {
         </div>
 
         {/* Type Tabs */}
-        <div className="mb-4 grid grid-cols-4 gap-1 rounded-xl border border-[#d7cfc2]/80 bg-[#f2ede3] p-1 dark:border-[#2a3b35] dark:bg-[#1b2925]">
+        <div className="mb-4 grid grid-cols-4 gap-1 rounded-xl border border-line/80 bg-surface-low p-1 dark:border-line">
           {(['expense', 'income', 'transfer', 'refund'] as TransactionType[]).map((txT) => {
             const active = type === txT;
             return (
@@ -456,13 +456,13 @@ export const QuickAddModal: React.FC = () => {
                 className={`min-h-[40px] rounded-lg px-1 py-1.5 text-xs font-semibold capitalize transition sm:text-sm ${
                   active
                     ? txT === 'income'
-                      ? 'bg-[#003527] text-white shadow-xs'
+                      ? 'bg-primary text-white shadow-xs'
                       : txT === 'expense'
-                      ? 'bg-[#904d00] text-white shadow-xs'
+                      ? 'bg-warn-soft text-white shadow-xs'
                       : txT === 'refund'
-                      ? 'bg-[#059669] text-white shadow-xs'
-                      : 'bg-[#0F766E] text-white shadow-xs'
-                    : 'text-[#4a544f] hover:text-[#18201d] dark:text-[#b7c4be] dark:hover:text-white'
+                      ? 'bg-primary text-white shadow-xs'
+                      : 'bg-primary text-white shadow-xs'
+                    : 'text-muted hover:text-ink dark:hover:text-white'
                 }`}
               >
                 {txTypeLabel(txT)}
@@ -472,8 +472,8 @@ export const QuickAddModal: React.FC = () => {
         </div>
 
         {type === 'refund' && (
-          <div className="mb-3 rounded-xl border border-[#059669]/25 bg-[#b0f0d6]/25 p-3 text-xs dark:border-[#059669]/40 dark:bg-[#064E3B]/25">
-            <label className="mb-1 block font-semibold text-[#003527] dark:text-[#b0f0d6]">
+          <div className="mb-3 rounded-xl border border-accent-line/25 bg-accent-soft p-3 text-xs dark:border-accent-line/40 dark:bg-primary/25">
+            <label className="mb-1 block font-semibold text-primary-ink dark:text-accent-ink">
               {language === 'gu'
                 ? 'મૂળ ખર્ચ સાથે જોડો (વૈકલ્પિક)'
                 : 'Link to original purchase (optional)'}
@@ -492,7 +492,7 @@ export const QuickAddModal: React.FC = () => {
                   }
                 }
               }}
-              className="min-h-[38px] w-full rounded-lg border border-[#cfc7b8] bg-white px-2.5 py-1.5 text-xs text-[#18201d] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-white"
+              className="min-h-[38px] w-full rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs text-ink dark:bg-card dark:text-white"
             >
               <option value="">
                 {language === 'gu' ? 'કોઈ સીધું જોડાણ નથી (સામાન્ય રિફંડ)' : 'Standalone purchase refund'}
@@ -518,9 +518,9 @@ export const QuickAddModal: React.FC = () => {
                 type="button"
                 aria-expanded={showSmsPaste}
                 onClick={() => setShowSmsPaste((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#d7cfc2] bg-[#f7f4ee] px-2.5 py-1.5 text-[11px] font-semibold text-[#003527] transition hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-[#b0f0d6] dark:hover:bg-[#1b2925]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[11px] font-semibold text-primary-ink transition hover:bg-surface-low dark:bg-card dark:text-accent-ink"
               >
-                <MessageSquareText className="h-3.5 w-3.5 text-[#d97706]" aria-hidden="true" />
+                <MessageSquareText className="h-3.5 w-3.5 text-warn" aria-hidden="true" />
                 <span>
                   {language === 'gu' ? 'UPI / બેંક SMS માંથી ઝડપી ભરો' : 'Paste UPI / Bank SMS'}
                 </span>
@@ -530,8 +530,8 @@ export const QuickAddModal: React.FC = () => {
                   role="status"
                   className={`text-[11px] font-semibold ${
                     smsStatus.kind === 'ok'
-                      ? 'text-[#003527] dark:text-[#b0f0d6]'
-                      : 'text-[#ba1a1a] dark:text-[#fda29b]'
+                      ? 'text-primary-ink dark:text-accent-ink'
+                      : 'text-expense'
                   }`}
                 >
                   {smsStatus.text}
@@ -540,8 +540,8 @@ export const QuickAddModal: React.FC = () => {
             </div>
 
             {showSmsPaste && (
-              <div className="mt-2 space-y-2 rounded-xl border border-[#d7cfc2] bg-[#f7f4ee] p-3 dark:border-[#2a3b35] dark:bg-[#15211e]">
-                <label className="block text-[11px] font-semibold text-[#4a544f] dark:text-[#b7c4be]">
+              <div className="mt-2 space-y-2 rounded-xl border border-line bg-surface p-3 dark:bg-card">
+                <label className="block text-[11px] font-semibold text-muted">
                   {language === 'gu'
                     ? 'બેંક અથવા UPI સંદેશ અહીં પેસ્ટ કરો (100% ઉપકરણ પર જ પ્રોસેસ થાય છે)'
                     : 'Paste bank or UPI alert here (parsed 100% locally on your device)'}
@@ -558,7 +558,7 @@ export const QuickAddModal: React.FC = () => {
                       ? 'દા.ત. Rs. 480.00 debited from A/c XX4821 on 04-12-26 to Zomato via UPI Ref 634128901'
                       : 'e.g. Rs. 480.00 debited from A/c XX4821 on 04-12-26 to Zomato via UPI Ref 634128901'
                   }
-                  className="w-full rounded-lg border border-[#cfc7b8] bg-white px-2.5 py-1.5 text-xs text-[#18201d] dark:border-[#2a3b35] dark:bg-[#121c19] dark:text-white"
+                  className="w-full rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs text-ink dark:bg-card dark:text-white"
                 />
                 <div className="flex justify-end gap-2">
                   <button
@@ -585,7 +585,7 @@ export const QuickAddModal: React.FC = () => {
           <div
             role="alert"
             aria-live="polite"
-            className="mb-4 rounded-lg border border-[#ba1a1a]/30 bg-[#ffdad6] px-3 py-2 text-xs font-semibold text-[#93000a]"
+            className="mb-4 rounded-lg border border-expense/30 bg-expense-soft px-3 py-2 text-xs font-semibold text-expense"
           >
             {error}
           </div>
@@ -597,12 +597,12 @@ export const QuickAddModal: React.FC = () => {
             <div>
               <label
                 htmlFor="qa-amount-input"
-                className="mb-1 block text-xs font-semibold text-[#404944] dark:text-[#bfc9c3]"
+                className="mb-1 block text-xs font-semibold text-muted"
               >
                 {t('qa.amount')}
               </label>
               <div className="relative">
-                <span className="font-numeric pointer-events-none absolute top-2.5 left-3.5 text-base font-semibold text-[#64748B]">
+                <span className="font-numeric pointer-events-none absolute top-2.5 left-3.5 text-base font-semibold text-muted">
                   {CURRENCY_META[currency]?.symbol ?? '₹'}
                 </span>
                 <input
@@ -619,20 +619,20 @@ export const QuickAddModal: React.FC = () => {
                     if (fieldErrors.amount) setFieldErrors((p) => ({ ...p, amount: undefined }));
                   }}
                   placeholder="0.00"
-                  className={`font-numeric min-h-[44px] w-full rounded-lg border bg-white py-2 pr-3 pl-9 text-lg font-bold text-[#18201d] dark:bg-[#15211e] dark:text-white ${
+                  className={`font-numeric min-h-[44px] w-full rounded-lg border bg-white py-2 pr-3 pl-9 text-lg font-bold text-ink dark:bg-card dark:text-white ${
                     fieldErrors.amount
-                      ? 'border-[#b42318]'
-                      : 'border-[#cfc7b8] dark:border-[#2a3b35]'
+                      ? 'border-expense'
+                      : 'border-line'
                   }`}
                 />
               </div>
               {fieldErrors.amount && (
-                <p id="qa-amount-err" className="mt-1 text-[11px] font-semibold text-[#ba1a1a]">
+                <p id="qa-amount-err" className="mt-1 text-[11px] font-semibold text-expense">
                   {fieldErrors.amount}
                 </p>
               )}
               {!fieldErrors.amount && formatIndianScaleHint(parseAmountShorthand(amount), language) && (
-                <p className="font-numeric mt-1 text-[11px] font-semibold text-[#0F766E] dark:text-[#6ac0b6]">
+                <p className="font-numeric mt-1 text-[11px] font-semibold text-accent-ink">
                   ≈ {formatIndianScaleHint(parseAmountShorthand(amount), language)}
                 </p>
               )}
@@ -642,7 +642,7 @@ export const QuickAddModal: React.FC = () => {
               <div>
                 <label
                   htmlFor="qa-to-account-select"
-                  className="mb-1 block text-xs font-semibold text-[#404944] dark:text-[#bfc9c3]"
+                  className="mb-1 block text-xs font-semibold text-muted"
                 >
                   {t('qa.toAccount')}
                 </label>
@@ -650,7 +650,7 @@ export const QuickAddModal: React.FC = () => {
                   id="qa-to-account-select"
                   value={toAccountId}
                   onChange={(e) => setToAccountId(e.target.value)}
-                  className="min-h-[44px] w-full rounded-lg border border-[#cfc7b8] bg-white px-3 py-2 text-sm text-[#18201d] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-white"
+                  className="min-h-[44px] w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink dark:bg-card dark:text-white"
                 >
                   {availableAccounts.map((a) => (
                     <option key={a.id} value={a.id}>
@@ -663,7 +663,7 @@ export const QuickAddModal: React.FC = () => {
               <div>
                 <label
                   htmlFor="qa-category-select"
-                  className="mb-1 block text-xs font-semibold text-[#404944] dark:text-[#bfc9c3]"
+                  className="mb-1 block text-xs font-semibold text-muted"
                 >
                   {t('qa.category')}
                 </label>
@@ -675,7 +675,7 @@ export const QuickAddModal: React.FC = () => {
                     setCategoryManuallyChosen(true);
                     setMatchedRulePattern(null);
                   }}
-                  className="min-h-[44px] w-full rounded-lg border border-[#cfc7b8] bg-white px-3 py-2 text-sm text-[#18201d] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-white"
+                  className="min-h-[44px] w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink dark:bg-card dark:text-white"
                 >
                   {filteredCategories.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -691,7 +691,7 @@ export const QuickAddModal: React.FC = () => {
             <div>
               <label
                 htmlFor="qa-date-input"
-                className="mb-1 block text-xs font-semibold text-[#404944] dark:text-[#bfc9c3]"
+                className="mb-1 block text-xs font-semibold text-muted"
               >
                 {t('qa.date')}
               </label>
@@ -707,14 +707,14 @@ export const QuickAddModal: React.FC = () => {
                   setDate(e.target.value);
                   if (fieldErrors.date) setFieldErrors((p) => ({ ...p, date: undefined }));
                 }}
-                className={`font-numeric min-h-[44px] w-full rounded-lg border bg-white px-3 py-2 text-sm text-[#18201d] dark:bg-[#15211e] dark:text-white ${
+                className={`font-numeric min-h-[44px] w-full rounded-lg border bg-white px-3 py-2 text-sm text-ink dark:bg-card dark:text-white ${
                   fieldErrors.date
-                    ? 'border-[#ba1a1a]'
-                    : 'border-[#cfc7b8] dark:border-[#2a3b35]'
+                    ? 'border-expense'
+                    : 'border-line'
                 }`}
               />
               {fieldErrors.date && (
-                <p id="qa-date-err" className="mt-1 text-[11px] font-semibold text-[#ba1a1a]">
+                <p id="qa-date-err" className="mt-1 text-[11px] font-semibold text-expense">
                   {fieldErrors.date}
                 </p>
               )}
@@ -731,7 +731,7 @@ export const QuickAddModal: React.FC = () => {
                     className={`min-h-[28px] rounded-md border px-2 py-0.5 text-[11px] font-semibold transition ${
                       date === chip.value
                         ? 'wdw-marigold-active'
-                        : 'border-[#cfc7b8] bg-white text-[#404944] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-[#bfc9c3]'
+                        : 'border-line bg-white text-muted hover:bg-surface-low dark:bg-card'
                     }`}
                   >
                     {chip.label}
@@ -743,7 +743,7 @@ export const QuickAddModal: React.FC = () => {
             <div>
               <label
                 htmlFor="qa-merchant-input"
-                className="mb-1 block text-xs font-semibold text-[#404944] dark:text-[#bfc9c3]"
+                className="mb-1 block text-xs font-semibold text-muted"
               >
                 {type === 'income'
                   ? t('qa.sourceLabel')
@@ -780,19 +780,19 @@ export const QuickAddModal: React.FC = () => {
                 placeholder={
                   type === 'income' ? t('qa.incomePlaceholder') : t('qa.expensePlaceholder')
                 }
-                className={`min-h-[44px] w-full rounded-lg border bg-white px-3 py-2 text-sm text-[#18201d] dark:bg-[#15211e] dark:text-white ${
+                className={`min-h-[44px] w-full rounded-lg border bg-white px-3 py-2 text-sm text-ink dark:bg-card dark:text-white ${
                   fieldErrors.merchant
-                    ? 'border-[#ba1a1a]'
-                    : 'border-[#cfc7b8] dark:border-[#2a3b35]'
+                    ? 'border-expense'
+                    : 'border-line'
                 }`}
               />
               {fieldErrors.merchant && (
-                <p id="qa-merchant-err" className="mt-1 text-[11px] font-semibold text-[#ba1a1a]">
+                <p id="qa-merchant-err" className="mt-1 text-[11px] font-semibold text-expense">
                   {fieldErrors.merchant}
                 </p>
               )}
               {!fieldErrors.merchant && matchedRulePattern && (
-                <p className="mt-1 text-[11px] font-semibold text-[#0F766E] dark:text-[#6ac0b6]">
+                <p className="mt-1 text-[11px] font-semibold text-accent-ink">
                   {t('qa.autoMatchedRule', { pattern: matchedRulePattern })}
                 </p>
               )}
@@ -800,9 +800,9 @@ export const QuickAddModal: React.FC = () => {
           </div>
 
           {/* Active Account & Currency Confirmation Bar */}
-          <div className="rounded-xl border border-[#d7cfc2] bg-[#f7f4ee] px-3.5 py-2.5 dark:border-[#2a3b35] dark:bg-[#15211e]">
+          <div className="rounded-xl border border-line bg-surface px-3.5 py-2.5 dark:bg-card">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="font-semibold text-[#18201d] dark:text-white">
+              <span className="font-semibold text-ink dark:text-white">
                 {t('qa.activeAccountBar', {
                   account: accName(activeAccount),
                   currency: `${currency} (${CURRENCY_META[currency]?.symbol ?? '₹'})`,
@@ -819,15 +819,15 @@ export const QuickAddModal: React.FC = () => {
             </div>
 
             {showAccountEditor && (
-              <div className="mt-3 grid grid-cols-1 gap-3 border-t border-[#18201d]/10 pt-3 sm:grid-cols-3 dark:border-[#24342f]">
+              <div className="mt-3 grid grid-cols-1 gap-3 border-t border-line pt-3 sm:grid-cols-3 dark:border-line-subtle">
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-[#404944] dark:text-[#bfc9c3]">
+                  <label className="mb-1 block text-[11px] font-semibold text-muted">
                     {type === 'transfer' ? t('qa.fromAccount') : t('qa.account')}
                   </label>
                   <select
                     value={accountId}
                     onChange={(e) => setAccountId(e.target.value)}
-                    className="min-h-[40px] w-full rounded-lg border border-[#cfc7b8] bg-white px-2.5 py-1.5 text-xs text-[#18201d] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-white"
+                    className="min-h-[40px] w-full rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs text-ink dark:bg-card dark:text-white"
                   >
                     {availableAccounts.map((a) => (
                       <option key={a.id} value={a.id}>
@@ -838,13 +838,13 @@ export const QuickAddModal: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-[#404944] dark:text-[#bfc9c3]">
+                  <label className="mb-1 block text-[11px] font-semibold text-muted">
                     {t('qa.currency')}
                   </label>
                   <select
                     value={currency}
                     onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-                    className="min-h-[40px] w-full rounded-lg border border-[#cfc7b8] bg-white px-2.5 py-1.5 text-xs font-medium text-[#18201d] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-white"
+                    className="min-h-[40px] w-full rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs font-medium text-ink dark:bg-card dark:text-white"
                   >
                     {Object.entries(CURRENCY_META).map(([code, meta]) => (
                       <option key={code} value={code}>
@@ -855,14 +855,14 @@ export const QuickAddModal: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-[#404944] dark:text-[#bfc9c3]">
+                  <label className="mb-1 block text-[11px] font-semibold text-muted">
                     {t('qa.member')}
                   </label>
                   <select
                     value={memberId}
                     disabled={roleCapabilities.isDependent}
                     onChange={(e) => setMemberId(e.target.value)}
-                    className="min-h-[40px] w-full rounded-lg border border-[#cfc7b8] bg-white px-2.5 py-1.5 text-xs text-[#18201d] disabled:opacity-75 dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-white"
+                    className="min-h-[40px] w-full rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs text-ink disabled:opacity-75 dark:bg-card dark:text-white"
                   >
                     {availableMembers.map((m) => (
                       <option key={m.id} value={m.id}>
@@ -876,12 +876,12 @@ export const QuickAddModal: React.FC = () => {
           </div>
 
           {/* Optional Occasional Details Disclosure (notes, receipt, splits, tags, status) */}
-          <div className="rounded-xl border border-[#18201d]/10 bg-white dark:border-[#24342f] dark:bg-[#121c19]">
+          <div className="rounded-xl border border-line bg-white dark:border-line-subtle dark:bg-card">
             <button
               type="button"
               aria-expanded={showMoreOptions}
               onClick={() => setShowMoreOptions((v) => !v)}
-              className="flex min-h-[44px] w-full items-center justify-between gap-2 px-3.5 py-2 text-left text-xs font-semibold text-[#404944] hover:text-[#18201d] dark:text-[#bfc9c3] dark:hover:text-white"
+              className="flex min-h-[44px] w-full items-center justify-between gap-2 px-3.5 py-2 text-left text-xs font-semibold text-muted hover:text-ink dark:hover:text-white"
             >
               <span>{t('qa.moreOptions')}</span>
               <ChevronDown
@@ -890,7 +890,7 @@ export const QuickAddModal: React.FC = () => {
             </button>
 
             {showMoreOptions && (
-              <div className="space-y-4 border-t border-[#18201d]/10 p-3.5 dark:border-[#24342f]">
+              <div className="space-y-4 border-t border-line p-3.5 dark:border-line-subtle">
                 {type === 'expense' && (
                   <div className="flex flex-wrap gap-2">
                     <button
@@ -917,8 +917,8 @@ export const QuickAddModal: React.FC = () => {
                       }}
                       className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
                         enableCategorySplit
-                          ? 'border-[#0F766E] bg-[#9cf2e8]/30 text-[#003430] dark:bg-[#004d47]/50 dark:text-[#9cf2e8]'
-                          : 'border-[#cfc7b8] text-[#404944] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:text-[#bfc9c3] dark:hover:bg-[#1b2925]'
+                          ? 'border-accent-line bg-accent-soft text-primary-ink dark:bg-primary/50 dark:text-accent-ink'
+                          : 'border-line text-muted hover:bg-surface-low'
                       }`}
                     >
                       <Split className="h-3.5 w-3.5" />
@@ -933,8 +933,8 @@ export const QuickAddModal: React.FC = () => {
                       }}
                       className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
                         enableMemberSplit
-                          ? 'border-[#D97706] bg-[#FEF3C7] text-[#904d00] dark:bg-[#904d00]/40 dark:text-[#ffdcc3]'
-                          : 'border-[#cfc7b8] text-[#404944] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:text-[#bfc9c3] dark:hover:bg-[#1b2925]'
+                          ? 'border-warn-line bg-warn-soft text-warn'
+                          : 'border-line text-muted hover:bg-surface-low'
                       }`}
                     >
                       <Users className="h-3.5 w-3.5" />
@@ -944,15 +944,15 @@ export const QuickAddModal: React.FC = () => {
                 )}
 
                 {enableCategorySplit && type === 'expense' && (
-                  <div className="rounded-xl border border-[#0F766E]/25 bg-[#9cf2e8]/20 p-3 dark:border-[#0F766E]/40 dark:bg-[#004d47]/25">
+                  <div className="rounded-xl border border-accent-line/25 bg-accent-soft p-3 dark:border-accent-line/40 dark:bg-primary/25">
                     <div className="mb-2 flex items-center justify-between">
-                      <span className="text-xs font-bold text-[#003430] dark:text-[#9cf2e8]">
+                      <span className="text-xs font-bold text-primary-ink dark:text-accent-ink">
                         {t('qa.catSplitHeading')}
                       </span>
                       <button
                         type="button"
                         onClick={handleAddCategorySplitRow}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E] hover:underline dark:text-[#6ac0b6]"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-accent-ink hover:underline"
                       >
                         <Plus className="h-3.5 w-3.5" /> {t('qa.addRow')}
                       </button>
@@ -969,7 +969,7 @@ export const QuickAddModal: React.FC = () => {
                                 )
                               )
                             }
-                            className="flex-1 rounded-lg border border-[#cfc7b8] bg-white px-2.5 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+                            className="flex-1 rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs dark:bg-card"
                           >
                             {filteredCategories.map((c) => (
                               <option key={c.id} value={c.id}>
@@ -990,14 +990,14 @@ export const QuickAddModal: React.FC = () => {
                                 )
                               )
                             }
-                            className="font-numeric w-28 rounded-lg border border-[#cfc7b8] bg-white px-2.5 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+                            className="font-numeric w-28 rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs dark:bg-card"
                           />
                           <button
                             type="button"
                             onClick={() =>
                               setCategorySplits((prev) => prev.filter((_, idx) => idx !== i))
                             }
-                            className="rounded p-1 text-[#5a635e] hover:text-[#ba1a1a]"
+                            className="rounded p-1 text-muted hover:text-expense"
                             aria-label={t('qa.removeSplitRow')}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -1009,15 +1009,15 @@ export const QuickAddModal: React.FC = () => {
                 )}
 
                 {enableMemberSplit && type === 'expense' && (
-                  <div className="rounded-xl border border-[#D97706]/30 bg-[#FEF3C7]/60 p-3 dark:border-[#904d00]/50 dark:bg-[#904d00]/20">
+                  <div className="rounded-xl border border-warn-line/30 bg-warn-soft p-3 dark:border-warn-line/50">
                     <div className="mb-2 flex items-center justify-between">
-                      <span className="text-xs font-bold text-[#904d00] dark:text-[#ffdcc3]">
+                      <span className="text-xs font-bold text-warn">
                         {t('qa.memberShareHeading')}
                       </span>
                       <button
                         type="button"
                         onClick={handleEqualMemberSplit}
-                        className="text-xs font-semibold text-[#904d00] hover:underline dark:text-[#fe932c]"
+                        className="text-xs font-semibold text-warn hover:underline"
                       >
                         {t('qa.splitEqually')}
                       </button>
@@ -1028,7 +1028,7 @@ export const QuickAddModal: React.FC = () => {
                         return (
                           <div
                             key={sp.memberId}
-                            className="flex items-center justify-between gap-2 rounded-lg bg-white px-2.5 py-1.5 dark:bg-[#15211e]"
+                            className="flex items-center justify-between gap-2 rounded-lg bg-white px-2.5 py-1.5 dark:bg-card"
                           >
                             <span className="text-xs font-medium">
                               {mem?.avatar} {memName(mem)}
@@ -1046,7 +1046,7 @@ export const QuickAddModal: React.FC = () => {
                                   )
                                 )
                               }
-                              className="font-numeric w-24 rounded-md border border-[#cfc7b8] px-2 py-1 text-right text-xs dark:border-[#2a3b35] dark:bg-[#121c19]"
+                              className="font-numeric w-24 rounded-md border border-line px-2 py-1 text-right text-xs dark:bg-card"
                             />
                           </div>
                         );
@@ -1057,7 +1057,7 @@ export const QuickAddModal: React.FC = () => {
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-[#404944] dark:text-[#bfc9c3]">
+                    <label className="mb-1 block text-xs font-semibold text-muted">
                       {t('qa.tags')}
                     </label>
                     <input
@@ -1065,23 +1065,23 @@ export const QuickAddModal: React.FC = () => {
                       value={tagsText}
                       onChange={(e) => setTagsText(e.target.value)}
                       placeholder={t('qa.tagsPlaceholder')}
-                      className="min-h-[40px] w-full rounded-lg border border-[#cfc7b8] bg-white px-3 py-1.5 text-xs text-[#18201d] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-white"
+                      className="min-h-[40px] w-full rounded-lg border border-line bg-white px-3 py-1.5 text-xs text-ink dark:bg-card dark:text-white"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-[#404944] dark:text-[#bfc9c3]">
+                    <label className="mb-1 block text-xs font-semibold text-muted">
                       {t('qa.statusReceipt')}
                     </label>
                     <div className="flex items-center gap-2">
                       <select
                         value={status}
                         onChange={(e) => setStatus(e.target.value as TransactionStatus)}
-                        className="min-h-[40px] rounded-lg border border-[#cfc7b8] bg-white px-2.5 py-1.5 text-xs text-[#18201d] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-white"
+                        className="min-h-[40px] rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs text-ink dark:bg-card dark:text-white"
                       >
                         <option value="cleared">{txStatusLabel('cleared')}</option>
                         <option value="pending">{txStatusLabel('pending')}</option>
                       </select>
-                      <label className="inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-[#cfc7b8] px-2.5 py-1.5 text-xs font-medium text-[#404944] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:text-[#bfc9c3] dark:hover:bg-[#1b2925]">
+                      <label className="inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-line px-2.5 py-1.5 text-xs font-medium text-muted hover:bg-surface-low">
                         <Upload className="h-3.5 w-3.5" />
                         <span className="truncate">
                           {receiptName
@@ -1100,7 +1100,7 @@ export const QuickAddModal: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#404944] dark:text-[#bfc9c3]">
+                  <label className="mb-1 block text-xs font-semibold text-muted">
                     {t('qa.notes')}
                   </label>
                   <textarea
@@ -1108,7 +1108,7 @@ export const QuickAddModal: React.FC = () => {
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                     placeholder={t('qa.notesPlaceholder')}
-                    className="w-full rounded-lg border border-[#cfc7b8] bg-white px-3 py-2 text-xs text-[#18201d] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-white"
+                    className="w-full rounded-lg border border-line bg-white px-3 py-2 text-xs text-ink dark:bg-card dark:text-white"
                   />
                 </div>
               </div>

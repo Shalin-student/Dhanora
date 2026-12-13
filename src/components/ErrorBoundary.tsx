@@ -64,24 +64,24 @@ export class ErrorBoundary extends React.Component<
       typeof document !== 'undefined' && document.documentElement.lang === 'gu';
 
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f7f4ee] p-4 text-[#18201d] dark:bg-[#0d1412] dark:text-[#f2f5f3]">
+      <div className="flex min-h-screen items-center justify-center bg-surface p-4 text-ink">
         <div
           role="alert"
           className="wdw-ledger-sheet wdw-ledger-ruled w-full max-w-md p-6 text-center sm:p-8"
         >
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FEF3C7] text-[#904d00] dark:bg-[#904d00]/35 dark:text-[#fde68a]">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-warn-soft text-warn">
             <AlertTriangle className="h-6 w-6" />
           </div>
-          <h1 className="font-editorial text-2xl font-semibold text-[#003527] dark:text-[#f2f5f3]">
+          <h1 className="font-editorial text-2xl font-semibold text-primary-ink dark:text-ink">
             {isGu ? 'આ સ્ક્રીન લોડ કરવામાં મુશ્કેલી આવી' : 'Something interrupted this screen'}
           </h1>
-          <p className="mt-2 text-xs leading-relaxed text-[#4a544f] dark:text-[#b7c4be]">
+          <p className="mt-2 text-xs leading-relaxed text-muted">
             {isGu
               ? 'તમારા પરિવારનો સાચવેલો હિસાબ સુરક્ષિત છે. પેજ ફરીથી લોડ કરો અથવા સ્થાનિક બેકઅપ ડાઉનલોડ કરો.'
               : 'Your saved household ledger is safe on this device. Reload the page or download a local JSON backup below.'}
           </p>
           {this.state.errorMessage && (
-            <p className="mt-3 rounded-lg bg-[#f2ede3] px-3 py-2 text-[11px] text-[#4a544f] dark:bg-[#1b2925] dark:text-[#b7c4be]">
+            <p className="mt-3 rounded-lg bg-surface-low px-3 py-2 text-[11px] text-muted">
               {this.state.errorMessage}
             </p>
           )}

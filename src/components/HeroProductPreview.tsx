@@ -82,19 +82,19 @@ export const HeroProductPreview: React.FC<HeroProductPreviewProps> = ({ onExplor
   return (
     <div className="wdw-ledger-sheet wdw-ledger-ruled overflow-hidden p-4 sm:p-6">
       {/* Ledger Folio Header */}
-      <div className="flex flex-wrap items-start justify-between gap-2.5 border-b border-[#18201d]/12 pb-3.5 dark:border-[#2a3b35]">
+      <div className="flex flex-wrap items-start justify-between gap-2.5 border-b border-line pb-3.5">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-editorial text-base font-bold text-[#003527] sm:text-lg dark:text-[#b0f0d6]">
+            <span className="font-editorial text-base font-bold text-primary-ink sm:text-lg dark:text-accent-ink">
               {entityText(sampleState.settings.householdName)}
             </span>
-            <span className="rounded-full border border-[#d97706]/30 bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-semibold text-[#78350F] dark:border-[#f59e0b]/40 dark:bg-[#904d00]/35 dark:text-[#fde68a]">
+            <span className="rounded-full border border-warn-line/30 bg-warn-soft px-2.5 py-0.5 text-[11px] font-semibold text-warn dark:border-warn-line/40">
               {t('layout.sampleBadge')}
             </span>
           </div>
-          <p className="mt-0.5 text-xs font-medium text-[#4a544f] dark:text-[#b7c4be]">
+          <p className="mt-0.5 text-xs font-medium text-muted">
             {t('pub.sampleStatementEyebrow')} ·{' '}
-            <strong className="font-semibold text-[#18201d] dark:text-[#f2f5f3]">{monthLabel}</strong>
+            <strong className="font-semibold text-ink">{monthLabel}</strong>
           </p>
         </div>
 
@@ -105,31 +105,31 @@ export const HeroProductPreview: React.FC<HeroProductPreviewProps> = ({ onExplor
           className="wdw-btn-secondary inline-flex min-h-[38px] items-center gap-1.5 px-3 py-1.5 text-xs font-semibold"
         >
           {privacyMode ? (
-            <EyeOff className="h-3.5 w-3.5 text-[#d97706]" />
+            <EyeOff className="h-3.5 w-3.5 text-warn" />
           ) : (
-            <Eye className="h-3.5 w-3.5 text-[#003527] dark:text-[#8fd3bb]" />
+            <Eye className="h-3.5 w-3.5 text-primary-ink dark:text-accent-ink" />
           )}
           <span>{privacyMode ? t('pub.maskToggleShow') : t('pub.maskToggleHide')}</span>
         </button>
       </div>
 
       {/* Unified Ruled Account-Book Summary Strip */}
-      <div className="mt-4 grid grid-cols-1 divide-y divide-[#18201d]/10 overflow-hidden rounded-xl border border-[#18201d]/12 bg-white min-[460px]:grid-cols-3 min-[460px]:divide-x min-[460px]:divide-y-0 dark:divide-[#2a3b35] dark:border-[#2a3b35] dark:bg-[#15211e]">
+      <div className="mt-4 grid grid-cols-1 divide-y divide-line overflow-hidden rounded-xl border border-line bg-white min-[460px]:grid-cols-3 min-[460px]:divide-x min-[460px]:divide-y-0 dark:bg-card">
         <div className="flex items-baseline justify-between px-3.5 py-2.5 min-[460px]:block min-[460px]:p-3.5">
-          <div className="label-caps text-[#4a544f] dark:text-[#b7c4be]">
+          <div className="label-caps text-muted">
             {t('pub.statementMoneyIn')}
           </div>
-          <div className="font-numeric text-right text-base font-bold whitespace-nowrap text-[#003527] min-[460px]:mt-1.5 sm:text-xl dark:text-[#b0f0d6]">
+          <div className="font-numeric text-right text-base font-bold whitespace-nowrap text-primary-ink min-[460px]:mt-1.5 sm:text-xl dark:text-accent-ink">
             {formatMoney(summary.income, 'INR', privacyMode)}
           </div>
         </div>
 
         <div className="flex items-baseline justify-between px-3.5 py-2.5 min-[460px]:block min-[460px]:p-3.5">
-          <div className="label-caps text-[#4a544f] dark:text-[#b7c4be]">
+          <div className="label-caps text-muted">
             {t('pub.statementMoneyOut')}
           </div>
           <div
-            className={`font-numeric text-right text-base font-bold whitespace-nowrap text-[#18201d] min-[460px]:mt-1.5 sm:text-xl dark:text-white ${
+            className={`font-numeric text-right text-base font-bold whitespace-nowrap text-ink min-[460px]:mt-1.5 sm:text-xl dark:text-white ${
               sampleAmulBillAdded ? 'wdw-total-pulse rounded-md px-1' : ''
             }`}
           >
@@ -137,12 +137,12 @@ export const HeroProductPreview: React.FC<HeroProductPreviewProps> = ({ onExplor
           </div>
         </div>
 
-        <div className="flex items-baseline justify-between bg-[#003527]/[0.04] px-3.5 py-2.5 min-[460px]:block min-[460px]:p-3.5 dark:bg-[#064e3b]/30">
-          <div className="label-caps text-[#003527] dark:text-[#b0f0d6]">
+        <div className="flex items-baseline justify-between bg-primary/[0.04] px-3.5 py-2.5 min-[460px]:block min-[460px]:p-3.5 dark:bg-primary/30">
+          <div className="label-caps text-primary-ink dark:text-accent-ink">
             {t('pub.statementRemaining')}
           </div>
           <div
-            className={`font-numeric text-right text-base font-bold whitespace-nowrap text-[#003527] min-[460px]:mt-1.5 sm:text-xl dark:text-[#b0f0d6] ${
+            className={`font-numeric text-right text-base font-bold whitespace-nowrap text-primary-ink min-[460px]:mt-1.5 sm:text-xl dark:text-accent-ink ${
               sampleAmulBillAdded ? 'wdw-total-pulse rounded-md px-1' : ''
             }`}
           >
@@ -154,11 +154,11 @@ export const HeroProductPreview: React.FC<HeroProductPreviewProps> = ({ onExplor
 
       {/* Interactive Category Rows */}
       <div className="mt-4">
-        <p className="text-xs font-medium text-[#4a544f] dark:text-[#b7c4be]">
+        <p className="text-xs font-medium text-muted">
           {t('pub.statementInspectPrompt')}
         </p>
 
-        <div className="mt-2.5 divide-y divide-[#18201d]/8 overflow-hidden rounded-xl border border-[#18201d]/12 bg-white dark:divide-[#2a3b35] dark:border-[#2a3b35] dark:bg-[#15211e]">
+        <div className="mt-2.5 divide-y divide-line overflow-hidden rounded-xl border border-line bg-white dark:bg-card">
           {visibleCategories.map((row) => {
             const isSelected = expandedCatId === row.category.id;
             const isGroceries = row.category.id === INDIAN_SAMPLE_GROCERIES_CAT_ID;
@@ -171,19 +171,19 @@ export const HeroProductPreview: React.FC<HeroProductPreviewProps> = ({ onExplor
                   aria-expanded={isSelected}
                   className={`flex min-h-[46px] w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition ${
                     isSelected
-                      ? 'border-l-[3px] border-l-[#d97706] bg-[#FEF3C7]/75 text-[#78350F] dark:bg-[#904d00]/30 dark:text-[#fde68a]'
-                      : 'border-l-[3px] border-l-transparent hover:bg-[#f7f4ee] dark:hover:bg-[#1b2925]'
+                      ? 'border-l-[3px] border-l-warn-line bg-warn-soft text-warn'
+                      : 'border-l-[3px] border-l-transparent hover:bg-surface dark:hover:bg-surface-low'
                   }`}
                 >
                   <span className="flex min-w-0 items-center gap-2.5">
                     <span className="shrink-0 text-base" aria-hidden="true">
                       {row.category.icon}
                     </span>
-                    <span className="break-words text-sm font-semibold text-[#18201d] dark:text-white">
+                    <span className="break-words text-sm font-semibold text-ink dark:text-white">
                       {label}
                     </span>
                     {isGroceries && !isSelected && (
-                      <span className="hidden rounded-full bg-[#f2ede3] px-2 py-0.5 text-[10px] font-semibold text-[#4a544f] sm:inline-block dark:bg-[#20312c] dark:text-[#b7c4be]">
+                      <span className="hidden rounded-full bg-surface-low px-2 py-0.5 text-[10px] font-semibold text-muted sm:inline-block dark:bg-surface-high">
                         {sampleAmulBillAdded
                           ? language === 'gu'
                             ? '૪ નોંધો'
@@ -196,12 +196,12 @@ export const HeroProductPreview: React.FC<HeroProductPreviewProps> = ({ onExplor
                   </span>
 
                   <span className="flex shrink-0 items-center gap-2">
-                    <span className="font-numeric text-right text-sm font-bold text-[#18201d] dark:text-white">
+                    <span className="font-numeric text-right text-sm font-bold text-ink dark:text-white">
                       {formatMoney(row.spent, 'INR', privacyMode)}
                     </span>
                     <ChevronDown
-                      className={`h-4 w-4 text-[#6c7570] transition-transform ${
-                        isSelected ? 'rotate-180 text-[#904d00] dark:text-[#fde68a]' : ''
+                      className={`h-4 w-4 text-muted transition-transform ${
+                        isSelected ? 'rotate-180 text-warn' : ''
                       }`}
                     />
                   </span>
@@ -209,10 +209,10 @@ export const HeroProductPreview: React.FC<HeroProductPreviewProps> = ({ onExplor
 
                 {isSelected && (
                   <div
-                    className="wdw-panel-reveal border-t border-[#d97706]/25 border-l-[3px] border-l-[#d97706] bg-[#fdfbf7] px-3.5 py-3 dark:border-[#904d00]/45 dark:bg-[#121c19]"
+                    className="wdw-panel-reveal border-t border-warn-line/25 border-l-[3px] border-l-warn-line bg-card px-3.5 py-3 dark:border-warn-line/45"
                     aria-label={`${label} breakdown`}
                   >
-                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-[#78350F] dark:text-[#fde68a]">
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-warn">
                       <span>
                         {t('dash.catEntriesTotal', {
                           count: expandedEntries.length,
@@ -221,7 +221,7 @@ export const HeroProductPreview: React.FC<HeroProductPreviewProps> = ({ onExplor
                       </span>
                       <span>{activeCategory ? monthLabel : ''}</span>
                     </div>
-                    <ul className="divide-y divide-[#18201d]/8 overflow-hidden rounded-lg border border-[#18201d]/10 bg-white dark:divide-[#2a3b35] dark:border-[#2a3b35] dark:bg-[#15211e]">
+                    <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-white dark:bg-card">
                       {expandedEntries.map(({ tx, amount }) => {
                         const member = membersById.get(tx.memberId);
                         return (
@@ -230,15 +230,15 @@ export const HeroProductPreview: React.FC<HeroProductPreviewProps> = ({ onExplor
                             className="flex items-center justify-between gap-2 px-3 py-2 text-xs"
                           >
                             <div className="min-w-0">
-                              <div className="font-semibold text-[#18201d] dark:text-white">
+                              <div className="font-semibold text-ink dark:text-white">
                                 {entityText(tx.merchant)}
                               </div>
-                              <div className="text-[11px] text-[#4a544f] dark:text-[#b7c4be]">
+                              <div className="text-[11px] text-muted">
                                 {localizeShortDay(tx.date, language)}
                                 {member ? ` · ${memName(member)}` : ''}
                               </div>
                             </div>
-                            <span className="font-numeric shrink-0 text-right font-bold text-[#18201d] dark:text-white">
+                            <span className="font-numeric shrink-0 text-right font-bold text-ink dark:text-white">
                               {formatMoney(amount, 'INR', privacyMode)}
                             </span>
                           </li>
@@ -254,8 +254,8 @@ export const HeroProductPreview: React.FC<HeroProductPreviewProps> = ({ onExplor
       </div>
 
       {/* Direct destination link into Sample Household */}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#18201d]/10 pt-3 dark:border-[#2a3b35]">
-        <span className="text-xs text-[#4a544f] dark:text-[#b7c4be]">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+        <span className="text-xs text-muted">
           {t('dash.sampleContextDesc')}
         </span>
         <button

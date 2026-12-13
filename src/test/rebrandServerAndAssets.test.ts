@@ -106,8 +106,8 @@ describe('M2 Server Emails, Stripe Product Name & Public Assets', () => {
     );
     expect(manifest.name).toContain('Dhanora (ધનોરા)');
     expect(manifest.short_name).toBe('Dhanora (ધનોરા)');
-    expect(manifest.background_color).toBe('#f7f4ee');
-    expect(manifest.theme_color).toBe('#003527');
+    expect(manifest.background_color).toBe('#FAFAFA');
+    expect(manifest.theme_color).toBe('#18181B');
     expect(JSON.stringify(manifest)).not.toMatch(/HearthLedger/i);
 
     const sw = fs.readFileSync(workspaceUrl('public/sw.js'), 'utf8') as string;

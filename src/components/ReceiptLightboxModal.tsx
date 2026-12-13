@@ -64,7 +64,7 @@ export const ReceiptLightboxModal: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-[#18201d]/70 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="receipt-lightbox-title"
@@ -74,15 +74,15 @@ export const ReceiptLightboxModal: React.FC = () => {
         className="wdw-card-elevated flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#e6dfd2] px-5 py-3.5 dark:border-[#24342f]">
+        <div className="flex items-center justify-between border-b border-line-subtle px-5 py-3.5">
           <div className="min-w-0">
             <h2
               id="receipt-lightbox-title"
-              className="truncate text-base font-bold text-[#18201d] dark:text-white"
+              className="truncate text-base font-bold text-ink dark:text-white"
             >
               {t('lightbox.title', { merchant: tx.merchant })}
             </h2>
-            <p className="font-numeric text-xs text-[#404944] dark:text-[#bfc9c3]">
+            <p className="font-numeric text-xs text-muted">
               {tx.date} • {formatMoney(tx.amount, tx.currency, state.settings.privacyMode)}
               {record ? ` • ${record.fileName} (${formatBytes(record.sizeBytes)})` : ''}
             </p>
@@ -90,7 +90,7 @@ export const ReceiptLightboxModal: React.FC = () => {
           <button
             type="button"
             onClick={closeReceiptPreview}
-            className="rounded-lg p-1.5 text-[#5a635e] hover:bg-[#f2ede3] dark:hover:bg-[#1b2925]"
+            className="rounded-lg p-1.5 text-muted hover:bg-surface-low"
             aria-label={t('lightbox.close')}
           >
             <X className="h-5 w-5" />
@@ -98,13 +98,13 @@ export const ReceiptLightboxModal: React.FC = () => {
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-auto bg-[#f2ede3] p-4 text-center dark:bg-[#0d1412]">
+        <div className="flex-1 overflow-auto bg-surface-low p-4 text-center dark:bg-surface">
           {loading ? (
-            <div className="py-16 text-xs font-medium text-[#404944] dark:text-[#bfc9c3]">
+            <div className="py-16 text-xs font-medium text-muted">
               {t('lightbox.loading')}
             </div>
           ) : !record ? (
-            <div className="py-16 text-sm text-[#404944] dark:text-[#bfc9c3]">
+            <div className="py-16 text-sm text-muted">
               <FileImage className="mx-auto mb-2 h-8 w-8 opacity-50" />
               {t('lightbox.empty')}
             </div>
@@ -112,7 +112,7 @@ export const ReceiptLightboxModal: React.FC = () => {
             <img
               src={record.dataUrl}
               alt={t('lightbox.title', { merchant: tx.merchant })}
-              className={`mx-auto rounded-xl border border-[#bfc9c3]/50 shadow-sm transition-transform dark:border-[#2a3b35] ${
+              className={`mx-auto rounded-xl border border-line shadow-sm transition-transform ${
                 zoomed
                   ? 'max-w-none scale-125 cursor-zoom-out'
                   : 'max-h-[60vh] cursor-zoom-in object-contain'
@@ -121,9 +121,9 @@ export const ReceiptLightboxModal: React.FC = () => {
             />
           ) : (
             <div className="wdw-card p-8">
-              <FileImage className="mx-auto mb-3 h-10 w-10 text-[#0F766E]" />
+              <FileImage className="mx-auto mb-3 h-10 w-10 text-accent-ink" />
               <p className="text-sm font-semibold">{record.fileName}</p>
-              <p className="mt-1 text-xs text-[#404944] dark:text-[#bfc9c3]">
+              <p className="mt-1 text-xs text-muted">
                 {record.mimeType} • {formatBytes(record.sizeBytes)}
               </p>
             </div>
@@ -131,13 +131,13 @@ export const ReceiptLightboxModal: React.FC = () => {
         </div>
 
         {/* Footer actions */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#e6dfd2] px-5 py-3 dark:border-[#24342f]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line-subtle px-5 py-3">
           <div className="flex items-center gap-2">
             {record?.mimeType.startsWith('image/') && (
               <button
                 type="button"
                 onClick={() => setZoomed((z) => !z)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#cfc7b8] px-3 py-1.5 text-xs font-semibold text-[#18201d] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:text-[#f2f5f3] dark:hover:bg-[#1b2925]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-low"
               >
                 {zoomed ? <ZoomOut className="h-3.5 w-3.5" /> : <ZoomIn className="h-3.5 w-3.5" />}
                 {zoomed ? t('lightbox.fit') : t('lightbox.zoom')}
@@ -147,7 +147,7 @@ export const ReceiptLightboxModal: React.FC = () => {
               <a
                 href={record.dataUrl}
                 download={record.fileName}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#cfc7b8] px-3 py-1.5 text-xs font-semibold text-[#18201d] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:text-[#f2f5f3] dark:hover:bg-[#1b2925]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-low"
               >
                 <Download className="h-3.5 w-3.5" />
                 {t('lightbox.download')}
@@ -156,7 +156,7 @@ export const ReceiptLightboxModal: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2">
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#cfc7b8] px-3 py-1.5 text-xs font-semibold text-[#18201d] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:text-[#f2f5f3] dark:hover:bg-[#1b2925]">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-low">
               <Upload className="h-3.5 w-3.5" />
               {t('lightbox.replace')}
               <input
@@ -170,7 +170,7 @@ export const ReceiptLightboxModal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void handleDelete()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#ba1a1a] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#93000a]"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-expense px-3 py-1.5 text-xs font-semibold text-white hover:bg-expense"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 {t('lightbox.remove')}

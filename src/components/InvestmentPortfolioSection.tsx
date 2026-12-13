@@ -220,41 +220,41 @@ export const InvestmentPortfolioSection: React.FC = () => {
     <section className="space-y-6">
       <div>
         <div className="flex items-center gap-2">
-          <TrendingUp className="h-5 w-5 text-[#10B981]" />
-          <h2 className="font-numeric text-xl font-bold tracking-tight text-[#18201d] dark:text-white">
+          <TrendingUp className="h-5 w-5 text-accent-ink" />
+          <h2 className="font-numeric text-xl font-bold tracking-tight text-ink dark:text-white">
             {t('inv.sectionTitle')}
           </h2>
         </div>
-        <p className="text-sm text-[#404944] dark:text-[#a2ada7]">{t('inv.sectionSub')}</p>
+        <p className="text-sm text-muted">{t('inv.sectionSub')}</p>
       </div>
 
       {/* Portfolio KPI Cards */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div className="wdw-card p-4">
-          <div className="text-[11px] font-semibold uppercase text-[#404944]">
+          <div className="text-[11px] font-semibold uppercase text-muted">
             {t('inv.portfolioValue')}
           </div>
-          <div className="mt-1 font-numeric text-xl font-bold text-[#18201d] dark:text-white">
+          <div className="mt-1 font-numeric text-xl font-bold text-ink dark:text-white">
             {formatMoney(summary.totalCurrentValue, baseCurrency, privacyMode)}
           </div>
         </div>
         <div className="wdw-card p-4">
-          <div className="text-[11px] font-semibold uppercase text-[#404944]">
+          <div className="text-[11px] font-semibold uppercase text-muted">
             {t('inv.investedCost')}
           </div>
-          <div className="mt-1 font-numeric text-xl font-bold text-[#18201d] dark:text-[#f2f5f3]">
+          <div className="mt-1 font-numeric text-xl font-bold text-ink">
             {formatMoney(summary.totalInvested, baseCurrency, privacyMode)}
           </div>
         </div>
         <div className="wdw-card p-4">
-          <div className="text-[11px] font-semibold uppercase text-[#404944]">
+          <div className="text-[11px] font-semibold uppercase text-muted">
             {t('inv.unrealizedGain')}
           </div>
           <div
             className={`mt-1 font-numeric text-xl font-bold ${
               summary.totalGain >= 0
-                ? 'text-[#10B981] dark:text-emerald-400'
-                : 'text-[#ba1a1a] dark:text-rose-400'
+                ? 'text-accent-ink dark:text-emerald-400'
+                : 'text-expense dark:text-rose-400'
             }`}
           >
             {summary.totalGain >= 0 ? '+' : ''}
@@ -265,11 +265,11 @@ export const InvestmentPortfolioSection: React.FC = () => {
             </span>
           </div>
         </div>
-        <div className="rounded-2xl border border-emerald-200 bg-[#b0f0d6]/30 p-4 dark:border-emerald-900 dark:bg-emerald-950/30">
-          <div className="text-[11px] font-semibold uppercase text-[#064E3B] dark:text-emerald-300">
+        <div className="rounded-2xl border border-emerald-200 bg-accent-soft p-4 dark:border-emerald-900 dark:bg-emerald-950/30">
+          <div className="text-[11px] font-semibold uppercase text-accent-ink dark:text-emerald-300">
             {t('inv.monthlySip')}
           </div>
-          <div className="mt-1 font-numeric text-xl font-bold text-[#064E3B] dark:text-emerald-300">
+          <div className="mt-1 font-numeric text-xl font-bold text-accent-ink dark:text-emerald-300">
             {formatMoney(summary.activeMonthlySip, baseCurrency, privacyMode)}
           </div>
         </div>
@@ -278,7 +278,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
       {/* Allocation Donut + Holdings List */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="wdw-card p-5 lg:col-span-5">
-          <h3 className="mb-4 text-sm font-bold text-[#18201d] dark:text-white">
+          <h3 className="mb-4 text-sm font-bold text-ink dark:text-white">
             {t('inv.allocationTitle')}
           </h3>
           <CategoryDonutChart
@@ -290,20 +290,20 @@ export const InvestmentPortfolioSection: React.FC = () => {
         </div>
 
         <div className="wdw-card p-5 lg:col-span-7">
-          <h3 className="mb-3 text-sm font-bold text-[#18201d] dark:text-white">
+          <h3 className="mb-3 text-sm font-bold text-ink dark:text-white">
             {t('inv.holdingsTitle')}
           </h3>
           {summary.holdings.length === 0 ? (
-            <p className="text-xs text-[#404944]">{t('inv.noHoldings')}</p>
+            <p className="text-xs text-muted">{t('inv.noHoldings')}</p>
           ) : (
-            <div className="divide-y divide-[#e6dfd2] dark:divide-[#24342f]">
+            <div className="divide-y divide-line-subtle">
               {summary.holdings.map(
                 ({ holding, currentValueBase, unrealizedGainBase, returnPct }) => {
                   const isEditing = editingHoldingId === holding.id && holdingDraft;
                   return (
                     <div key={holding.id} className="py-3">
                       {isEditing ? (
-                        <div className="space-y-2 rounded-xl bg-[#f2ede3] p-3 dark:bg-[#1b2925]">
+                        <div className="space-y-2 rounded-xl bg-surface-low p-3">
                           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                             <input
                               type="text"
@@ -311,7 +311,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
                               onChange={(e) =>
                                 setHoldingDraft((d) => (d ? { ...d, symbol: e.target.value } : d))
                               }
-                              className="rounded-lg border border-[#cfc7b8] bg-white px-2 py-1 text-xs dark:border-[#2a3b35] dark:bg-[#121c19]"
+                              className="rounded-lg border border-line bg-white px-2 py-1 text-xs dark:bg-card"
                             />
                             <input
                               type="text"
@@ -319,7 +319,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
                               onChange={(e) =>
                                 setHoldingDraft((d) => (d ? { ...d, name: e.target.value } : d))
                               }
-                              className="col-span-2 rounded-lg border border-[#cfc7b8] bg-white px-2 py-1 text-xs dark:border-[#2a3b35] dark:bg-[#121c19]"
+                              className="col-span-2 rounded-lg border border-line bg-white px-2 py-1 text-xs dark:bg-card"
                             />
                             <select
                               value={holdingDraft.assetClass}
@@ -328,7 +328,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
                                   d ? { ...d, assetClass: e.target.value as AssetClass } : d
                                 )
                               }
-                              className="rounded-lg border border-[#cfc7b8] bg-white px-2 py-1 text-xs dark:border-[#2a3b35] dark:bg-[#121c19]"
+                              className="rounded-lg border border-line bg-white px-2 py-1 text-xs dark:bg-card"
                             >
                               {ASSET_CLASSES.map((ac) => (
                                 <option key={ac} value={ac}>
@@ -344,7 +344,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
                                 setHoldingDraft((d) => (d ? { ...d, units: e.target.value } : d))
                               }
                               placeholder={t('inv.unitsPlaceholder')}
-                              className="rounded-lg border border-[#cfc7b8] bg-white px-2 py-1 text-xs dark:border-[#2a3b35] dark:bg-[#121c19]"
+                              className="rounded-lg border border-line bg-white px-2 py-1 text-xs dark:bg-card"
                             />
                             <input
                               type="number"
@@ -356,7 +356,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
                                 )
                               }
                               placeholder={t('inv.curPricePlaceholder')}
-                              className="rounded-lg border border-[#cfc7b8] bg-white px-2 py-1 text-xs dark:border-[#2a3b35] dark:bg-[#121c19]"
+                              className="rounded-lg border border-line bg-white px-2 py-1 text-xs dark:bg-card"
                             />
                           </div>
                           <div className="flex justify-end gap-2">
@@ -366,14 +366,14 @@ export const InvestmentPortfolioSection: React.FC = () => {
                                 setEditingHoldingId(null);
                                 setHoldingDraft(null);
                               }}
-                              className="rounded-lg border border-[#bfc9c3]/60 px-2.5 py-1 text-xs font-semibold text-[#404944] dark:border-[#2a3b35] dark:text-[#bfc9c3]"
+                              className="rounded-lg border border-line px-2.5 py-1 text-xs font-semibold text-muted"
                             >
                               {t('layout.cancel')}
                             </button>
                             <button
                               type="button"
                               onClick={() => saveEditHolding(holding)}
-                              className="rounded-lg bg-[#064E3B] px-3 py-1 text-xs font-semibold text-white hover:bg-[#043D2E]"
+                              className="rounded-lg bg-primary px-3 py-1 text-xs font-semibold text-white hover:bg-primary-hover"
                             >
                               {t('common.save')}
                             </button>
@@ -382,7 +382,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
                       ) : (
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
-                            <div className="flex items-center gap-2 text-xs font-bold text-[#18201d] dark:text-white">
+                            <div className="flex items-center gap-2 text-xs font-bold text-ink dark:text-white">
                               <span
                                 className="rounded px-1.5 py-0.5 text-[10px] font-extrabold text-white"
                                 style={{ backgroundColor: ASSET_CLASS_META[holding.assetClass].color }}
@@ -391,7 +391,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
                               </span>
                               <span>{entityText(holding.name)}</span>
                             </div>
-                            <div className="mt-0.5 text-[11px] text-[#404944]">
+                            <div className="mt-0.5 text-[11px] text-muted">
                               {assetClassLabel(holding.assetClass)} •{' '}
                               {t('inv.unitsLine', {
                                 units: holding.units,
@@ -410,14 +410,14 @@ export const InvestmentPortfolioSection: React.FC = () => {
                           </div>
                           <div className="flex items-center gap-3">
                             <div className="text-right">
-                              <div className="font-numeric text-sm font-bold text-[#18201d] dark:text-white">
+                              <div className="font-numeric text-sm font-bold text-ink dark:text-white">
                                 {formatMoney(currentValueBase, baseCurrency, privacyMode)}
                               </div>
                               <div
                                 className={`text-[11px] font-semibold ${
                                   unrealizedGainBase >= 0
-                                    ? 'text-[#10B981] dark:text-emerald-400'
-                                    : 'text-[#ba1a1a] dark:text-rose-400'
+                                    ? 'text-accent-ink dark:text-emerald-400'
+                                    : 'text-expense dark:text-rose-400'
                                 }`}
                               >
                                 {unrealizedGainBase >= 0 ? '+' : ''}
@@ -429,7 +429,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => startEditHolding(holding)}
-                              className="rounded p-1 text-[#5a635e] hover:bg-[#e8e1d5] hover:text-[#0F766E] dark:hover:bg-[#1b2925]"
+                              className="rounded p-1 text-muted hover:bg-surface-low hover:text-accent-ink"
                               aria-label={t('inv.editHoldingAria', { name: holding.name })}
                             >
                               <Edit3 className="h-3.5 w-3.5" />
@@ -437,7 +437,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => deleteInvestment(holding.id)}
-                              className="rounded p-1 text-[#5a635e] hover:text-[#ba1a1a]"
+                              className="rounded p-1 text-muted hover:text-expense"
                               aria-label={t('inv.deleteHoldingAria', { name: holding.name })}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -455,7 +455,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
           {/* Add Holding Form */}
           <form
             onSubmit={handleAddHolding}
-            className="mt-4 grid grid-cols-2 gap-2 border-t border-[#e6dfd2] pt-4 sm:grid-cols-4 dark:border-[#24342f]"
+            className="mt-4 grid grid-cols-2 gap-2 border-t border-line-subtle pt-4 sm:grid-cols-4"
           >
             <input
               type="text"
@@ -463,7 +463,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
               value={symbol}
               onChange={(e) => setSymbol(e.target.value)}
               placeholder={t('inv.symbolPlaceholder')}
-              className="rounded-xl border border-[#cfc7b8] px-2.5 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+              className="rounded-xl border border-line px-2.5 py-1.5 text-xs dark:bg-card"
             />
             <input
               type="text"
@@ -471,12 +471,12 @@ export const InvestmentPortfolioSection: React.FC = () => {
               value={holdingName}
               onChange={(e) => setHoldingName(e.target.value)}
               placeholder={t('inv.namePlaceholder')}
-              className="col-span-2 rounded-xl border border-[#cfc7b8] px-2.5 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+              className="col-span-2 rounded-xl border border-line px-2.5 py-1.5 text-xs dark:bg-card"
             />
             <select
               value={assetClass}
               onChange={(e) => setAssetClass(e.target.value as AssetClass)}
-              className="rounded-xl border border-[#cfc7b8] px-2.5 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+              className="rounded-xl border border-line px-2.5 py-1.5 text-xs dark:bg-card"
             >
               {ASSET_CLASSES.map((ac) => (
                 <option key={ac} value={ac}>
@@ -491,7 +491,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
               value={units}
               onChange={(e) => setUnits(e.target.value)}
               placeholder={t('inv.unitsPlaceholder')}
-              className="rounded-xl border border-[#cfc7b8] px-2.5 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+              className="rounded-xl border border-line px-2.5 py-1.5 text-xs dark:bg-card"
             />
             <input
               type="number"
@@ -500,7 +500,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
               value={avgCost}
               onChange={(e) => setAvgCost(e.target.value)}
               placeholder={t('inv.avgCostPlaceholder')}
-              className="rounded-xl border border-[#cfc7b8] px-2.5 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+              className="rounded-xl border border-line px-2.5 py-1.5 text-xs dark:bg-card"
             />
             <input
               type="number"
@@ -509,13 +509,13 @@ export const InvestmentPortfolioSection: React.FC = () => {
               value={currentPrice}
               onChange={(e) => setCurrentPrice(e.target.value)}
               placeholder={t('inv.curPricePlaceholder')}
-              className="rounded-xl border border-[#cfc7b8] px-2.5 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+              className="rounded-xl border border-line px-2.5 py-1.5 text-xs dark:bg-card"
             />
             <div className="flex gap-1.5">
               <select
                 value={holdingCurrency}
                 onChange={(e) => setHoldingCurrency(e.target.value as CurrencyCode)}
-                className="w-20 rounded-xl border border-[#cfc7b8] px-2 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+                className="w-20 rounded-xl border border-line px-2 py-1.5 text-xs dark:bg-card"
               >
                 {Object.keys(CURRENCY_META).map((c) => (
                   <option key={c} value={c}>
@@ -525,7 +525,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
               </select>
               <button
                 type="submit"
-                className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-[#064E3B] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#043D2E]"
+                className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-hover"
               >
                 <Plus className="h-3.5 w-3.5" />
                 {t('inv.addHoldingBtn')}
@@ -538,8 +538,8 @@ export const InvestmentPortfolioSection: React.FC = () => {
       {/* Systematic Investment Plans (SIP Tracker) */}
       <div className="wdw-card p-5">
         <div className="mb-4 flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-[#0F766E]" />
-          <h3 className="text-base font-bold text-[#18201d] dark:text-white">
+          <Sparkles className="h-4 w-4 text-accent-ink" />
+          <h3 className="text-base font-bold text-ink dark:text-white">
             {t('sip.sectionTitle')}
           </h3>
         </div>
@@ -555,8 +555,8 @@ export const InvestmentPortfolioSection: React.FC = () => {
                 key={sip.id}
                 className={`rounded-xl border p-4 ${
                   sip.isActive
-                    ? 'border-[#bfc9c3]/60 bg-[#f2ede3]/75 dark:border-[#24342f] dark:bg-[#1b2925]'
-                    : 'border-[#bfc9c3]/60/70 bg-[#f2ede3]/75 opacity-65 dark:border-[#24342f]'
+                    ? 'border-line bg-surface-low/75 dark:border-line-subtle dark:bg-surface-low'
+                    : 'border-line/70 bg-surface-low/75 opacity-65 dark:border-line-subtle'
                 }`}
               >
                 {isEditing ? (
@@ -568,7 +568,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
                         onChange={(e) =>
                           setSipDraft((d) => (d ? { ...d, name: e.target.value } : d))
                         }
-                        className="col-span-2 rounded-lg border border-[#cfc7b8] bg-white px-2.5 py-1 text-xs dark:border-[#2a3b35] dark:bg-[#121c19]"
+                        className="col-span-2 rounded-lg border border-line bg-white px-2.5 py-1 text-xs dark:bg-card"
                       />
                       <input
                         type="number"
@@ -577,7 +577,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
                         onChange={(e) =>
                           setSipDraft((d) => (d ? { ...d, monthlyAmount: e.target.value } : d))
                         }
-                        className="rounded-lg border border-[#cfc7b8] bg-white px-2.5 py-1 text-xs dark:border-[#2a3b35] dark:bg-[#121c19]"
+                        className="rounded-lg border border-line bg-white px-2.5 py-1 text-xs dark:bg-card"
                       />
                       <input
                         type="number"
@@ -588,7 +588,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
                             d ? { ...d, expectedAnnualReturnPct: e.target.value } : d
                           )
                         }
-                        className="rounded-lg border border-[#cfc7b8] bg-white px-2.5 py-1 text-xs dark:border-[#2a3b35] dark:bg-[#121c19]"
+                        className="rounded-lg border border-line bg-white px-2.5 py-1 text-xs dark:bg-card"
                       />
                     </div>
                     <div className="flex justify-end gap-2">
@@ -598,14 +598,14 @@ export const InvestmentPortfolioSection: React.FC = () => {
                           setEditingSipId(null);
                           setSipDraft(null);
                         }}
-                        className="rounded-lg border border-[#bfc9c3]/60 px-2.5 py-1 text-xs font-semibold text-[#404944] dark:border-[#2a3b35] dark:text-[#bfc9c3]"
+                        className="rounded-lg border border-line px-2.5 py-1 text-xs font-semibold text-muted"
                       >
                         {t('layout.cancel')}
                       </button>
                       <button
                         type="button"
                         onClick={() => saveEditSip(sip)}
-                        className="rounded-lg bg-[#064E3B] px-3 py-1 text-xs font-semibold text-white hover:bg-[#043D2E]"
+                        className="rounded-lg bg-primary px-3 py-1 text-xs font-semibold text-white hover:bg-primary-hover"
                       >
                         {t('common.save')}
                       </button>
@@ -615,10 +615,10 @@ export const InvestmentPortfolioSection: React.FC = () => {
                   <>
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <div className="text-sm font-bold text-[#18201d] dark:text-white">
+                        <div className="text-sm font-bold text-ink dark:text-white">
                           {entityText(sip.name)}
                         </div>
-                        <div className="text-[11px] text-[#404944]">
+                        <div className="text-[11px] text-muted">
                           {t('sip.lineMeta', {
                             day: sip.dayOfMonth,
                             fromAcc: accName(fromAcc),
@@ -627,12 +627,12 @@ export const InvestmentPortfolioSection: React.FC = () => {
                           })}
                         </div>
                       </div>
-                      <span className="font-numeric text-sm font-bold text-[#10B981] dark:text-emerald-400">
+                      <span className="font-numeric text-sm font-bold text-accent-ink dark:text-emerald-400">
                         {formatMoney(sip.monthlyAmount, fromAcc?.currency ?? baseCurrency, privacyMode)}
                       </span>
                     </div>
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#bfc9c3]/60/70 pt-2.5 dark:border-[#2a3b35]">
-                      <span className="text-[11px] text-[#404944]">
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-2.5 dark:border-line">
+                      <span className="text-[11px] text-muted">
                         {sip.lastInvestedDate
                           ? t('sip.lastInvested', { date: sip.lastInvestedDate })
                           : t('sip.notInvestedYet')}
@@ -641,7 +641,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => startEditSip(sip)}
-                          className="rounded p-1 text-[#5a635e] hover:bg-white hover:text-[#0F766E] dark:hover:bg-[#1b2925]"
+                          className="rounded p-1 text-muted hover:bg-white hover:text-accent-ink dark:hover:bg-surface-low"
                           aria-label={t('sip.editAria', { name: sip.name })}
                         >
                           <Edit3 className="h-3.5 w-3.5" />
@@ -649,7 +649,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => upsertSip({ ...sip, isActive: !sip.isActive })}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#bfc9c3]/60 bg-white px-2 py-1 text-[11px] font-semibold text-[#404944] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-[#bfc9c3]"
+                          className="inline-flex items-center gap-1 rounded-lg border border-line bg-white px-2 py-1 text-[11px] font-semibold text-muted dark:bg-card"
                         >
                           {sip.isActive ? (
                             <>
@@ -664,7 +664,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => recordSipInstallment(sip.id)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#064E3B] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#043D2E]"
+                          className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-primary-hover"
                         >
                           <CheckCircle2 className="h-3 w-3" />
                           {t('sip.investNow')}
@@ -672,7 +672,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => deleteSip(sip.id)}
-                          className="rounded p-1 text-[#5a635e] hover:text-[#ba1a1a]"
+                          className="rounded p-1 text-muted hover:text-expense"
                           aria-label={t('sip.deleteAria', { name: sip.name })}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -689,7 +689,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
         {/* Add SIP Form */}
         <form
           onSubmit={handleAddSip}
-          className="mt-4 grid grid-cols-1 gap-2 border-t border-[#e6dfd2] pt-4 sm:grid-cols-7 dark:border-[#24342f]"
+          className="mt-4 grid grid-cols-1 gap-2 border-t border-line-subtle pt-4 sm:grid-cols-7"
         >
           <input
             type="text"
@@ -697,7 +697,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
             value={sipName}
             onChange={(e) => setSipName(e.target.value)}
             placeholder={t('sip.namePlaceholder')}
-            className="rounded-xl border border-[#cfc7b8] px-3 py-1.5 text-xs sm:col-span-2 dark:border-[#2a3b35] dark:bg-[#15211e]"
+            className="rounded-xl border border-line px-3 py-1.5 text-xs sm:col-span-2 dark:bg-card"
           />
           <input
             type="number"
@@ -706,7 +706,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
             value={sipAmount}
             onChange={(e) => setSipAmount(e.target.value)}
             placeholder={t('sip.monthlyAmtPlaceholder')}
-            className="rounded-xl border border-[#cfc7b8] px-2.5 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+            className="rounded-xl border border-line px-2.5 py-1.5 text-xs dark:bg-card"
           />
           <input
             type="number"
@@ -714,12 +714,12 @@ export const InvestmentPortfolioSection: React.FC = () => {
             value={sipApr}
             onChange={(e) => setSipApr(e.target.value)}
             placeholder={t('sip.aprPlaceholder')}
-            className="rounded-xl border border-[#cfc7b8] px-2.5 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+            className="rounded-xl border border-line px-2.5 py-1.5 text-xs dark:bg-card"
           />
           <select
             value={sipFromAcc}
             onChange={(e) => setSipFromAcc(e.target.value)}
-            className="rounded-xl border border-[#cfc7b8] px-2 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+            className="rounded-xl border border-line px-2 py-1.5 text-xs dark:bg-card"
           >
             {state.accounts
               .filter((a) => !a.isArchived)
@@ -732,7 +732,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
           <select
             value={sipHoldingId}
             onChange={(e) => setSipHoldingId(e.target.value)}
-            className="rounded-xl border border-[#cfc7b8] px-2 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+            className="rounded-xl border border-line px-2 py-1.5 text-xs dark:bg-card"
           >
             <option value="">{t('sip.noHoldingLink')}</option>
             {(state.investments ?? []).map((inv) => (
@@ -743,7 +743,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
           </select>
           <button
             type="submit"
-            className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#064E3B] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#043D2E]"
+            className="inline-flex items-center justify-center gap-1 rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-hover"
           >
             <Plus className="h-3.5 w-3.5" />
             {t('sip.addSipBtn')}
@@ -755,27 +755,27 @@ export const InvestmentPortfolioSection: React.FC = () => {
       <div className="wdw-card p-5">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h3 className="text-base font-bold text-[#18201d] dark:text-white">{t('proj.title')}</h3>
-            <p className="text-xs text-[#404944] dark:text-[#a2ada7]">{t('proj.subtitle')}</p>
+            <h3 className="text-base font-bold text-ink dark:text-white">{t('proj.title')}</h3>
+            <p className="text-xs text-muted">{t('proj.subtitle')}</p>
           </div>
           <div className="grid grid-cols-3 gap-3 text-right">
             <div>
-              <div className="text-[11px] text-[#404944]">
+              <div className="text-[11px] text-muted">
                 {t('proj.finalCorpus', { y: projYears })}
               </div>
-              <div className="font-numeric text-base font-bold text-[#10B981] dark:text-emerald-400">
+              <div className="font-numeric text-base font-bold text-accent-ink dark:text-emerald-400">
                 {formatMoney(projection.finalValue, baseCurrency, privacyMode)}
               </div>
             </div>
             <div>
-              <div className="text-[11px] text-[#404944]">{t('proj.totalInvested')}</div>
-              <div className="font-numeric text-base font-bold text-[#18201d] dark:text-[#f2f5f3]">
+              <div className="text-[11px] text-muted">{t('proj.totalInvested')}</div>
+              <div className="font-numeric text-base font-bold text-ink">
                 {formatMoney(projection.totalContributed, baseCurrency, privacyMode)}
               </div>
             </div>
             <div>
-              <div className="text-[11px] text-[#404944]">{t('proj.estGains')}</div>
-              <div className="font-numeric text-base font-bold text-[#0F766E] dark:text-[#6ac0b6]">
+              <div className="text-[11px] text-muted">{t('proj.estGains')}</div>
+              <div className="font-numeric text-base font-bold text-accent-ink">
                 +{formatMoney(projection.totalGains, baseCurrency, privacyMode)}{' '}
                 <span className="text-[11px]">
                   ({t('proj.multiple', { m: projection.wealthMultiple })})
@@ -785,7 +785,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
           </div>
         </div>
 
-        <div className="mb-4 grid grid-cols-1 gap-4 rounded-xl bg-[#f2ede3] p-3.5 sm:grid-cols-2 lg:grid-cols-4 dark:bg-[#1b2925]">
+        <div className="mb-4 grid grid-cols-1 gap-4 rounded-xl bg-surface-low p-3.5 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <label htmlFor="proj-years-slider" className="mb-1 block text-xs font-semibold">
               {t('proj.yearsLabel', { y: projYears })}

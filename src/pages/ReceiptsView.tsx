@@ -99,10 +99,10 @@ export const ReceiptsView: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-editorial text-2xl font-semibold tracking-tight text-[#003527] sm:text-[32px] sm:leading-[40px] dark:text-[#f2f5f3]">
+          <h1 className="font-editorial text-2xl font-semibold tracking-tight text-primary-ink sm:text-[32px] sm:leading-[40px] dark:text-ink">
             {t('rcpt.title')}
           </h1>
-          <p className="text-sm text-[#404944] dark:text-[#a2ada7]">
+          <p className="text-sm text-muted">
             {t('rcpt.subtitlePrefix')}{' '}
             <span className="font-semibold">
               {storageEngine === 'indexeddb' ? t('rcpt.engineIdb') : t('rcpt.engineFallback')}
@@ -115,30 +115,30 @@ export const ReceiptsView: React.FC = () => {
       {/* Vault Stats */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="wdw-card p-4">
-          <div className="flex items-center justify-between text-xs font-semibold text-[#404944]">
+          <div className="flex items-center justify-between text-xs font-semibold text-muted">
             <span>{t('rcpt.archivedCount')}</span>
-            <FileImage className="h-4 w-4 text-[#0F766E]" />
+            <FileImage className="h-4 w-4 text-accent-ink" />
           </div>
-          <div className="mt-1 text-2xl font-bold text-[#18201d] dark:text-white">
+          <div className="mt-1 text-2xl font-bold text-ink dark:text-white">
             {records.length}
           </div>
         </div>
 
         <div className="wdw-card p-4">
-          <div className="flex items-center justify-between text-xs font-semibold text-[#404944]">
+          <div className="flex items-center justify-between text-xs font-semibold text-muted">
             <span>{t('rcpt.storageUsed')}</span>
             <HardDrive className="h-4 w-4 text-emerald-500" />
           </div>
-          <div className="mt-1 text-2xl font-bold text-[#18201d] dark:text-white">
+          <div className="mt-1 text-2xl font-bold text-ink dark:text-white">
             {formatBytes(totalBytes)}
           </div>
         </div>
 
         <div className="wdw-card p-4">
-          <div className="text-xs font-semibold text-[#404944]">
+          <div className="text-xs font-semibold text-muted">
             {t('rcpt.missingHighSpend')}
           </div>
-          <div className="mt-1 text-2xl font-bold text-[#D97706] dark:text-amber-400">
+          <div className="mt-1 text-2xl font-bold text-warn dark:text-amber-400">
             {missingHighSpendCount}
           </div>
         </div>
@@ -146,7 +146,7 @@ export const ReceiptsView: React.FC = () => {
 
       {/* Controls */}
       <div className="flex flex-wrap items-center justify-between gap-3 wdw-card p-4">
-        <div className="flex gap-1 rounded-xl bg-[#e8e1d5] p-1 dark:bg-[#15211e]">
+        <div className="flex gap-1 rounded-xl bg-surface-low p-1 dark:bg-card">
           {(
             [
               ['with', t('rcpt.tabWith')],
@@ -160,8 +160,8 @@ export const ReceiptsView: React.FC = () => {
               onClick={() => setFilterMode(mode)}
               className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                 filterMode === mode
-                  ? 'bg-white text-[#0F766E] shadow-2xs dark:bg-slate-700 dark:text-white'
-                  : 'text-[#404944] hover:text-[#18201d] dark:text-[#bfc9c3]'
+                  ? 'bg-white text-accent-ink shadow-2xs dark:bg-slate-700 dark:text-white'
+                  : 'text-muted hover:text-ink'
               }`}
             >
               {label}
@@ -170,25 +170,25 @@ export const ReceiptsView: React.FC = () => {
         </div>
 
         <div className="relative w-full sm:w-72">
-          <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-[#5a635e]" />
+          <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-muted" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('rcpt.searchPlaceholder')}
-            className="w-full rounded-xl border border-[#bfc9c3]/60 bg-[#f2ede3] py-2 pr-3 pl-9 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+            className="w-full rounded-xl border border-line bg-surface-low py-2 pr-3 pl-9 text-xs dark:bg-card"
           />
         </div>
       </div>
 
       {/* Grid */}
       {visibleTxs.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#cfc7b8] bg-white p-10 text-center dark:border-[#2a3b35] dark:bg-[#121c19]">
-          <FileImage className="mx-auto mb-2 h-8 w-8 text-[#5a635e]" />
-          <p className="text-sm font-semibold text-[#18201d] dark:text-[#f2f5f3]">
+        <div className="rounded-2xl border border-dashed border-line bg-white p-10 text-center dark:bg-card">
+          <FileImage className="mx-auto mb-2 h-8 w-8 text-muted" />
+          <p className="text-sm font-semibold text-ink">
             {t('rcpt.emptyTitle')}
           </p>
-          <p className="mt-1 text-xs text-[#404944]">
+          <p className="mt-1 text-xs text-muted">
             {t('rcpt.emptySub')}
           </p>
         </div>
@@ -208,7 +208,7 @@ export const ReceiptsView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => openReceiptPreview(tx.id)}
-                      className="group relative h-44 w-full overflow-hidden bg-[#e8e1d5] dark:bg-[#15211e]"
+                      className="group relative h-44 w-full overflow-hidden bg-surface-low dark:bg-card"
                     >
                       <img
                         src={rec.dataUrl}
@@ -221,7 +221,7 @@ export const ReceiptsView: React.FC = () => {
                       </span>
                     </button>
                   ) : (
-                    <div className="flex h-28 items-center justify-center bg-[#f2ede3] text-xs text-[#5a635e] dark:bg-[#1b2925]">
+                    <div className="flex h-28 items-center justify-center bg-surface-low text-xs text-muted">
                       {rec ? rec.fileName : t('rcpt.noReceiptAttached')}
                     </div>
                   )}
@@ -229,25 +229,25 @@ export const ReceiptsView: React.FC = () => {
                   <div className="p-4">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <h2 className="truncate text-sm font-bold text-[#18201d] dark:text-white">
+                        <h2 className="truncate text-sm font-bold text-ink dark:text-white">
                           {tx.merchant}
                         </h2>
-                        <p className="text-xs text-[#404944]">
+                        <p className="text-xs text-muted">
                           {tx.date} • {mem?.avatar} {memName(mem)}
                         </p>
                       </div>
-                      <span className="shrink-0 font-numeric text-sm font-bold text-[#18201d] dark:text-white">
+                      <span className="shrink-0 font-numeric text-sm font-bold text-ink dark:text-white">
                         {formatMoney(tx.amount, tx.currency, state.settings.privacyMode)}
                       </span>
                     </div>
 
-                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#e6dfd2] pt-3 dark:border-[#24342f]">
+                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-line-subtle pt-3">
                       {tx.receiptId ? (
                         <>
                           <button
                             type="button"
                             onClick={() => openReceiptPreview(tx.id)}
-                            className="inline-flex items-center gap-1 rounded-lg bg-[#f2ede3] px-2.5 py-1.5 text-xs font-semibold text-[#064E3B] hover:bg-[#9cf2e8]/45 dark:bg-[#004d47]/40 dark:text-[#9cf2e8]"
+                            className="inline-flex items-center gap-1 rounded-lg bg-surface-low px-2.5 py-1.5 text-xs font-semibold text-accent-ink hover:bg-accent-soft dark:bg-primary/40"
                           >
                             <Eye className="h-3.5 w-3.5" />
                             {t('rcpt.inspect')}
@@ -255,14 +255,14 @@ export const ReceiptsView: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => void removeReceiptFromTransaction(tx.id)}
-                            className="inline-flex items-center gap-1 rounded-lg p-1.5 text-xs text-[#5a635e] hover:text-[#ba1a1a]"
+                            className="inline-flex items-center gap-1 rounded-lg p-1.5 text-xs text-muted hover:text-expense"
                             aria-label={t('rcpt.removeReceipt', { merchant: tx.merchant })}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         </>
                       ) : (
-                        <label className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#cfc7b8] py-1.5 text-xs font-semibold text-[#404944] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:text-[#bfc9c3] dark:hover:bg-[#1b2925]">
+                        <label className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-line py-1.5 text-xs font-semibold text-muted hover:bg-surface-low">
                           <Upload className="h-3.5 w-3.5" />
                           {t('rcpt.attachReceipt')}
                           <input
@@ -285,7 +285,7 @@ export const ReceiptsView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setVisibleLimit((n) => n + 12)}
-                className="rounded-xl border border-[#bfc9c3]/60 bg-white px-4 py-2 text-xs font-semibold text-[#18201d] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:bg-[#121c19] dark:text-[#f2f5f3] dark:hover:bg-[#1b2925]"
+                className="rounded-xl border border-line bg-white px-4 py-2 text-xs font-semibold text-ink hover:bg-surface-low dark:bg-card"
               >
                 {t('rcpt.loadMore', { count: visibleTxs.length - visibleLimit })}
               </button>

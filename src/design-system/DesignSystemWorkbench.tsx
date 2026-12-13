@@ -72,7 +72,7 @@ export const DesignSystemWorkbench: React.FC<{ onBack?: () => void }> = ({ onBac
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e6dfd2] pb-4 dark:border-[#24342f]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle pb-4">
         <div>
           <div className="flex items-center gap-2">
             <DsBadge tone="emerald">
@@ -81,10 +81,10 @@ export const DesignSystemWorkbench: React.FC<{ onBack?: () => void }> = ({ onBac
             </DsBadge>
             <DsBadge tone="teal">WCAG AA Verified</DsBadge>
           </div>
-          <h1 className="font-editorial mt-2 text-2xl font-semibold text-[#003527] sm:text-3xl dark:text-[#f2f5f3]">
+          <h1 className="font-editorial mt-2 text-2xl font-semibold text-primary-ink sm:text-3xl dark:text-ink">
             Component Storybook & Virtualization Workbench
           </h1>
-          <p className="mt-1 text-xs text-[#4a544f] dark:text-[#b7c4be]">
+          <p className="mt-1 text-xs text-muted">
             Interactive specification of shared WDW editorial primitives, tokens, and 60fps
             high-volume ledger rendering.
           </p>
@@ -104,8 +104,8 @@ export const DesignSystemWorkbench: React.FC<{ onBack?: () => void }> = ({ onBac
             onClick={() => setActiveStory(tab.id)}
             className={`min-h-[40px] rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
               activeStory === tab.id
-                ? 'bg-[#003527] text-white dark:bg-[#064E3B] dark:text-[#b0f0d6]'
-                : 'bg-[#f2ede3] text-[#18201d] hover:bg-[#e6dfd2] dark:bg-[#15211e] dark:text-[#bfc9c3]'
+                ? 'bg-primary text-white dark:bg-primary dark:text-accent-ink'
+                : 'bg-surface-low text-ink hover:bg-surface-high dark:bg-card dark:text-muted'
             }`}
           >
             {tab.label}
@@ -116,7 +116,7 @@ export const DesignSystemWorkbench: React.FC<{ onBack?: () => void }> = ({ onBac
       {activeStory === 'buttons' && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <DsCard className="space-y-4 lg:col-span-5">
-            <h2 className="font-editorial text-lg font-semibold text-[#003527] dark:text-[#f2f5f3]">
+            <h2 className="font-editorial text-lg font-semibold text-primary-ink dark:text-ink">
               Story Controls
             </h2>
             <DsInput
@@ -161,7 +161,7 @@ export const DesignSystemWorkbench: React.FC<{ onBack?: () => void }> = ({ onBac
 
           <DsCard tone="ruled" className="space-y-6 lg:col-span-7">
             <div>
-              <p className="label-caps mb-3 text-[11px] font-semibold text-[#4a544f]">
+              <p className="label-caps mb-3 text-[11px] font-semibold text-muted">
                 Interactive Preview
               </p>
               <div className="flex flex-wrap items-center gap-3">
@@ -175,7 +175,7 @@ export const DesignSystemWorkbench: React.FC<{ onBack?: () => void }> = ({ onBac
               </div>
             </div>
             <div>
-              <p className="label-caps mb-3 text-[11px] font-semibold text-[#4a544f]">
+              <p className="label-caps mb-3 text-[11px] font-semibold text-muted">
                 All Semantic Badges
               </p>
               <div className="flex flex-wrap gap-2">
@@ -193,7 +193,7 @@ export const DesignSystemWorkbench: React.FC<{ onBack?: () => void }> = ({ onBac
       {activeStory === 'forms' && (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           <DsCard className="space-y-4">
-            <h2 className="font-editorial text-lg font-semibold text-[#003527] dark:text-[#f2f5f3]">
+            <h2 className="font-editorial text-lg font-semibold text-primary-ink dark:text-ink">
               Accessible Form Controls
             </h2>
             <DsInput
@@ -212,7 +212,7 @@ export const DesignSystemWorkbench: React.FC<{ onBack?: () => void }> = ({ onBac
           </DsCard>
 
           <DsCard className="space-y-4">
-            <h2 className="font-editorial text-lg font-semibold text-[#003527] dark:text-[#f2f5f3]">
+            <h2 className="font-editorial text-lg font-semibold text-primary-ink dark:text-ink">
               Skeleton & Empty States
             </h2>
             <DsSkeleton className="h-8 w-2/3" />
@@ -228,7 +228,7 @@ export const DesignSystemWorkbench: React.FC<{ onBack?: () => void }> = ({ onBac
             title="Accessible Ledger Modal"
             onClose={() => setModalOpen(false)}
           >
-            <p className="text-xs text-[#4a544f] dark:text-[#b7c4be]">
+            <p className="text-xs text-muted">
               Press Escape or click Close to dismiss. Includes ARIA dialog semantics and 36px+
               target sizing.
             </p>
@@ -280,10 +280,10 @@ export const DesignSystemWorkbench: React.FC<{ onBack?: () => void }> = ({ onBac
         <DsCard className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="font-editorial text-lg font-semibold text-[#003527] dark:text-[#f2f5f3]">
+              <h2 className="font-editorial text-lg font-semibold text-primary-ink dark:text-ink">
                 60fps VirtualList Stress Harness ({rowCount.toLocaleString('en-IN')} Entries)
               </h2>
-              <p className="text-xs text-[#4a544f] dark:text-[#b7c4be]">
+              <p className="text-xs text-muted">
                 Only ~20 visible DOM nodes are mounted at any scroll offset.
               </p>
             </div>
@@ -307,19 +307,19 @@ export const DesignSystemWorkbench: React.FC<{ onBack?: () => void }> = ({ onBac
             viewportHeight={440}
             getKey={(r) => r.id}
             ariaLabel="Design system 10k benchmark list"
-            className="rounded-xl border border-[#e6dfd2] bg-white dark:border-[#24342f] dark:bg-[#121c19]"
+            className="rounded-xl border border-line-subtle bg-white dark:bg-card"
             renderItem={(row) => (
-              <div className="flex h-[52px] items-center justify-between border-b border-[#e6dfd2]/70 px-4 text-xs dark:border-[#24342f]">
+              <div className="flex h-[52px] items-center justify-between border-b border-line-subtle/70 px-4 text-xs dark:border-line-subtle">
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="font-numeric text-[#4a544f] dark:text-[#b7c4be]">{row.date}</span>
-                  <span className="truncate font-semibold text-[#18201d] dark:text-white">
+                  <span className="font-numeric text-muted">{row.date}</span>
+                  <span className="truncate font-semibold text-ink dark:text-white">
                     {row.merchant}
                   </span>
                   <DsBadge tone="neutral">{row.category}</DsBadge>
                 </div>
                 <span
                   className={`font-numeric font-bold ${
-                    row.isIncome ? 'text-[#059669]' : 'text-[#18201d] dark:text-white'
+                    row.isIncome ? 'text-accent-ink' : 'text-ink dark:text-white'
                   }`}
                 >
                   {row.amountFormatted}
@@ -333,25 +333,25 @@ export const DesignSystemWorkbench: React.FC<{ onBack?: () => void }> = ({ onBac
       {activeStory === 'tokens' && (
         <DsCard className="space-y-4">
           <div className="flex items-center gap-2">
-            <Palette className="h-4 w-4 text-[#003527] dark:text-[#8fd3bb]" />
-            <h2 className="font-editorial text-lg font-semibold text-[#003527] dark:text-[#f2f5f3]">
+            <Palette className="h-4 w-4 text-primary-ink dark:text-accent-ink" />
+            <h2 className="font-editorial text-lg font-semibold text-primary-ink dark:text-ink">
               Warm Archival Ledger Tokens
             </h2>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              { name: 'Paper Base', hex: '#F7F4EE', swatch: 'bg-[#f7f4ee]' },
-              { name: 'Forest Ink', hex: '#003527', swatch: 'bg-[#003527]' },
-              { name: 'Emerald Accent', hex: '#064E3B', swatch: 'bg-[#064E3B]' },
-              { name: 'Mint Highlight', hex: '#B0F0D6', swatch: 'bg-[#b0f0d6]' },
+              { name: 'Paper Base', hex: '#F7F4EE', swatch: 'bg-surface' },
+              { name: 'Forest Ink', hex: '#003527', swatch: 'bg-primary' },
+              { name: 'Emerald Accent', hex: '#064E3B', swatch: 'bg-primary' },
+              { name: 'Mint Highlight', hex: '#B0F0D6', swatch: 'bg-accent-soft' },
             ].map((tok) => (
               <div
                 key={tok.name}
-                className="rounded-xl border border-[#e6dfd2] p-3 dark:border-[#24342f]"
+                className="rounded-xl border border-line-subtle p-3"
               >
                 <div className={`h-10 w-full rounded-lg border border-black/10 ${tok.swatch}`} />
                 <p className="mt-2 text-xs font-bold">{tok.name}</p>
-                <p className="font-numeric text-[11px] text-[#4a544f] dark:text-[#b7c4be]">
+                <p className="font-numeric text-[11px] text-muted">
                   {tok.hex}
                 </p>
               </div>

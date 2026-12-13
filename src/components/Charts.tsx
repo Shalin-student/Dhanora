@@ -25,34 +25,34 @@ export const CashflowChart: React.FC<{
   return (
     <div className="w-full">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-4 text-xs font-medium text-[#404944] dark:text-[#bfc9c3]">
+        <div className="flex items-center gap-4 text-xs font-medium text-muted">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#064E3B] dark:bg-[#10B981]" />
+            <span className="h-2.5 w-2.5 rounded-sm bg-primary dark:bg-accent" />
             {t('charts.income')}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#D97706]" />
+            <span className="h-2.5 w-2.5 rounded-sm bg-warn-line" />
             {t('charts.expenses')}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="rounded bg-[#e8e1d5] px-1 text-[10px] font-bold text-[#18201d] dark:bg-[#24342f] dark:text-[#f2f5f3]">
+            <span className="rounded bg-surface-low px-1 text-[10px] font-bold text-ink dark:bg-surface-high">
               {t('charts.net')}
             </span>
             {t('charts.netCashflowTop')}
           </span>
         </div>
         {hoveredIdx !== null && data[hoveredIdx] && (
-          <div className="font-numeric rounded-lg border border-[#bfc9c3]/60 bg-[#f2ede3] px-2.5 py-1 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]">
+          <div className="font-numeric rounded-lg border border-line bg-surface-low px-2.5 py-1 text-xs dark:bg-card">
             <span className="font-semibold">{data[hoveredIdx].label}:</span>{' '}
-            <span className="text-[#10B981]">
+            <span className="text-accent-ink">
               +{formatMoney(data[hoveredIdx].income, currency, privacyMode)}
             </span>{' '}
             /{' '}
-            <span className="text-[#D97706]">
+            <span className="text-warn">
               -{formatMoney(data[hoveredIdx].expense, currency, privacyMode)}
             </span>{' '}
             ({t('charts.net')}{' '}
-            <span className="font-semibold text-[#0F766E] dark:text-[#6ac0b6]">
+            <span className="font-semibold text-accent-ink">
               {formatMoney(data[hoveredIdx].net, currency, privacyMode)}
             </span>
             )
@@ -76,25 +76,25 @@ export const CashflowChart: React.FC<{
               onMouseEnter={() => setHoveredIdx(idx)}
               onMouseLeave={() => setHoveredIdx(null)}
               className={`group flex h-full flex-col items-center justify-end rounded-xl p-1.5 transition ${
-                isHovered ? 'bg-[#f2ede3] dark:bg-[#1b2925]' : ''
+                isHovered ? 'bg-surface-low' : ''
               }`}
             >
-              <div className="font-numeric mb-1 text-[10px] font-semibold text-[#404944] dark:text-[#bfc9c3]">
+              <div className="font-numeric mb-1 text-[10px] font-semibold text-muted">
                 {formatMoney(point.net, currency, privacyMode, true)}
               </div>
               <div className="flex h-40 w-full items-end justify-center gap-1.5">
                 <div
-                  className="w-3.5 rounded-t-md bg-[#064E3B] transition-all duration-300 group-hover:bg-[#10B981] sm:w-5 dark:bg-[#10B981]"
+                  className="w-3.5 rounded-t-md bg-primary transition-all duration-300 group-hover:bg-accent sm:w-5 dark:bg-accent"
                   style={{ height: `${Math.max(incPct, 4)}%` }}
                   title={`${t('charts.income')}: ${formatMoney(point.income, currency, privacyMode)}`}
                 />
                 <div
-                  className="w-3.5 rounded-t-md bg-[#D97706]/90 transition-all duration-300 group-hover:bg-[#fe932c] sm:w-5"
+                  className="w-3.5 rounded-t-md bg-warn-line/90 transition-all duration-300 group-hover:bg-warn-line sm:w-5"
                   style={{ height: `${Math.max(expPct, 4)}%` }}
                   title={`${t('charts.expenses')}: ${formatMoney(point.expense, currency, privacyMode)}`}
                 />
               </div>
-              <span className="mt-2 text-xs font-medium text-[#404944] dark:text-[#bfc9c3]">
+              <span className="mt-2 text-xs font-medium text-muted">
                 {point.label}
               </span>
             </div>
@@ -187,14 +187,14 @@ export const CategoryDonutChart: React.FC<{
           })}
         </svg>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-3 text-center">
-          <span className="text-[11px] leading-tight font-medium text-[#404944] dark:text-[#bfc9c3]">
+          <span className="text-[11px] leading-tight font-medium text-muted">
             {activeSlice ? activeSlice.label : resolvedCenter}
           </span>
-          <span className="font-numeric mt-0.5 text-sm font-bold text-[#18201d] dark:text-white">
+          <span className="font-numeric mt-0.5 text-sm font-bold text-ink dark:text-white">
             {formatMoney(activeSlice ? activeSlice.value : total, currency, privacyMode, true)}
           </span>
           {activeSlice && total > 0 && (
-            <span className="font-numeric text-[11px] font-semibold text-[#0F766E] dark:text-[#6ac0b6]">
+            <span className="font-numeric text-[11px] font-semibold text-accent-ink">
               {Math.round((activeSlice.value / total) * 100)}%
             </span>
           )}
@@ -203,7 +203,7 @@ export const CategoryDonutChart: React.FC<{
 
       <div className="w-full min-w-0 flex-1 space-y-1">
         {nonZero.length === 0 ? (
-          <p className="text-sm text-[#4a544f] dark:text-[#b7c4be]">
+          <p className="text-sm text-muted">
             {t('charts.noExpenses')}
           </p>
         ) : (
@@ -220,8 +220,8 @@ export const CategoryDonutChart: React.FC<{
                 onMouseLeave={() => setHoveredId(null)}
                 className={`flex min-h-[42px] w-full items-center justify-between gap-2.5 rounded-lg border-l-[3px] px-2.5 py-2 text-left text-xs transition ${
                   isSelected
-                    ? 'border-l-[#d97706] bg-[#FEF3C7]/85 font-semibold text-[#78350F] ring-1 ring-[#d97706]/35 dark:bg-[#904d00]/30 dark:text-[#fde68a] dark:ring-[#f59e0b]/40'
-                    : 'border-l-transparent hover:bg-[#f7f4ee] dark:hover:bg-[#1b2925]'
+                    ? 'border-l-warn-line bg-warn-soft font-semibold text-warn ring-1 ring-warn-line/35 dark:ring-warn-line/40'
+                    : 'border-l-transparent hover:bg-surface dark:hover:bg-surface-low'
                 }`}
               >
                 <span className="flex min-w-0 items-center gap-2">
@@ -229,16 +229,16 @@ export const CategoryDonutChart: React.FC<{
                     className="h-2.5 w-2.5 shrink-0 rounded-full"
                     style={{ backgroundColor: slice.color }}
                   />
-                  <span className="whitespace-normal break-words leading-snug font-medium text-[#18201d] dark:text-[#f2f5f3]">
+                  <span className="whitespace-normal break-words leading-snug font-medium text-ink">
                     {slice.icon ? `${slice.icon} ` : ''}
                     {slice.label}
                   </span>
                 </span>
                 <span className="flex shrink-0 items-center gap-2">
-                  <span className="font-numeric text-right font-semibold text-[#18201d] dark:text-white">
+                  <span className="font-numeric text-right font-semibold text-ink dark:text-white">
                     {formatMoney(slice.value, currency, privacyMode)}
                   </span>
-                  <span className="font-numeric w-8 text-right text-[#4a544f] dark:text-[#b7c4be]">
+                  <span className="font-numeric w-8 text-right text-muted">
                     {pct}%
                   </span>
                 </span>
@@ -301,7 +301,7 @@ export const CashflowForecastChart: React.FC<{
           <span>{points[points.length - 1].label}</span>
         </div>
         {activePoint ? (
-          <div className="font-numeric rounded-lg border border-[#0F766E]/30 bg-[#9cf2e8]/30 px-2.5 py-1 text-xs font-semibold text-[#003430] dark:border-[#0F766E] dark:bg-[#004d47]/50 dark:text-[#9cf2e8]">
+          <div className="font-numeric rounded-lg border border-accent-line/30 bg-accent-soft px-2.5 py-1 text-xs font-semibold text-primary-ink dark:border-accent-line dark:bg-primary/50 dark:text-accent-ink">
             {activePoint.label}: {formatMoney(activePoint.balance, currency, privacyMode)}
             {activePoint.events.length > 0 && (
               <span className="ml-1.5 font-normal">
@@ -310,7 +310,7 @@ export const CashflowForecastChart: React.FC<{
             )}
           </div>
         ) : (
-          <span className="text-[11px] text-[#5a635e]">
+          <span className="text-[11px] text-muted">
             {t('charts.hoverForecast')}
           </span>
         )}
@@ -421,23 +421,23 @@ export const NetWorthHistoryChart: React.FC<{
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-4 text-[#404944] dark:text-[#bfc9c3]">
+        <div className="flex items-center gap-4 text-muted">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#064E3B] dark:bg-[#80bea6]" />
+            <span className="h-2.5 w-2.5 rounded-full bg-primary dark:bg-accent" />
             {t('charts.netWorth')}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-0.5 w-3.5 bg-[#10B981]" />
+            <span className="h-0.5 w-3.5 bg-accent" />
             {t('charts.assets')}
           </span>
         </div>
         {active && (
-          <div className="font-numeric rounded-lg bg-[#f2ede3] px-2.5 py-1 text-xs font-semibold dark:bg-[#15211e]">
+          <div className="font-numeric rounded-lg bg-surface-low px-2.5 py-1 text-xs font-semibold dark:bg-card">
             {active.label}:{' '}
-            <span className="text-[#064E3B] dark:text-[#b0f0d6]">
+            <span className="text-accent-ink">
               {formatMoney(active.netWorth, currency, privacyMode)}
             </span>{' '}
-            <span className="text-[#404944] dark:text-[#bfc9c3]">
+            <span className="text-muted">
               ({t('charts.assets')} {formatMoney(active.assets, currency, privacyMode, true)})
             </span>
           </div>

@@ -101,11 +101,11 @@ const ViewLoadingFallback: React.FC = () => {
   const { t } = useI18n();
   return (
     <div className="space-y-4 py-4" role="status" aria-label={t('a11y.loadingView')}>
-      <div className="h-8 w-64 animate-pulse rounded-xl bg-[#ebe4d7] dark:bg-[#1b2925]" />
+      <div className="h-8 w-64 animate-pulse rounded-xl bg-surface-low" />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="h-24 animate-pulse rounded-2xl bg-[#ebe4d7] dark:bg-[#1b2925]" />
-        <div className="h-24 animate-pulse rounded-2xl bg-[#ebe4d7] dark:bg-[#1b2925]" />
-        <div className="h-24 animate-pulse rounded-2xl bg-[#ebe4d7] dark:bg-[#1b2925]" />
+        <div className="h-24 animate-pulse rounded-2xl bg-surface-low" />
+        <div className="h-24 animate-pulse rounded-2xl bg-surface-low" />
+        <div className="h-24 animate-pulse rounded-2xl bg-surface-low" />
       </div>
     </div>
   );
@@ -129,7 +129,7 @@ const PinLockScreen: React.FC = () => {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-[#f7f4ee] p-4 text-[#18201d] dark:bg-[#0d1412] dark:text-[#f2f5f3]">
+    <div className="relative flex min-h-screen items-center justify-center bg-surface p-4 text-ink">
       <div className="fixed top-4 right-4">
         <LanguageToggle variant="pill" />
       </div>
@@ -137,15 +137,15 @@ const PinLockScreen: React.FC = () => {
         onSubmit={(e) => void handleSubmit(e)}
         className="wdw-ledger-sheet wdw-ledger-ruled w-full max-w-sm p-6 text-center sm:p-7"
       >
-        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#003527]/10 text-[#003527] dark:bg-[#064E3B]/45 dark:text-[#b0f0d6]">
+        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary-ink dark:bg-primary/45 dark:text-accent-ink">
           <Lock className="h-6 w-6" />
         </div>
-        <h1 className="font-editorial text-xl font-semibold text-[#003527] dark:text-[#f2f5f3]">
+        <h1 className="font-editorial text-xl font-semibold text-primary-ink dark:text-ink">
           {entityText(state.settings.householdName)}
         </h1>
-        <p className="mt-1 text-xs text-[#4a544f] dark:text-[#b7c4be]">{t('lock.prompt')}</p>
+        <p className="mt-1 text-xs text-muted">{t('lock.prompt')}</p>
 
-        {err && <p className="mt-3 text-xs font-semibold text-[#b42318] dark:text-[#fda29b]">{err}</p>}
+        {err && <p className="mt-3 text-xs font-semibold text-expense">{err}</p>}
 
         <input
           type="password"
@@ -157,7 +157,7 @@ const PinLockScreen: React.FC = () => {
           }}
           placeholder={t('lock.placeholder')}
           aria-label={t('lock.ariaInput')}
-          className="font-numeric mt-4 min-h-[44px] w-full rounded-lg border border-[#cfc7b8] bg-white px-4 py-2.5 text-center text-lg font-bold tracking-widest text-[#18201d] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-white"
+          className="font-numeric mt-4 min-h-[44px] w-full rounded-lg border border-line bg-white px-4 py-2.5 text-center text-lg font-bold tracking-widest text-ink dark:bg-card dark:text-white"
           autoFocus
         />
         <button
@@ -183,7 +183,7 @@ const AppContent: React.FC = () => {
 
   if (isDesignSystemRoute) {
     return (
-      <div className="min-h-screen bg-[#f7f4ee] text-[#18201d] dark:bg-[#0d1412] dark:text-[#f2f5f3]">
+      <div className="min-h-screen bg-surface text-ink">
         <Suspense fallback={<ViewLoadingFallback />}>
           <DesignSystemWorkbench
             onBack={() => {

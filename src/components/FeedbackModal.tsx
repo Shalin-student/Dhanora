@@ -56,48 +56,48 @@ export const FeedbackModal: React.FC<{
       role="dialog"
       aria-modal="true"
       aria-label={t('fb.title')}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#18201d]/55 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
     >
       <div className="wdw-card-elevated w-full max-w-md rounded-2xl p-6">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#064E3B]/10 text-[#064E3B] dark:bg-[#064E3B]/40 dark:text-[#b0f0d6]">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-accent-ink dark:bg-primary/40">
               <MessageSquarePlus className="h-4 w-4" />
             </span>
             <div>
-              <h2 className="text-base font-bold text-[#18201d] dark:text-white">
+              <h2 className="text-base font-bold text-ink dark:text-white">
                 {t('fb.title')}
               </h2>
-              <p className="text-[11px] text-[#404944] dark:text-[#bfc9c3]">{t('fb.sub')}</p>
+              <p className="text-[11px] text-muted">{t('fb.sub')}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={handleClose}
             aria-label={t('a11y.closeModal')}
-            className="rounded-lg p-1 text-[#5a635e] hover:bg-[#f2ede3] hover:text-[#18201d] dark:hover:bg-[#1b2925]"
+            className="rounded-lg p-1 text-muted hover:bg-surface-low hover:text-ink"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {submittedRef ? (
-          <div className="mt-4 space-y-3 rounded-xl border border-emerald-200 bg-[#ecfdf5] p-4 dark:border-emerald-900 dark:bg-emerald-950/30">
-            <div className="flex items-center gap-2 text-sm font-bold text-[#064E3B] dark:text-[#b0f0d6]">
+          <div className="mt-4 space-y-3 rounded-xl border border-emerald-200 bg-accent-soft p-4 dark:border-emerald-900 dark:bg-emerald-950/30">
+            <div className="flex items-center gap-2 text-sm font-bold text-accent-ink">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
               <span>
                 {language === 'gu' ? 'તમારો સંદેશ નોંધાઈ ગયો છે' : 'Support case logged'}
               </span>
             </div>
-            <div className="flex items-center justify-between rounded-lg bg-white px-3 py-2 text-xs dark:bg-[#15211e]">
-              <span className="text-[#404944] dark:text-[#bfc9c3]">
+            <div className="flex items-center justify-between rounded-lg bg-white px-3 py-2 text-xs dark:bg-card">
+              <span className="text-muted">
                 {language === 'gu' ? 'સંદર્ભ કોડ' : 'Reference ID'}
               </span>
-              <code className="font-mono font-bold text-[#064E3B] dark:text-[#b0f0d6]">
+              <code className="font-mono font-bold text-accent-ink">
                 {submittedRef}
               </code>
             </div>
-            <p className="text-[11px] leading-relaxed text-[#404944] dark:text-[#bfc9c3]">
+            <p className="text-[11px] leading-relaxed text-muted">
               {language === 'gu'
                 ? 'બેંક ખાતા નંબર, નોમિની અને રસીદની ફાઇલો આપોઆપ સુરક્ષિત રીતે દૂર કરવામાં આવી છે.'
                 : 'Account numbers, IDs, nominee notes, and receipts are automatically redacted before storage.'}
@@ -106,7 +106,7 @@ export const FeedbackModal: React.FC<{
               <button
                 type="button"
                 onClick={() => setSubmittedRef(null)}
-                className="flex-1 rounded-lg border border-[#cfc7b8] px-3 py-2 text-xs font-semibold text-[#18201d] dark:border-[#2a3b35] dark:text-white"
+                className="flex-1 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-ink dark:text-white"
               >
                 {language === 'gu' ? 'બીજો સંદેશ મોકલો' : 'Send another'}
               </button>
@@ -122,20 +122,20 @@ export const FeedbackModal: React.FC<{
         ) : (
           <form onSubmit={(e) => void handleSubmit(e)} className="mt-4 space-y-3.5">
             {err && (
-              <div className="rounded-lg bg-[#ffdad6] px-3 py-2 text-xs font-semibold text-[#93000a]">
+              <div className="rounded-lg bg-expense-soft px-3 py-2 text-xs font-semibold text-expense">
                 {err}
               </div>
             )}
 
             <label className="block text-xs">
-              <span className="mb-1 block font-semibold text-[#18201d] dark:text-[#f2f5f3]">
+              <span className="mb-1 block font-semibold text-ink">
                 {t('fb.catLabel')}
               </span>
               <select
                 aria-label={t('fb.catLabel')}
                 value={category}
                 onChange={(e) => setCategory(e.target.value as typeof category)}
-                className="min-h-[44px] w-full rounded-lg border border-[#cfc7b8] bg-white px-3 py-2 text-xs font-semibold text-[#18201d] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-white"
+                className="min-h-[44px] w-full rounded-lg border border-line bg-white px-3 py-2 text-xs font-semibold text-ink dark:bg-card dark:text-white"
               >
                 <option value="feature">{t('fb.catFeature')}</option>
                 <option value="bug">{t('fb.catBug')}</option>
@@ -151,12 +151,12 @@ export const FeedbackModal: React.FC<{
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder={t('fb.msgPlaceholder')}
                 aria-label={t('fb.msgPlaceholder')}
-                className="w-full rounded-lg border border-[#cfc7b8] bg-white p-3 text-xs text-[#18201d] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-white"
+                className="w-full rounded-lg border border-line bg-white p-3 text-xs text-ink dark:bg-card dark:text-white"
               />
             </label>
 
-            <div className="flex items-start gap-2 rounded-lg bg-[#f6f1e7] px-3 py-2 text-[11px] text-[#404944] dark:bg-[#15211e] dark:text-[#bfc9c3]">
-              <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0F766E]" />
+            <div className="flex items-start gap-2 rounded-lg bg-surface px-3 py-2 text-[11px] text-muted dark:bg-card">
+              <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent-ink" />
               <span>
                 {language === 'gu'
                   ? 'સુરક્ષા: રસીદો, નોમિની માહિતી કે બેંક/કાર્ડ નંબર ક્યારેય મોકલાતા નથી.'
@@ -175,10 +175,10 @@ export const FeedbackModal: React.FC<{
           </form>
         )}
 
-        <div className="mt-4 border-t border-[#e6dfd2] pt-3 text-center dark:border-[#24342f]">
+        <div className="mt-4 border-t border-line-subtle pt-3 text-center">
           <a
             href="mailto:shalinpatel1102@gmail.com?subject=Dhanora%20(%E0%AA%A7%E0%AA%A8%E0%AB%8B%E0%AA%B0%E0%AA%BE)%20Support"
-            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#0F766E] hover:underline dark:text-[#6ac0b6]"
+            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-accent-ink hover:underline"
           >
             <Mail className="h-3 w-3" />
             {t('fb.directMailNote')}

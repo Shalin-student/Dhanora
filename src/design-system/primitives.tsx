@@ -16,7 +16,7 @@ const BUTTON_VARIANTS: Record<DsButtonVariant, string> = {
   secondary: 'wdw-btn-secondary font-semibold',
   quiet: 'wdw-btn-quiet font-semibold',
   danger:
-    'rounded-xl bg-[#ba1a1a] text-white font-semibold hover:bg-[#93000a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ba1a1a] disabled:opacity-50',
+    'rounded-xl bg-expense text-white font-semibold hover:bg-expense focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-expense disabled:opacity-50',
 };
 
 const BUTTON_SIZES: Record<DsButtonSize, string> = {
@@ -60,7 +60,7 @@ export interface DsCardProps extends React.HTMLAttributes<HTMLDivElement> {
 
 const CARD_TONES = {
   default: 'wdw-card',
-  elevated: 'wdw-card-elevated rounded-2xl border border-[#e6dfd2] dark:border-[#24342f]',
+  elevated: 'wdw-card-elevated rounded-2xl border border-line-subtle',
   ruled: 'wdw-ledger-sheet wdw-ledger-ruled',
 };
 
@@ -90,11 +90,11 @@ export interface DsBadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
 }
 
 const BADGE_TONES: Record<DsBadgeTone, string> = {
-  emerald: 'bg-[#b0f0d6]/55 text-[#003527] dark:bg-[#064E3B]/60 dark:text-[#b0f0d6]',
-  teal: 'bg-[#0F766E]/12 text-[#0F766E] dark:bg-[#0F766E]/35 dark:text-[#9cf2e8]',
-  amber: 'bg-[#FEF3C7] text-[#904d00] dark:bg-[#904d00]/40 dark:text-[#fde68a]',
-  danger: 'bg-[#ffdad6] text-[#93000a] dark:bg-rose-950/60 dark:text-rose-200',
-  neutral: 'bg-[#f2ede3] text-[#404944] dark:bg-[#1b2925] dark:text-[#bfc9c3]',
+  emerald: 'bg-accent-soft text-primary-ink dark:bg-primary/60 dark:text-accent-ink',
+  teal: 'bg-primary/12 text-accent-ink dark:bg-primary/35',
+  amber: 'bg-warn-soft text-warn',
+  danger: 'bg-expense-soft text-expense dark:bg-rose-950/60 dark:text-rose-200',
+  neutral: 'bg-surface-low text-muted',
 };
 
 export const DsBadge: React.FC<DsBadgeProps> = ({
@@ -126,7 +126,7 @@ export const DsInput = React.forwardRef<HTMLInputElement, DsInputProps>(
         {label && (
           <label
             htmlFor={inputId}
-            className="block text-xs font-semibold text-[#18201d] dark:text-[#f2f5f3]"
+            className="block text-xs font-semibold text-ink"
           >
             {label}
           </label>
@@ -135,19 +135,19 @@ export const DsInput = React.forwardRef<HTMLInputElement, DsInputProps>(
           ref={ref}
           id={inputId}
           aria-invalid={Boolean(error) || undefined}
-          className={`min-h-[42px] w-full rounded-lg border bg-white px-3 py-2 text-xs text-[#18201d] transition focus:outline-2 focus:outline-[#064E3B] dark:bg-[#15211e] dark:text-white ${
+          className={`min-h-[42px] w-full rounded-lg border bg-white px-3 py-2 text-xs text-ink transition focus:outline-2 focus:outline-accent-line dark:bg-card dark:text-white ${
             error
-              ? 'border-[#ba1a1a] dark:border-rose-500'
-              : 'border-[#cfc7b8] dark:border-[#2a3b35]'
+              ? 'border-expense dark:border-rose-500'
+              : 'border-line'
           } ${className}`.trim()}
           {...rest}
         />
         {error ? (
-          <p role="alert" className="text-[11px] font-medium text-[#ba1a1a] dark:text-rose-300">
+          <p role="alert" className="text-[11px] font-medium text-expense dark:text-rose-300">
             {error}
           </p>
         ) : hint ? (
-          <p className="text-[11px] text-[#4a544f] dark:text-[#b7c4be]">{hint}</p>
+          <p className="text-[11px] text-muted">{hint}</p>
         ) : null}
       </div>
     );
@@ -174,14 +174,14 @@ export const DsSelect: React.FC<DsSelectProps> = ({
       {label && (
         <label
           htmlFor={selectId}
-          className="block text-xs font-semibold text-[#18201d] dark:text-[#f2f5f3]"
+          className="block text-xs font-semibold text-ink"
         >
           {label}
         </label>
       )}
       <select
         id={selectId}
-        className={`min-h-[42px] w-full rounded-lg border border-[#cfc7b8] bg-white px-3 py-2 text-xs text-[#18201d] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-white ${className}`.trim()}
+        className={`min-h-[42px] w-full rounded-lg border border-line bg-white px-3 py-2 text-xs text-ink dark:bg-card dark:text-white ${className}`.trim()}
         {...rest}
       >
         {options.map((opt) => (
@@ -211,24 +211,24 @@ export const DsStatCard: React.FC<DsStatCardProps> = ({
 }) => {
   const valueTone =
     tone === 'positive'
-      ? 'text-[#059669] dark:text-[#6ee7b7]'
+      ? 'text-accent-ink'
       : tone === 'warning'
-        ? 'text-[#904d00] dark:text-[#fde68a]'
-        : 'text-[#003527] dark:text-[#f2f5f3]';
+        ? 'text-warn'
+        : 'text-primary-ink dark:text-ink';
 
   return (
     <DsCard padding="md" className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="label-caps text-[11px] font-semibold text-[#4a544f] dark:text-[#b7c4be]">
+        <span className="label-caps text-[11px] font-semibold text-muted">
           {label}
         </span>
-        {icon && <span className="text-[#064E3B] dark:text-[#8fd3bb]">{icon}</span>}
+        {icon && <span className="text-accent-ink">{icon}</span>}
       </div>
       <div className={`font-numeric text-xl font-bold tracking-tight sm:text-2xl ${valueTone}`}>
         {value}
       </div>
       {deltaLabel && (
-        <div className="text-[11px] font-medium text-[#4a544f] dark:text-[#b7c4be]">
+        <div className="text-[11px] font-medium text-muted">
           {deltaLabel}
         </div>
       )}
@@ -252,13 +252,13 @@ export const DsBanner: React.FC<DsBannerProps> = ({
   action,
 }) => {
   const styles = {
-    info: 'border-[#0F766E]/30 bg-[#f2ede3] text-[#003430] dark:border-[#0F766E]/50 dark:bg-[#15211e] dark:text-[#9cf2e8]',
+    info: 'border-accent-line/30 bg-surface-low text-primary-ink dark:border-accent-line/50 dark:bg-card dark:text-accent-ink',
     success:
-      'border-[#10B981]/35 bg-[#b0f0d6]/30 text-[#003527] dark:border-[#0F766E] dark:bg-[#064E3B]/40 dark:text-[#b0f0d6]',
+      'border-accent-line/35 bg-accent-soft text-primary-ink dark:border-accent-line dark:bg-primary/40 dark:text-accent-ink',
     warning:
-      'border-[#D97706]/35 bg-[#FEF3C7]/80 text-[#78350F] dark:border-amber-700 dark:bg-amber-950/40 dark:text-[#fde68a]',
+      'border-warn-line/35 bg-warn-soft text-warn dark:border-amber-700 dark:bg-amber-950/40',
     error:
-      'border-[#ba1a1a]/35 bg-[#ffdad6]/80 text-[#93000a] dark:border-rose-800 dark:bg-rose-950/45 dark:text-rose-200',
+      'border-expense/35 bg-expense-soft text-expense dark:border-rose-800 dark:bg-rose-950/45 dark:text-rose-200',
   }[tone];
 
   const Icon = {
@@ -314,14 +314,14 @@ export const DsEmptyState: React.FC<DsEmptyStateProps> = ({
 }) => (
   <div className="flex flex-col items-center justify-center px-4 py-10 text-center">
     {icon && (
-      <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#003527]/10 text-[#003527] dark:bg-[#064E3B]/45 dark:text-[#b0f0d6]">
+      <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary-ink dark:bg-primary/45 dark:text-accent-ink">
         {icon}
       </div>
     )}
-    <h3 className="font-editorial text-lg font-semibold text-[#003527] dark:text-[#f2f5f3]">
+    <h3 className="font-editorial text-lg font-semibold text-primary-ink dark:text-ink">
       {title}
     </h3>
-    <p className="mt-1 max-w-md text-xs text-[#4a544f] dark:text-[#b7c4be]">{description}</p>
+    <p className="mt-1 max-w-md text-xs text-muted">{description}</p>
     {(primaryAction || secondaryAction) && (
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
         {secondaryAction}
@@ -334,7 +334,7 @@ export const DsEmptyState: React.FC<DsEmptyStateProps> = ({
 export const DsSkeleton: React.FC<{ className?: string }> = ({ className = 'h-12 w-full' }) => (
   <div
     aria-hidden="true"
-    className={`animate-pulse rounded-xl bg-[#ebe4d7] dark:bg-[#1b2925] ${className}`.trim()}
+    className={`animate-pulse rounded-xl bg-surface-low ${className}`.trim()}
   />
 );
 
@@ -365,10 +365,10 @@ export const DsModal: React.FC<DsModalProps> = ({ open, title, onClose, children
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
     >
       <div className="wdw-card w-full max-w-lg space-y-4 p-5 shadow-xl">
-        <div className="flex items-center justify-between gap-3 border-b border-[#e6dfd2] pb-3 dark:border-[#24342f]">
+        <div className="flex items-center justify-between gap-3 border-b border-line-subtle pb-3">
           <h2
             id={titleId}
-            className="font-editorial text-lg font-semibold text-[#003527] dark:text-[#f2f5f3]"
+            className="font-editorial text-lg font-semibold text-primary-ink dark:text-ink"
           >
             {title}
           </h2>
@@ -376,7 +376,7 @@ export const DsModal: React.FC<DsModalProps> = ({ open, title, onClose, children
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg hover:bg-[#f2ede3] dark:hover:bg-[#1b2925]"
+            className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg hover:bg-surface-low"
           >
             <X className="h-4 w-4" />
           </button>

@@ -155,7 +155,7 @@ export const StarterTemplatesModal: React.FC<{
       desc: t('onb.tplSalariedDesc'),
       defaultMembers: 'couple',
       icon: Briefcase,
-      color: 'bg-[#003527]/10 text-[#003527]',
+      color: 'bg-primary/10 text-primary-ink',
     },
     {
       id: 'couple',
@@ -163,7 +163,7 @@ export const StarterTemplatesModal: React.FC<{
       desc: t('onb.tplCoupleDesc'),
       defaultMembers: 'couple',
       icon: HeartHandshake,
-      color: 'bg-[#0F766E]/10 text-[#0F766E]',
+      color: 'bg-primary/10 text-accent-ink',
     },
     {
       id: 'student',
@@ -171,7 +171,7 @@ export const StarterTemplatesModal: React.FC<{
       desc: t('onb.tplStudentDesc'),
       defaultMembers: 'solo',
       icon: GraduationCap,
-      color: 'bg-[#FEF3C7] text-[#904d00]',
+      color: 'bg-warn-soft text-warn',
     },
     {
       id: 'blank',
@@ -179,7 +179,7 @@ export const StarterTemplatesModal: React.FC<{
       desc: t('onb.tplBlankDesc'),
       defaultMembers: 'solo',
       icon: FilePlus2,
-      color: 'bg-[#f3f0fc] text-[#18201d]',
+      color: 'bg-surface-low text-ink',
     },
   ];
 
@@ -214,24 +214,24 @@ export const StarterTemplatesModal: React.FC<{
       role="dialog"
       aria-modal="true"
       aria-label={t('onb.modalTitle')}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#18201d]/55 p-3 backdrop-blur-xs sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 backdrop-blur-xs sm:p-4"
     >
       <div
         ref={dialogRef}
-        className="grid max-h-[92vh] w-full max-w-4xl grid-cols-1 overflow-y-auto rounded-3xl bg-[#ffffff] text-[#18201d] shadow-2xl lg:grid-cols-12"
+        className="grid max-h-[92vh] w-full max-w-4xl grid-cols-1 overflow-y-auto rounded-3xl bg-card text-ink shadow-2xl lg:grid-cols-12"
       >
         {/* Left Light Pane */}
-        <div className="flex flex-col justify-between bg-[#ffffff] p-5 sm:p-8 lg:col-span-7">
+        <div className="flex flex-col justify-between bg-card p-5 sm:p-8 lg:col-span-7">
           <div>
             {/* Top Bar: BrandMark + Welcome + Close */}
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <BrandMark size="md" />
                 <div>
-                  <p className="text-xs font-bold tracking-tight text-[#003527]">
+                  <p className="text-xs font-bold tracking-tight text-primary-ink">
                     {t('onb.welcomeTitle')}
                   </p>
-                  <h2 className="font-display mt-0.5 text-lg font-bold tracking-tight text-[#18201d] sm:text-xl">
+                  <h2 className="font-display mt-0.5 text-lg font-bold tracking-tight text-ink sm:text-xl">
                     {t('onb.modalTitle')}
                   </h2>
                 </div>
@@ -240,18 +240,18 @@ export const StarterTemplatesModal: React.FC<{
                 type="button"
                 onClick={handleDismiss}
                 aria-label={t('onb.closeAria')}
-                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-[#404944] transition hover:bg-[#f3f0fc] hover:text-[#18201d]"
+                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-muted transition hover:bg-surface-low hover:text-ink"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <p className="mt-2 text-xs leading-relaxed text-[#404944]">{t('onb.welcomeSub')}</p>
+            <p className="mt-2 text-xs leading-relaxed text-muted">{t('onb.welcomeSub')}</p>
 
             {/* 3-Step Dot Indicator */}
             <div
               data-testid="onboarding-step-dots"
-              className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-[#e3dfeb] bg-[#f7f4ee] px-3.5 py-2.5"
+              className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface px-3.5 py-2.5"
             >
               {stepLabels.map((label, index) => {
                 const stepNum = (index + 1) as 1 | 2 | 3;
@@ -268,19 +268,19 @@ export const StarterTemplatesModal: React.FC<{
                     <span
                       className={`h-2.5 w-2.5 shrink-0 rounded-full transition ${
                         isActive
-                          ? 'scale-110 bg-[#003527]'
+                          ? 'scale-110 bg-primary'
                           : isDone
-                          ? 'bg-[#0F766E]'
-                          : 'bg-[#CBD5E1]'
+                          ? 'bg-primary'
+                          : 'bg-surface-high'
                       }`}
                     />
                     <span
                       className={
                         isActive
-                          ? 'font-bold text-[#003527]'
+                          ? 'font-bold text-primary-ink'
                           : isDone
-                          ? 'text-[#0F766E]'
-                          : 'text-[#5a635e]'
+                          ? 'text-accent-ink'
+                          : 'text-muted'
                       }
                     >
                       {label}
@@ -313,10 +313,10 @@ export const StarterTemplatesModal: React.FC<{
                           setMemberSetup(tpl.defaultMembers);
                         }
                       }}
-                      className={`flex cursor-pointer flex-col justify-between rounded-2xl border p-4 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] ${
+                      className={`flex cursor-pointer flex-col justify-between rounded-2xl border p-4 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-line ${
                         isSelected
-                          ? 'border-[#003527] bg-[#f7f4ee] ring-1 ring-[#003527]'
-                          : 'border-[#e3dfeb] bg-[#ffffff] hover:border-[#0F766E]/50 hover:bg-[#f7f4ee]'
+                          ? 'border-accent-line bg-surface ring-1 ring-accent-line'
+                          : 'border-line bg-card hover:border-accent-line/50 hover:bg-surface'
                       }`}
                     >
                       <div>
@@ -325,8 +325,8 @@ export const StarterTemplatesModal: React.FC<{
                         >
                           <Icon className="h-4 w-4" aria-hidden="true" />
                         </div>
-                        <h3 className="mt-2.5 text-sm font-semibold text-[#18201d]">{tpl.title}</h3>
-                        <p className="mt-1 text-xs leading-relaxed text-[#404944]">{tpl.desc}</p>
+                        <h3 className="mt-2.5 text-sm font-semibold text-ink">{tpl.title}</h3>
+                        <p className="mt-1 text-xs leading-relaxed text-muted">{tpl.desc}</p>
                       </div>
                       <button
                         type="button"
@@ -337,7 +337,7 @@ export const StarterTemplatesModal: React.FC<{
                         onKeyDown={(e) => {
                           e.stopPropagation();
                         }}
-                        className="mt-4 flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#003527] px-3 py-2 text-xs font-bold text-[#ffffff] shadow-xs transition hover:bg-[#064E3B]"
+                        className="mt-4 flex min-h-[44px] w-full items-center justify-center rounded-xl bg-primary px-3 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-primary"
                       >
                         {t('onb.applyBtn')}
                       </button>
@@ -351,8 +351,8 @@ export const StarterTemplatesModal: React.FC<{
             {step === 2 && (
               <div className="mt-5 space-y-3">
                 <div>
-                  <h3 className="text-sm font-bold text-[#18201d]">{t('onb.membersHeading')}</h3>
-                  <p className="mt-1 text-xs text-[#404944]">{t('onb.membersSub')}</p>
+                  <h3 className="text-sm font-bold text-ink">{t('onb.membersHeading')}</h3>
+                  <p className="mt-1 text-xs text-muted">{t('onb.membersSub')}</p>
                 </div>
                 <div className="space-y-2.5">
                   {memberOptions.map((opt) => {
@@ -364,19 +364,19 @@ export const StarterTemplatesModal: React.FC<{
                         onClick={() => setMemberSetup(opt.id)}
                         className={`flex min-h-[44px] w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-xs font-semibold transition ${
                           active
-                            ? 'border-[#003527] bg-[#f7f4ee] text-[#003527] ring-1 ring-[#003527]'
-                            : 'border-[#e3dfeb] bg-[#ffffff] text-[#18201d] hover:bg-[#f7f4ee]'
+                            ? 'border-accent-line bg-surface text-primary-ink ring-1 ring-accent-line'
+                            : 'border-line bg-card text-ink hover:bg-surface'
                         }`}
                       >
                         <span className="inline-flex items-center gap-2.5">
-                          <Users className="h-4 w-4 text-[#0F766E]" aria-hidden="true" />
+                          <Users className="h-4 w-4 text-accent-ink" aria-hidden="true" />
                           <span>{opt.label}</span>
                         </span>
                         <span
                           className={`h-4 w-4 rounded-full border-2 ${
                             active
-                              ? 'border-[#003527] bg-[#003527]'
-                              : 'border-[#cfc7b8] bg-[#ffffff]'
+                              ? 'border-accent-line bg-primary'
+                              : 'border-line bg-card'
                           }`}
                         />
                       </button>
@@ -390,18 +390,18 @@ export const StarterTemplatesModal: React.FC<{
             {step === 3 && (
               <div className="mt-5 space-y-4">
                 <div>
-                  <h3 className="text-sm font-bold text-[#18201d]">{t('onb.launchHeading')}</h3>
-                  <p className="mt-1 text-xs text-[#404944]">{t('onb.launchSub')}</p>
+                  <h3 className="text-sm font-bold text-ink">{t('onb.launchHeading')}</h3>
+                  <p className="mt-1 text-xs text-muted">{t('onb.launchSub')}</p>
                 </div>
-                <div className="space-y-2.5 rounded-2xl border border-[#e3dfeb] bg-[#f7f4ee] p-4 text-xs">
+                <div className="space-y-2.5 rounded-2xl border border-line bg-surface p-4 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[#404944]">{t('onb.launchTemplateLabel')}</span>
-                    <span className="font-bold text-[#003527]">{selectedTplObj.title}</span>
+                    <span className="text-muted">{t('onb.launchTemplateLabel')}</span>
+                    <span className="font-bold text-primary-ink">{selectedTplObj.title}</span>
                   </div>
-                  <div className="h-px bg-[#e3dfeb]" />
+                  <div className="h-px bg-surface-low" />
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[#404944]">{t('onb.launchMembersLabel')}</span>
-                    <span className="font-bold text-[#003527]">{selectedMembersObj.label}</span>
+                    <span className="text-muted">{t('onb.launchMembersLabel')}</span>
+                    <span className="font-bold text-primary-ink">{selectedMembersObj.label}</span>
                   </div>
                 </div>
               </div>
@@ -409,12 +409,12 @@ export const StarterTemplatesModal: React.FC<{
           </div>
 
           {/* Step Navigation Footer */}
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#e3dfeb] pt-4">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">
             {step > 1 ? (
               <button
                 type="button"
                 onClick={() => setStep((s) => (s === 3 ? 2 : 1))}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#e3dfeb] bg-[#ffffff] px-4 text-xs font-semibold text-[#18201d] hover:bg-[#f7f4ee]"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-line bg-card px-4 text-xs font-semibold text-ink hover:bg-surface"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 <span>{t('onb.backBtn')}</span>
@@ -427,7 +427,7 @@ export const StarterTemplatesModal: React.FC<{
               <button
                 type="button"
                 onClick={() => setStep((s) => (s === 1 ? 2 : 3))}
-                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#003527] bg-[#ffffff] px-5 text-xs font-bold text-[#003527] transition hover:bg-[#f3f0fc]"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-accent-line bg-card px-5 text-xs font-bold text-primary-ink transition hover:bg-surface-low"
               >
                 {t('onb.nextBtn')}
               </button>
@@ -435,7 +435,7 @@ export const StarterTemplatesModal: React.FC<{
               <button
                 type="button"
                 onClick={() => applySelectedSetup(selectedTemplate, memberSetup)}
-                className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#003527] px-5 text-xs font-bold text-[#ffffff] shadow-xs transition hover:bg-[#064E3B]"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-primary px-5 text-xs font-bold text-white shadow-xs transition hover:bg-primary"
               >
                 {t('onb.launchVaultBtn')}
               </button>
@@ -444,13 +444,13 @@ export const StarterTemplatesModal: React.FC<{
         </div>
 
         {/* Right Accent Panel (#003527 Deep Sanctuary Emerald) */}
-        <div className="flex flex-col justify-between bg-[#003527] p-6 text-[#ffffff] sm:p-8 lg:col-span-5">
+        <div className="flex flex-col justify-between bg-primary p-6 text-white sm:p-8 lg:col-span-5">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-[11px] font-semibold text-[#b0f0d6]">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#D97706]" aria-hidden="true" />
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-[11px] font-semibold text-accent-ink">
+              <ShieldCheck className="h-3.5 w-3.5 text-warn" aria-hidden="true" />
               <span>{t('brand.name')}</span>
             </div>
-            <h3 className="font-display mt-3 text-lg font-bold tracking-tight text-[#ffffff]">
+            <h3 className="font-display mt-3 text-lg font-bold tracking-tight text-white">
               {t('onb.checklistTitle')}
             </h3>
 
@@ -459,15 +459,15 @@ export const StarterTemplatesModal: React.FC<{
                 const Icon = item.icon;
                 return (
                   <li key={item.title} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center text-[#b0f0d6]">
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center text-accent-ink">
                       <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 text-xs font-bold text-[#ffffff]">
-                        <Icon className="h-3.5 w-3.5 shrink-0 text-[#D97706]" aria-hidden="true" />
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-white">
+                        <Icon className="h-3.5 w-3.5 shrink-0 text-warn" aria-hidden="true" />
                         <span>{item.title}</span>
                       </div>
-                      <p className="mt-0.5 text-[11px] leading-relaxed text-[#b0f0d6]/90">
+                      <p className="mt-0.5 text-[11px] leading-relaxed text-accent-ink/90">
                         {item.desc}
                       </p>
                     </div>
@@ -477,7 +477,7 @@ export const StarterTemplatesModal: React.FC<{
             </ul>
           </div>
 
-          <p className="mt-6 border-t border-white/15 pt-4 text-[11px] text-[#b0f0d6]/85">
+          <p className="mt-6 border-t border-white/15 pt-4 text-[11px] text-accent-ink/85">
             {t('auth.montageTrustLine')}
           </p>
         </div>

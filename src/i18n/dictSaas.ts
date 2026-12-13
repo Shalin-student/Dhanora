@@ -1071,4 +1071,63 @@ export const DICT_SAAS = {
     en: 'Close templates dialog',
     gu: 'નમૂના વિન્ડો બંધ કરો',
   },
+
+  // Hero 5-Slide Accessible Carousel (Part B5)
+  'pub.heroSlides.ariaLabel': {
+    en: 'Dhanora family finance highlights',
+    gu: 'ધનોરા પરિવાર હિસાબની મુખ્ય ઝલક',
+  },
+  'pub.heroSlides.prevAria': {
+    en: 'Previous highlight slide',
+    gu: 'અગાઉની સ્લાઇડ',
+  },
+  'pub.heroSlides.nextAria': {
+    en: 'Next highlight slide',
+    gu: 'આગળની સ્લાઇડ',
+  },
+  'pub.heroSlides.dotAria': {
+    en: 'Show slide {num} of 5: {title}',
+    gu: 'સ્લાઇડ {num} / 5 જુઓ: {title}',
+  },
+  'pub.heroSlides.s1Tab': { en: '1. Monthly Sheet', gu: '૧. માસિક હિસાબ' },
+  'pub.heroSlides.s1Title': {
+    en: 'Live Monthly Household Statement',
+    gu: 'જીવંત માસિક પરિવાર ખાતાવહી',
+  },
+  'pub.heroSlides.s2Tab': { en: '2. Family Roles', gu: '૨. પરિવાર ભૂમિકા' },
+  'pub.heroSlides.s2Title': {
+    en: 'One calm ledger for parents, partners & CA',
+    gu: 'માતા-પિતા, ભાગીદાર અને CA માટે એક સરળ હિસાબ',
+  },
+  'pub.heroSlides.s2Desc': {
+    en: 'Everyone sees only what they should — full access for partners, pocket-money view for dependents, read-only for your CA.',
+    gu: 'દરેકને માત્ર જરૂરી વિગત દેખાય — ભાગીદાર માટે પૂર્ણ દૃશ્ય, બાળકો માટે મર્યાદિત અને CA માટે વાંચન-માત્ર.',
+  },
+  'pub.heroSlides.s3Tab': { en: '3. Receipts', gu: '૩. રોજના બિલ' },
+  'pub.heroSlides.s3Title': {
+    en: 'Log groceries & daily bills in 10 seconds',
+    gu: 'કરિયાણું અને રોજના બિલ ૧૦ સેકન્ડમાં નોંધો',
+  },
+  'pub.heroSlides.s3Desc': {
+    en: 'No bank passwords required. Snap or enter a bill once and watch your monthly category limit update live.',
+    gu: 'કોઈ બેંક પાસવર્ડની જરૂર નથી. બિલ ઉમેરો અને માસિક બજેટ તરત જ અપડેટ થતું જુઓ.',
+  },
+  'pub.heroSlides.s4Tab': { en: '4. Tax Savings', gu: '૪. ટેક્સ બચત' },
+  'pub.heroSlides.s4Title': {
+    en: 'FY 2026-27 Old vs New Tax made effortless',
+    gu: 'FY 2026-27 જૂનો વિ. નવો ટેક્સ એક નજરમાં',
+  },
+  'pub.heroSlides.s4Desc': {
+    en: 'Compare deductions like 80C, 80D, and home loan interest side by side without touching a spreadsheet.',
+    gu: '80C, 80D અને હોમ લોન વ્યાજની તુલના સ્પ્રેડશીટ વિના તરત જ કરો.',
+  },
+  'pub.heroSlides.s5Tab': { en: '5. Safety Pack', gu: '૫. નોમિની સુરક્ષા' },
+  'pub.heroSlides.s5Title': {
+    en: 'Emergency Nominee & Policy Safety Binder',
+    gu: 'કટોકટી નોમિની અને વીમા સુરક્ષા ફાઇલ',
+  },
+  'pub.heroSlides.s5Desc': {
+    en: 'Keep bank nominees, term insurance, SIP folios, and emergency contacts in one printable offline-ready family folder.',
+    gu: 'બેંક નોમિની, ટર્મ વીમો, SIP અને કટોકટી સંપર્કો એક જ પ્રિન્ટ કરી શકાય તેવી સુરક્ષિત ફાઇલમાં રાખો.',
+  },
 } satisfies Record<string, BilingualEntry>;

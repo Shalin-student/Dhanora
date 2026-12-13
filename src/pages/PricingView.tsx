@@ -463,21 +463,21 @@ export const PricingView: React.FC<{
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-[#18201d] sm:text-[32px] sm:leading-[40px] dark:text-white">
+          <h2 className="text-2xl font-bold tracking-tight text-ink sm:text-[32px] sm:leading-[40px] dark:text-white">
             {t('price.title')}
           </h2>
-          <p className="mt-1 text-sm text-[#404944] dark:text-[#bfc9c3]">{t('price.subtitle')}</p>
+          <p className="mt-1 text-sm text-muted">{t('price.subtitle')}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-lg border border-[#bfc9c3]/70 bg-white p-1 dark:border-[#2a3b35] dark:bg-[#121c19]">
+          <div className="flex rounded-lg border border-line bg-white p-1 dark:bg-card">
             <button
               type="button"
               onClick={() => setBilling('yearly')}
               className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
                 billing === 'yearly'
-                  ? 'bg-[#064E3B] text-white'
-                  : 'text-[#404944] dark:text-[#bfc9c3]'
+                  ? 'bg-primary text-white'
+                  : 'text-muted'
               }`}
             >
               {priceCurrency === 'INR'
@@ -493,15 +493,15 @@ export const PricingView: React.FC<{
               onClick={() => setBilling('monthly')}
               className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
                 billing === 'monthly'
-                  ? 'bg-[#064E3B] text-white'
-                  : 'text-[#404944] dark:text-[#bfc9c3]'
+                  ? 'bg-primary text-white'
+                  : 'text-muted'
               }`}
             >
               {t('price.monthlyBtn')}
             </button>
           </div>
 
-          <div className="flex rounded-lg border border-[#bfc9c3]/70 bg-white p-1 dark:border-[#2a3b35] dark:bg-[#121c19]">
+          <div className="flex rounded-lg border border-line bg-white p-1 dark:bg-card">
             {(['INR', 'USD'] as const).map((cur) => (
               <button
                 key={cur}
@@ -509,8 +509,8 @@ export const PricingView: React.FC<{
                 onClick={() => setPriceCurrency(cur)}
                 className={`font-numeric rounded-md px-2.5 py-1.5 text-xs font-bold transition ${
                   priceCurrency === cur
-                    ? 'bg-[#18201d] text-white dark:bg-[#eef0ff] dark:text-[#18201d]'
-                    : 'text-[#404944] dark:text-[#bfc9c3]'
+                    ? 'bg-primary text-white dark:bg-surface-low dark:text-ink'
+                    : 'text-muted'
                 }`}
               >
                 {cur}
@@ -523,11 +523,11 @@ export const PricingView: React.FC<{
       {!embedded && authReauthTier && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#FCD34D] bg-[#FEF3C7] px-4 py-3 text-xs font-semibold text-[#904d00]"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warn-line bg-warn-soft px-4 py-3 text-xs font-semibold text-warn"
         >
           <div className="space-y-0.5">
             <p>{t('price.errAuthRequired')}</p>
-            <p className="text-[11px] font-medium text-[#904d00]/90">
+            <p className="text-[11px] font-medium text-warn/90">
               {t('auth.reauthGooglePrompt')}
             </p>
           </div>
@@ -535,7 +535,7 @@ export const PricingView: React.FC<{
             <button
               type="button"
               onClick={() => handleGoogleReauth(authReauthTier)}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#e3dfeb] bg-[#ffffff] px-3.5 text-xs font-bold text-[#18201d] shadow-2xs transition hover:bg-[#f7f4ee]"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-ink shadow-2xs transition hover:bg-surface"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -580,7 +580,7 @@ export const PricingView: React.FC<{
         <div className="wdw-card flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs">
           {priceCurrency === 'INR' && (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-semibold text-[#404944] dark:text-[#bfc9c3]">
+              <span className="font-semibold text-muted">
                 {t('price.gstLabel')}
               </span>
               <input
@@ -589,13 +589,13 @@ export const PricingView: React.FC<{
                 onChange={(e) => setGstNumber(e.target.value.toUpperCase())}
                 placeholder="24AABCU9603R1ZM"
                 maxLength={15}
-                className="font-numeric w-44 rounded-lg border border-[#cfc7b8] bg-white px-3 py-1.5 text-xs uppercase text-[#18201d] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-white"
+                className="font-numeric w-44 rounded-lg border border-line bg-white px-3 py-1.5 text-xs uppercase text-ink dark:bg-card dark:text-white"
               />
             </div>
           )}
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold text-[#404944] dark:text-[#bfc9c3]">
+            <span className="font-semibold text-muted">
               {t('price.promoLabel')}
             </span>
             <input
@@ -605,7 +605,7 @@ export const PricingView: React.FC<{
               placeholder={t('price.promoPlaceholder')}
               aria-label={t('price.promoLabel')}
               maxLength={24}
-              className="font-numeric w-44 rounded-lg border border-[#cfc7b8] bg-white px-3 py-1.5 text-xs uppercase text-[#18201d] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-white"
+              className="font-numeric w-44 rounded-lg border border-line bg-white px-3 py-1.5 text-xs uppercase text-ink dark:bg-card dark:text-white"
             />
             <button
               type="button"
@@ -615,7 +615,7 @@ export const PricingView: React.FC<{
               {t('price.promoApplyBtn')}
             </button>
             {appliedPromo && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#b0f0d6]/50 px-2.5 py-1 text-[11px] font-semibold text-[#064E3B] dark:bg-[#064E3B]/50 dark:text-[#b0f0d6]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-1 text-[11px] font-semibold text-accent-ink dark:bg-primary/50">
                 {t('price.promoApplied', {
                   code: appliedPromo.code,
                   pct: appliedPromo.discountPct,
@@ -633,7 +633,7 @@ export const PricingView: React.FC<{
               </span>
             )}
             {promoError && (
-              <span className="text-[11px] font-semibold text-[#ba1a1a]">
+              <span className="text-[11px] font-semibold text-expense">
                 {promoError}
               </span>
             )}
@@ -653,31 +653,31 @@ export const PricingView: React.FC<{
               key={tier.id}
               className={`relative flex flex-col justify-between p-6 transition ${
                 tier.featured
-                  ? 'wdw-card-elevated border-2 border-[#064E3B] bg-gradient-to-b from-[#b0f0d6]/25 via-white to-white dark:border-[#80bea6] dark:from-[#064E3B]/30 dark:via-[#121c19] dark:to-[#121c19]'
+                  ? 'wdw-card-elevated dhanora-recommended-ring bg-gradient-to-b from-accent-soft/75 via-card to-card dark:from-accent-soft/35 dark:via-card dark:to-card'
                   : 'wdw-card'
               }`}
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#18201d] dark:text-white">
-                    <Icon className="h-4 w-4 text-[#064E3B] dark:text-[#80bea6]" />
+                  <span className="inline-flex items-center gap-1.5 text-sm font-bold text-ink dark:text-white">
+                    <Icon className="h-4 w-4 text-accent-ink" />
                     {t(tier.nameKey)}
                   </span>
                   {tier.badge && (
-                    <span className="rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[10px] font-bold uppercase text-[#904d00] ring-1 ring-[#FCD34D]">
+                    <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[10px] font-bold uppercase text-accent-ink ring-1 ring-accent-line">
                       {tier.badge}
                     </span>
                   )}
                 </div>
-                <p className="mt-1.5 text-xs text-[#404944] dark:text-[#bfc9c3]">
+                <p className="mt-1.5 text-xs text-muted">
                   {t(tier.descKey)}
                 </p>
 
                 <div className="mt-4 flex flex-wrap items-baseline gap-1.5">
-                  <span className="font-numeric text-3xl font-bold text-[#18201d] dark:text-white">
+                  <span className="font-numeric text-3xl font-bold text-ink dark:text-white">
                     {priceText(tier.id)}
                   </span>
-                  <span className="text-xs text-[#404944] dark:text-[#bfc9c3]">
+                  <span className="text-xs text-muted">
                     {tier.id === 'free'
                       ? t('price.forever')
                       : billing === 'yearly'
@@ -685,7 +685,7 @@ export const PricingView: React.FC<{
                       : t('price.perMonth')}
                   </span>
                   {derivedSavingsPct > 0 && (
-                    <span className="rounded-full bg-[#ecfdf5] px-2 py-0.5 text-[10px] font-bold text-[#064E3B] ring-1 ring-[#10B981]/35 dark:bg-emerald-950/60 dark:text-emerald-300">
+                    <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-bold text-accent-ink ring-1 ring-accent-line/35 dark:bg-emerald-950/60 dark:text-emerald-300">
                       {language === 'gu'
                         ? `વાર્ષિક બચત ${derivedSavingsPct}%`
                         : `Save ${derivedSavingsPct}%`}
@@ -693,27 +693,27 @@ export const PricingView: React.FC<{
                   )}
                 </div>
                 {tier.id === 'plus' && billing === 'yearly' && (
-                  <p className="mt-1 text-[11px] font-semibold text-[#0F766E] dark:text-[#6ac0b6]">
+                  <p className="mt-1 text-[11px] font-semibold text-accent-ink">
                     {priceCurrency === 'INR' ? t('price.introInrNote') : t('price.introUsdNote')}
                   </p>
                 )}
                 {!embedded && (
-                  <p className="mt-1 text-[11px] leading-relaxed text-[#4a544f] dark:text-[#b7c4be]">
+                  <p className="mt-1 text-[11px] leading-relaxed text-muted">
                     {disclosure.renewalRule}
                   </p>
                 )}
 
                 {tier.id === 'plus' && (
-                  <div className="mt-4 rounded-xl border border-[#003527]/15 bg-[#fdfbf7] p-3 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]">
+                  <div className="mt-4 rounded-xl border border-accent-line/15 bg-card p-3 text-xs dark:border-line">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-[#003527] dark:text-[#b0f0d6]">
+                      <span className="font-bold text-primary-ink dark:text-accent-ink">
                         {language === 'gu' ? 'માસિક સ્ટેટમેન્ટ નમૂનો' : 'Monthly Statement Benefit'}
                       </span>
-                      <span className="font-numeric text-[11px] font-semibold text-[#4a544f] dark:text-[#b7c4be]">
+                      <span className="font-numeric text-[11px] font-semibold text-muted">
                         {formatMoney(sampleStatementData.summary.netSavings, 'INR', false)} {language === 'gu' ? 'બચત' : 'saved'}
                       </span>
                     </div>
-                    <p className="mt-1 text-[11px] text-[#4a544f] dark:text-[#b7c4be]">
+                    <p className="mt-1 text-[11px] text-muted">
                       {language === 'gu'
                         ? 'આવક, ખર્ચ અને શ્રેણી મુજબ પ્રિન્ટ થઈ શકે તેવું દ્વિભાષી માસિક સ્ટેટમેન્ટ જુઓ.'
                         : 'Preview an accessible printable EN/GU monthly family statement built from real entries.'}
@@ -729,10 +729,10 @@ export const PricingView: React.FC<{
                   </div>
                 )}
 
-                <ul className="mt-5 space-y-2.5 text-xs text-[#18201d] dark:text-[#f2f5f3]">
+                <ul className="mt-5 space-y-2.5 text-xs text-ink">
                   {tier.features.map((feat) => (
                     <li key={feat} className="flex items-start gap-2">
-                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#10B981]" />
+                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent-ink" />
                       <span>{feat}</span>
                     </li>
                   ))}
@@ -747,10 +747,10 @@ export const PricingView: React.FC<{
                     onClick={() => void handleChoose(tier.id)}
                     className={`w-full py-2.5 text-xs font-semibold transition ${
                       isCurrent
-                        ? 'cursor-default rounded-lg border border-[#10B981]/40 bg-[#b0f0d6]/30 text-[#064E3B] dark:border-[#0F766E] dark:bg-[#064E3B]/40 dark:text-[#b0f0d6]'
+                        ? 'cursor-default rounded-lg border border-accent-line/40 bg-accent-soft text-accent-ink dark:border-accent-line dark:bg-primary/40'
                         : tier.featured
                         ? 'wdw-btn-primary'
-                        : 'rounded-lg bg-[#283044] text-white hover:bg-[#18201d] dark:bg-[#eef0ff] dark:text-[#18201d] dark:hover:bg-white'
+                        : 'rounded-lg bg-primary text-white hover:bg-primary dark:bg-surface-low dark:text-ink dark:hover:bg-white'
                     }`}
                   >
                     {isCurrent
@@ -788,31 +788,31 @@ export const PricingView: React.FC<{
       {!embedded && authSession && !authSession.isDemo && (
         <div className="wdw-card p-6">
           <div className="mb-3 flex items-center gap-2">
-            <Receipt className="h-4 w-4 text-[#064E3B] dark:text-[#b0f0d6]" />
-            <h3 className="text-sm font-semibold text-[#18201d] dark:text-white">
+            <Receipt className="h-4 w-4 text-accent-ink" />
+            <h3 className="text-sm font-semibold text-ink dark:text-white">
               {t('price.invoicesHeading')}
             </h3>
           </div>
           {invoices.length === 0 ? (
-            <p className="text-xs text-[#404944] dark:text-[#bfc9c3]">{t('price.noInvoices')}</p>
+            <p className="text-xs text-muted">{t('price.noInvoices')}</p>
           ) : (
-            <div className="divide-y divide-[#e6dfd2] text-xs dark:divide-[#24342f]">
+            <div className="divide-y divide-line-subtle text-xs">
               {invoices.map((inv) => (
                 <div key={inv.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                   <div>
-                    <span className="font-semibold uppercase text-[#18201d] dark:text-white">
+                    <span className="font-semibold uppercase text-ink dark:text-white">
                       {inv.planTier} ({inv.billingCycle})
                     </span>
-                    <div className="font-numeric text-[11px] text-[#404944] dark:text-[#bfc9c3]">
+                    <div className="font-numeric text-[11px] text-muted">
                       {inv.createdAt.slice(0, 10)} • {inv.provider}
                       {inv.gstNumber ? ` • GSTIN ${inv.gstNumber}` : ''}
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-numeric font-bold text-[#18201d] dark:text-white">
+                    <span className="font-numeric font-bold text-ink dark:text-white">
                       {formatInvoiceMinorAmount(inv.amountMinor, inv.currency)}
                     </span>
-                    <span className="rounded-full bg-[#b0f0d6]/50 px-2 py-0.5 text-[10px] font-bold uppercase text-[#064E3B] dark:bg-[#064E3B]/50 dark:text-[#b0f0d6]">
+                    <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-bold uppercase text-accent-ink dark:bg-primary/50">
                       {inv.status}
                     </span>
                     {authSession?.role === 'admin' &&
@@ -821,7 +821,7 @@ export const PricingView: React.FC<{
                           type="button"
                           disabled={refundingId === inv.id}
                           onClick={() => void handleRequestRefund(inv.id)}
-                          className="rounded-lg border border-[#b42318]/35 bg-[#fef3f2] px-2.5 py-1 text-[11px] font-semibold text-[#b42318] hover:bg-[#fee4e2] disabled:opacity-60 dark:bg-[#3a1612] dark:text-[#fda29b]"
+                          className="rounded-lg border border-expense/35 bg-expense-soft px-2.5 py-1 text-[11px] font-semibold text-expense hover:bg-expense-soft disabled:opacity-60"
                         >
                           {language === 'gu' ? '7-દિવસ રિફંડ / Free પ્લાન' : '7-Day Refund & Downgrade'}
                         </button>
@@ -839,37 +839,37 @@ export const PricingView: React.FC<{
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#18201d]/60 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
         >
           <div className="wdw-card-elevated w-full max-w-md rounded-2xl p-6">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-[#18201d] dark:text-white">
+              <span className="text-sm font-bold text-ink dark:text-white">
                 {sandboxModal.planName} ({sandboxModal.billingCycle})
               </span>
               <button
                 type="button"
                 onClick={() => setSandboxModal(null)}
-                className="rounded-lg p-1 text-[#5a635e] hover:text-[#18201d]"
+                className="rounded-lg p-1 text-muted hover:text-ink"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="mt-3 rounded-xl border border-[#FCD34D] bg-[#FEF3C7] p-3 text-xs text-[#904d00]">
+            <div className="mt-3 rounded-xl border border-warn-line bg-warn-soft p-3 text-xs text-warn">
               {t('price.sandboxBadge')}
             </div>
             <div className="mt-4 flex items-baseline justify-between text-xs">
-              <span className="font-numeric text-[#404944] dark:text-[#bfc9c3]">Order {sandboxModal.orderId}</span>
-              <span className="font-numeric text-xl font-bold text-[#18201d] dark:text-white">
+              <span className="font-numeric text-muted">Order {sandboxModal.orderId}</span>
+              <span className="font-numeric text-xl font-bold text-ink dark:text-white">
                 {formatInvoiceMinorAmount(sandboxModal.amountMinor, sandboxModal.currency)}
               </span>
             </div>
-            <p className="mt-2 text-[11px] leading-relaxed text-[#4a544f] dark:text-[#b7c4be]">
+            <p className="mt-2 text-[11px] leading-relaxed text-muted">
               {getBillingDisclosure(sandboxModal.tier, sandboxModal.billingCycle, language).refundPolicy}
             </p>
             {sandboxOutcomeNote && (
               <div
                 role="status"
-                className="mt-3 rounded-lg border border-[#cfc7b8] bg-[#f7f4ee] px-3 py-2 text-[11px] font-semibold text-[#18201d] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-white"
+                className="mt-3 rounded-lg border border-line bg-surface px-3 py-2 text-[11px] font-semibold text-ink dark:bg-card dark:text-white"
               >
                 {sandboxOutcomeNote}
               </div>
@@ -888,13 +888,13 @@ export const PricingView: React.FC<{
                   setSandboxOutcomeNote('');
                   setSandboxModal(null);
                 }}
-                className="rounded-lg border border-[#cfc7b8] px-4 py-2.5 text-xs font-semibold text-[#404944] dark:border-[#2a3b35] dark:text-[#bfc9c3]"
+                className="rounded-lg border border-line px-4 py-2.5 text-xs font-semibold text-muted"
               >
                 {t('price.cancelCheckoutBtn')}
               </button>
             </div>
-            <div className="mt-3 border-t border-[#e6dfd2] pt-3 dark:border-[#24342f]">
-              <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wide text-[#5a635e]">
+            <div className="mt-3 border-t border-line-subtle pt-3">
+              <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wide text-muted">
                 {language === 'gu'
                   ? 'પરીક્ષણ મોડ અન્ય પરિણામો'
                   : 'Test-mode gateway outcomes'}
@@ -905,7 +905,7 @@ export const PricingView: React.FC<{
                     key={outcome}
                     type="button"
                     onClick={() => void handleSimulateSandboxOutcome(outcome)}
-                    className="rounded-lg border border-[#cfc7b8] px-2 py-1.5 text-[11px] font-semibold capitalize text-[#404944] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:text-[#bfc9c3] dark:hover:bg-[#1b2925]"
+                    className="rounded-lg border border-line px-2 py-1.5 text-[11px] font-semibold capitalize text-muted hover:bg-surface-low"
                   >
                     {outcome}
                   </button>
@@ -918,14 +918,14 @@ export const PricingView: React.FC<{
 
       {/* Side-by-Side Comparison Matrix: Stacked selector on phones (<640px), 4-col table on sm+ */}
       <div className="wdw-card overflow-hidden">
-        <div className="border-b border-[#e6dfd2] px-5 py-3.5 dark:border-[#24342f]">
-          <h3 className="text-sm font-semibold text-[#18201d] dark:text-white">
+        <div className="border-b border-line-subtle px-5 py-3.5">
+          <h3 className="text-sm font-semibold text-ink dark:text-white">
             {t('price.matrixTitle')}
           </h3>
         </div>
         {/* Mobile stacked comparison (zero horizontal scroll) */}
         <div className="space-y-3 p-4 sm:hidden">
-          <div className="grid grid-cols-3 gap-1 rounded-xl border border-[#d7cfc2] bg-[#f7f4ee] p-1 dark:border-[#2a3b35] dark:bg-[#15211e]">
+          <div className="grid grid-cols-3 gap-1 rounded-xl border border-line bg-surface p-1 dark:bg-card">
             {(
               [
                 ['free', t('price.freeName')],
@@ -940,15 +940,15 @@ export const PricingView: React.FC<{
                 aria-pressed={mobileCompareTier === tierId}
                 className={`min-h-[40px] rounded-lg px-2 py-1 text-[11px] font-bold transition ${
                   mobileCompareTier === tierId
-                    ? 'bg-[#003527] text-white'
-                    : 'text-[#404944] dark:text-[#b7c4be]'
+                    ? 'bg-primary text-white'
+                    : 'text-muted'
                 }`}
               >
                 {tierLabel}
               </button>
             ))}
           </div>
-          <dl className="divide-y divide-[#e6dfd2] rounded-xl border border-[#e6dfd2] bg-white text-xs dark:divide-[#24342f] dark:border-[#24342f] dark:bg-[#15211e]">
+          <dl className="divide-y divide-line-subtle rounded-xl border border-line-subtle bg-white text-xs dark:bg-card">
             {[
               { label: t('price.rowTx'), free: t('price.unlimited'), plus: t('price.unlimited'), adv: t('price.unlimited') },
               { label: t('price.rowGoals'), free: t('price.upTo3Goals'), plus: t('price.unlimited'), adv: t('price.unlimited') },
@@ -959,8 +959,8 @@ export const PricingView: React.FC<{
               { label: t('price.rowAdvisor'), free: t('price.ownerOnly'), plus: t('price.ownerOnly'), adv: t('price.isolatedAdvisor') },
             ].map((row) => (
               <div key={row.label} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
-                <dt className="font-medium text-[#18201d] dark:text-[#f2f5f3]">{row.label}</dt>
-                <dd className="font-numeric shrink-0 font-bold text-[#003527] dark:text-[#b0f0d6]">
+                <dt className="font-medium text-ink">{row.label}</dt>
+                <dd className="font-numeric shrink-0 font-bold text-primary-ink dark:text-accent-ink">
                   {mobileCompareTier === 'free'
                     ? row.free
                     : mobileCompareTier === 'plus'
@@ -975,16 +975,16 @@ export const PricingView: React.FC<{
         <div className="hidden overflow-x-auto sm:block">
           <table className="w-full min-w-[560px] text-left text-xs">
             <thead>
-              <tr className="label-caps border-b border-[#e6dfd2] bg-[#f2ede3] text-[#404944] dark:border-[#24342f] dark:bg-[#15211e] dark:text-[#bfc9c3]">
+              <tr className="label-caps border-b border-line-subtle bg-surface-low text-muted dark:bg-card">
                 <th className="px-5 py-3">{t('price.colFeature')}</th>
                 <th className="px-4 py-3 text-center">{t('price.freeName')}</th>
-                <th className="px-4 py-3 text-center text-[#064E3B] dark:text-[#b0f0d6]">
+                <th className="px-4 py-3 text-center text-accent-ink">
                   {t('price.plusName')}
                 </th>
                 <th className="px-4 py-3 text-center">{t('price.advisorName')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#e6dfd2] dark:divide-[#24342f]">
+            <tbody className="divide-y divide-line-subtle">
               {[
                 { label: t('price.rowTx'), free: t('price.unlimited'), plus: t('price.unlimited'), adv: t('price.unlimited') },
                 { label: t('price.rowGoals'), free: t('price.upTo3Goals'), plus: t('price.unlimited'), adv: t('price.unlimited') },
@@ -994,17 +994,17 @@ export const PricingView: React.FC<{
                 { label: t('price.rowDebt'), free: '—', plus: t('price.included'), adv: t('price.included') },
                 { label: t('price.rowAdvisor'), free: t('price.ownerOnly'), plus: t('price.ownerOnly'), adv: t('price.isolatedAdvisor') },
               ].map((row) => (
-                <tr key={row.label} className="hover:bg-[#f2ede3]/60 dark:hover:bg-[#1b2925]/40">
-                  <td className="px-5 py-3 font-semibold text-[#18201d] dark:text-[#f2f5f3]">
+                <tr key={row.label} className="hover:bg-surface-low/60 dark:hover:bg-surface-low/40">
+                  <td className="px-5 py-3 font-semibold text-ink">
                     {row.label}
                   </td>
-                  <td className="px-4 py-3 text-center text-[#404944] dark:text-[#bfc9c3]">
+                  <td className="px-4 py-3 text-center text-muted">
                     {row.free}
                   </td>
-                  <td className="px-4 py-3 text-center font-semibold text-[#064E3B] dark:text-[#b0f0d6]">
+                  <td className="px-4 py-3 text-center font-semibold text-accent-ink">
                     {row.plus}
                   </td>
-                  <td className="px-4 py-3 text-center font-semibold text-[#18201d] dark:text-[#f2f5f3]">
+                  <td className="px-4 py-3 text-center font-semibold text-ink">
                     {row.adv}
                   </td>
                 </tr>
@@ -1014,9 +1014,9 @@ export const PricingView: React.FC<{
         </div>
       </div>
 
-      <div className="wdw-surface-tier flex flex-wrap items-center justify-between gap-3 rounded-2xl px-5 py-3.5 text-xs text-[#404944] dark:text-[#bfc9c3]">
-        <span className="inline-flex items-center gap-2 font-semibold text-[#18201d] dark:text-white">
-          <ShieldCheck className="h-4 w-4 text-[#064E3B] dark:text-[#80bea6]" />
+      <div className="wdw-surface-tier flex flex-wrap items-center justify-between gap-3 rounded-2xl px-5 py-3.5 text-xs text-muted">
+        <span className="inline-flex items-center gap-2 font-semibold text-ink dark:text-white">
+          <ShieldCheck className="h-4 w-4 text-accent-ink" />
           {t('price.guaranteeLine')}
         </span>
         <span className="font-medium">{t('price.razorpayBadge')}</span>
@@ -1026,7 +1026,7 @@ export const PricingView: React.FC<{
       {/* Accessible Live Sample Monthly Statement Modal */}
       {statementPreviewOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#18201d]/60 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
           onClick={closeStatementPreview}
         >
           <div
@@ -1037,13 +1037,13 @@ export const PricingView: React.FC<{
             onClick={(e) => e.stopPropagation()}
             className="wdw-ledger-sheet wdw-ledger-ruled max-h-[90vh] w-full max-w-2xl overflow-y-auto p-5 sm:p-7"
           >
-            <div className="flex items-start justify-between gap-3 border-b border-[#18201d]/10 pb-3 dark:border-[#2a3b35]">
+            <div className="flex items-start justify-between gap-3 border-b border-line pb-3">
               <div>
-                <div className="label-caps text-[#003527] dark:text-[#b0f0d6]">
+                <div className="label-caps text-primary-ink dark:text-accent-ink">
                   {entityText(sampleStatementData.sampleState.settings.householdName)} ·{' '}
                   {formatMonth(sampleStatementData.activeMonth, true)}
                 </div>
-                <h3 className="font-editorial mt-1 text-xl font-semibold text-[#18201d] dark:text-white">
+                <h3 className="font-editorial mt-1 text-xl font-semibold text-ink dark:text-white">
                   {language === 'gu' ? 'માસિક પરિવાર સ્ટેટમેન્ટ (નમૂનો)' : 'Monthly Household Statement (Sample)'}
                 </h3>
               </div>
@@ -1051,44 +1051,44 @@ export const PricingView: React.FC<{
                 type="button"
                 onClick={closeStatementPreview}
                 aria-label={language === 'gu' ? 'સ્ટેટમેન્ટ બંધ કરો' : 'Close statement preview'}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#4a544f] hover:bg-[#f2ede3] dark:text-[#b7c4be]"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-muted hover:bg-surface-low"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="mt-4 grid grid-cols-1 divide-y divide-[#18201d]/10 rounded-xl border border-[#18201d]/12 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-[#2a3b35] dark:border-[#2a3b35] dark:bg-[#15211e]">
+            <div className="mt-4 grid grid-cols-1 divide-y divide-line rounded-xl border border-line bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:bg-card">
               <div className="p-3.5">
-                <div className="label-caps text-[#4a544f] dark:text-[#b7c4be]">{t('pub.statementMoneyIn')}</div>
-                <div className="font-numeric mt-1 text-lg font-bold text-[#003527] dark:text-[#b0f0d6]">
+                <div className="label-caps text-muted">{t('pub.statementMoneyIn')}</div>
+                <div className="font-numeric mt-1 text-lg font-bold text-primary-ink dark:text-accent-ink">
                   {formatMoney(sampleStatementData.summary.income, 'INR', false)}
                 </div>
               </div>
               <div className="p-3.5">
-                <div className="label-caps text-[#4a544f] dark:text-[#b7c4be]">{t('pub.statementMoneyOut')}</div>
-                <div className="font-numeric mt-1 text-lg font-bold text-[#18201d] dark:text-white">
+                <div className="label-caps text-muted">{t('pub.statementMoneyOut')}</div>
+                <div className="font-numeric mt-1 text-lg font-bold text-ink dark:text-white">
                   {formatMoney(sampleStatementData.summary.expense, 'INR', false)}
                 </div>
               </div>
-              <div className="bg-[#003527]/[0.04] p-3.5 dark:bg-[#064e3b]/30">
-                <div className="label-caps text-[#003527] dark:text-[#b0f0d6]">{t('pub.statementRemaining')}</div>
-                <div className="font-numeric mt-1 text-lg font-bold text-[#003527] dark:text-[#b0f0d6]">
+              <div className="bg-primary/[0.04] p-3.5 dark:bg-primary/30">
+                <div className="label-caps text-primary-ink dark:text-accent-ink">{t('pub.statementRemaining')}</div>
+                <div className="font-numeric mt-1 text-lg font-bold text-primary-ink dark:text-accent-ink">
                   +{formatMoney(sampleStatementData.summary.netSavings, 'INR', false)}
                 </div>
               </div>
             </div>
 
-            <div className="mt-4 rounded-xl border border-[#18201d]/10 bg-white p-4 dark:border-[#2a3b35] dark:bg-[#15211e]">
-              <h4 className="mb-2 text-xs font-bold uppercase tracking-wide text-[#4a544f] dark:text-[#b7c4be]">
+            <div className="mt-4 rounded-xl border border-line bg-white p-4 dark:bg-card">
+              <h4 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">
                 {language === 'gu' ? 'મુખ્ય ખર્ચની શ્રેણીઓ' : 'Top Spending Categories'}
               </h4>
-              <ul className="divide-y divide-[#e6dfd2] text-xs dark:divide-[#2a3b35]">
+              <ul className="divide-y divide-line-subtle text-xs dark:divide-line">
                 {sampleStatementData.categories.map((row) => (
                   <li key={row.category.id} className="flex items-center justify-between py-2">
-                    <span className="font-semibold text-[#18201d] dark:text-white">
+                    <span className="font-semibold text-ink dark:text-white">
                       {row.category.icon} {catName(row.category)}
                     </span>
-                    <span className="font-numeric font-bold text-[#18201d] dark:text-white">
+                    <span className="font-numeric font-bold text-ink dark:text-white">
                       {formatMoney(row.spent, 'INR', false)}
                     </span>
                   </li>

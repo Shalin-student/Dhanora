@@ -93,16 +93,16 @@ export const RouteRecoveryView: React.FC<RouteRecoveryViewProps> = ({
       aria-label={title}
       className="wdw-ledger-sheet wdw-ledger-ruled mx-auto w-full max-w-lg p-6 text-center sm:p-8"
     >
-      <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FEF3C7] text-[#904d00] dark:bg-[#904d00]/35 dark:text-[#fde68a]">
+      <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-warn-soft text-warn">
         {icon}
       </div>
-      <div className="label-caps text-[#003527] dark:text-[#b0f0d6]">{eyebrow}</div>
-      <h1 className="font-editorial mt-1.5 text-2xl font-semibold text-[#003527] sm:text-3xl dark:text-[#f2f5f3]">
+      <div className="label-caps text-primary-ink dark:text-accent-ink">{eyebrow}</div>
+      <h1 className="font-editorial mt-1.5 text-2xl font-semibold text-primary-ink sm:text-3xl dark:text-ink">
         {title}
       </h1>
-      <p className="mt-2.5 text-sm leading-relaxed text-[#4a544f] dark:text-[#b7c4be]">{desc}</p>
+      <p className="mt-2.5 text-sm leading-relaxed text-muted">{desc}</p>
       {attemptedPath && (
-        <div className="font-numeric mt-3 inline-block max-w-full truncate rounded-lg border border-[#d7cfc2] bg-[#f7f4ee] px-3 py-1 text-xs text-[#4a544f] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-[#b7c4be]">
+        <div className="font-numeric mt-3 inline-block max-w-full truncate rounded-lg border border-line bg-surface px-3 py-1 text-xs text-muted dark:bg-card">
           {attemptedPath}
         </div>
       )}
@@ -134,8 +134,8 @@ export const RouteRecoveryView: React.FC<RouteRecoveryViewProps> = ({
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#f7f4ee] text-[#18201d] dark:bg-[#0d1412] dark:text-[#f2f5f3]">
-      <header className="border-b border-[#18201d]/10 bg-[#f7f4ee]/95 px-4 py-3 dark:border-[#2a3b35] dark:bg-[#0d1412]/95">
+    <div className="flex min-h-screen flex-col bg-surface text-ink">
+      <header className="border-b border-line bg-surface/95 px-4 py-3">
         <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-2">
           <BrandLogoButton
             size="sm"

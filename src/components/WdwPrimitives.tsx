@@ -3,15 +3,15 @@ import type { FamilyMember, MemberRole } from '../types/finance';
 
 const ROLE_RING_STYLE: Record<MemberRole, string> = {
   admin:
-    'border-2 border-[#064E3B] bg-[#b0f0d6]/60 text-[#002117] dark:border-[#80bea6] dark:bg-[#064E3B]/50 dark:text-[#b0f0d6]',
+    'border-2 border-accent-line bg-accent-soft text-ink dark:bg-primary/50 dark:text-accent-ink',
   partner:
-    'border-2 border-[#D97706] bg-[#FEF3C7] text-[#663500] dark:border-[#fe932c] dark:bg-[#904d00]/40 dark:text-[#ffdcc3]',
+    'border-2 border-warn-line bg-warn-soft text-warn',
   dependent:
-    'border-2 border-[#0F766E] bg-[#9cf2e8]/60 text-[#00201d] dark:border-[#6ac0b6] dark:bg-[#004d47]/50 dark:text-[#9cf2e8]',
+    'border-2 border-accent-line bg-accent-soft text-ink dark:bg-primary/50 dark:text-accent-ink',
   advisor:
-    'border-2 border-[#004d47] bg-[#e8e1d5] text-[#003430] dark:border-[#80d5cb] dark:bg-[#1b2925] dark:text-[#9cf2e8]',
+    'border-2 border-accent-line bg-surface-low text-primary-ink dark:text-accent-ink',
   shared:
-    'border-2 border-[#707974] bg-[#f2ede3] text-[#18201d] dark:border-[#bfc9c3] dark:bg-[#283044] dark:text-[#f2f5f3]',
+    'border-2 border-line bg-surface-low text-ink dark:bg-primary',
 };
 
 /**
@@ -34,10 +34,10 @@ export const MemberRoleAvatar: React.FC<{
 
   const ringClass = onDark
     ? role === 'partner'
-      ? 'border-2 border-[#fe932c] bg-[#283044] text-white'
+      ? 'border-2 border-warn-line bg-primary text-white'
       : role === 'dependent'
-      ? 'border-2 border-[#6ac0b6] bg-[#004d47] text-white'
-      : 'border-2 border-[#b0f0d6] bg-[#003527] text-white'
+      ? 'border-2 border-accent-line bg-primary text-white'
+      : 'border-2 border-accent-line bg-primary text-white'
     : ROLE_RING_STYLE[role] ?? ROLE_RING_STYLE.admin;
 
   return (
@@ -66,7 +66,7 @@ export const HouseholdAvatarStack: React.FC<{
       {visible.map((m) => (
         <div
           key={m.id}
-          className="rounded-full ring-2 ring-[#064E3B] transition-transform hover:z-10 hover:scale-105"
+          className="rounded-full ring-2 ring-accent-line transition-transform hover:z-10 hover:scale-105"
         >
           <MemberRoleAvatar
             avatar={m.avatar}
@@ -92,10 +92,10 @@ export const BilingualChip: React.FC<{
 }> = ({ latin, gujarati, tone = 'spruce', className = '' }) => {
   const toneClasses =
     tone === 'amber'
-      ? 'bg-[#D97706]/10 text-[#904d00] ring-1 ring-[#D97706]/20 dark:bg-[#fe932c]/15 dark:text-[#ffdcc3]'
+      ? 'bg-warn-line/10 text-warn ring-1 ring-warn-line/20 dark:bg-warn-line/15'
       : tone === 'teal'
-      ? 'bg-[#0F766E]/10 text-[#003430] ring-1 ring-[#0F766E]/20 dark:bg-[#6ac0b6]/15 dark:text-[#9cf2e8]'
-      : 'bg-[#064E3B]/8 text-[#064E3B] ring-1 ring-[#064E3B]/15 dark:bg-[#80bea6]/15 dark:text-[#b0f0d6]';
+      ? 'bg-primary/10 text-primary-ink ring-1 ring-accent-line/20 dark:bg-accent/15 dark:text-accent-ink'
+      : 'bg-primary/8 text-accent-ink ring-1 ring-accent-line/15 dark:bg-accent/15';
 
   return (
     <span

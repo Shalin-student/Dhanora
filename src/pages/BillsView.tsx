@@ -148,10 +148,10 @@ export const BillsView: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-editorial text-2xl font-semibold tracking-tight text-[#003527] sm:text-[32px] sm:leading-[40px] dark:text-[#f2f5f3]">
+          <h1 className="font-editorial text-2xl font-semibold tracking-tight text-primary-ink sm:text-[32px] sm:leading-[40px] dark:text-ink">
             {t('bills.title')}
           </h1>
-          <p className="text-sm text-[#404944] dark:text-[#a2ada7]">
+          <p className="text-sm text-muted">
             {t('bills.subtitle')}
           </p>
         </div>
@@ -163,7 +163,7 @@ export const BillsView: React.FC = () => {
               onClick={handleExportBillsIcs}
               className="wdw-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold"
             >
-              <CalendarPlus className="h-3.5 w-3.5 text-[#003527] dark:text-[#b0f0d6]" />
+              <CalendarPlus className="h-3.5 w-3.5 text-primary-ink dark:text-accent-ink" />
               {language === 'gu' ? 'કેલેન્ડર (.ics)' : 'Export Calendar (.ics)'}
             </button>
           )}
@@ -171,21 +171,21 @@ export const BillsView: React.FC = () => {
             <button
               type="button"
               onClick={() => runAutoPostNow()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#0F766E]/25 bg-[#f2ede3] px-3.5 py-2 text-xs font-semibold text-[#064E3B] hover:bg-[#9cf2e8]/45 dark:border-[#0F766E]/50 dark:bg-[#004d47]/40 dark:text-[#9cf2e8]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-accent-line/25 bg-surface-low px-3.5 py-2 text-xs font-semibold text-accent-ink hover:bg-accent-soft dark:border-accent-line/50 dark:bg-primary/40"
             >
               <Sparkles className="h-3.5 w-3.5" />
               {t('bills.runAutoPosts')}
             </button>
           )}
-          <div className="rounded-2xl border border-[#bfc9c3]/60 bg-white px-4 py-2 dark:border-[#24342f] dark:bg-[#121c19]">
-            <div className="text-[11px] font-semibold text-[#404944]">{t('bills.estIncome')}</div>
-            <div className="font-numeric text-sm font-bold text-[#10B981] dark:text-emerald-400">
+          <div className="rounded-2xl border border-line bg-white px-4 py-2 dark:border-line-subtle dark:bg-card">
+            <div className="text-[11px] font-semibold text-muted">{t('bills.estIncome')}</div>
+            <div className="font-numeric text-sm font-bold text-accent-ink dark:text-emerald-400">
               +{formatMoney(monthlyRecurringIncome, baseCurrency, privacyMode)}
             </div>
           </div>
-          <div className="rounded-2xl border border-[#bfc9c3]/60 bg-white px-4 py-2 dark:border-[#24342f] dark:bg-[#121c19]">
-            <div className="text-[11px] font-semibold text-[#404944]">{t('bills.estBills')}</div>
-            <div className="font-numeric text-sm font-bold text-[#ba1a1a] dark:text-rose-400">
+          <div className="rounded-2xl border border-line bg-white px-4 py-2 dark:border-line-subtle dark:bg-card">
+            <div className="text-[11px] font-semibold text-muted">{t('bills.estBills')}</div>
+            <div className="font-numeric text-sm font-bold text-expense dark:text-rose-400">
               -{formatMoney(monthlyRecurringBills, baseCurrency, privacyMode)}
             </div>
           </div>
@@ -198,7 +198,7 @@ export const BillsView: React.FC = () => {
           onSubmit={handleAddRule}
           className="wdw-card p-5"
         >
-        <h2 className="mb-4 text-base font-bold text-[#18201d] dark:text-white">
+        <h2 className="mb-4 text-base font-bold text-ink dark:text-white">
           {t('bills.formTitle')}
         </h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -208,12 +208,12 @@ export const BillsView: React.FC = () => {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder={t('bills.titlePlaceholder')}
-            className="rounded-xl border border-[#cfc7b8] bg-white px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+            className="rounded-xl border border-line bg-white px-3 py-2 text-xs dark:bg-card"
           />
           <select
             value={type}
             onChange={(e) => setType(e.target.value as TransactionType)}
-            className="rounded-xl border border-[#cfc7b8] bg-white px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+            className="rounded-xl border border-line bg-white px-3 py-2 text-xs dark:bg-card"
           >
             <option value="expense">{t('bills.optExpense')}</option>
             <option value="income">{t('bills.optIncome')}</option>
@@ -226,12 +226,12 @@ export const BillsView: React.FC = () => {
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             placeholder={t('bills.amountPlaceholder')}
-            className="rounded-xl border border-[#cfc7b8] bg-white px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+            className="rounded-xl border border-line bg-white px-3 py-2 text-xs dark:bg-card"
           />
           <select
             value={frequency}
             onChange={(e) => setFrequency(e.target.value as RecurrenceFrequency)}
-            className="rounded-xl border border-[#cfc7b8] bg-white px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+            className="rounded-xl border border-line bg-white px-3 py-2 text-xs dark:bg-card"
           >
             {(['weekly', 'biweekly', 'monthly', 'quarterly', 'yearly'] as const).map((f) => (
               <option key={f} value={f}>
@@ -243,12 +243,12 @@ export const BillsView: React.FC = () => {
             type="date"
             value={nextDueDate}
             onChange={(e) => setNextDueDate(e.target.value)}
-            className="rounded-xl border border-[#cfc7b8] bg-white px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+            className="rounded-xl border border-line bg-white px-3 py-2 text-xs dark:bg-card"
           />
           <select
             value={categoryId}
             onChange={(e) => setCategoryId(e.target.value)}
-            className="rounded-xl border border-[#cfc7b8] bg-white px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+            className="rounded-xl border border-line bg-white px-3 py-2 text-xs dark:bg-card"
           >
             {state.categories.map((c) => (
               <option key={c.id} value={c.id}>
@@ -259,7 +259,7 @@ export const BillsView: React.FC = () => {
           <select
             value={accountId}
             onChange={(e) => setAccountId(e.target.value)}
-            className="rounded-xl border border-[#cfc7b8] bg-white px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+            className="rounded-xl border border-line bg-white px-3 py-2 text-xs dark:bg-card"
           >
             {state.accounts.map((a) => (
               <option key={a.id} value={a.id}>
@@ -270,7 +270,7 @@ export const BillsView: React.FC = () => {
           <select
             value={memberId}
             onChange={(e) => setMemberId(e.target.value)}
-            className="rounded-xl border border-[#cfc7b8] bg-white px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+            className="rounded-xl border border-line bg-white px-3 py-2 text-xs dark:bg-card"
           >
             {state.members.map((m) => (
               <option key={m.id} value={m.id}>
@@ -281,7 +281,7 @@ export const BillsView: React.FC = () => {
         </div>
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <label className="flex items-center gap-2 text-xs font-medium text-[#404944] dark:text-[#bfc9c3]">
+          <label className="flex items-center gap-2 text-xs font-medium text-muted">
             <input
               type="checkbox"
               checked={autoPost}
@@ -291,7 +291,7 @@ export const BillsView: React.FC = () => {
           </label>
           <button
             type="submit"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#064E3B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#043D2E]"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white hover:bg-primary-hover"
           >
             <Plus className="h-4 w-4" />
             {t('bills.addSchedule')}
@@ -314,8 +314,8 @@ export const BillsView: React.FC = () => {
               key={rule.id}
               className={`rounded-2xl border p-4 shadow-xs transition ${
                 rule.isActive
-                  ? 'border-[#bfc9c3]/60 bg-white dark:border-[#24342f] dark:bg-[#121c19]'
-                  : 'border-[#bfc9c3]/60/70 bg-[#f2ede3] opacity-70 dark:border-[#24342f] dark:bg-[#121c19]/90'
+                  ? 'border-line bg-white dark:border-line-subtle dark:bg-card'
+                  : 'border-line/70 bg-surface-low opacity-70 dark:border-line-subtle dark:bg-card/90'
               }`}
             >
               {isEditing ? (
@@ -327,7 +327,7 @@ export const BillsView: React.FC = () => {
                       onChange={(e) =>
                         setEditDraft((d) => (d ? { ...d, title: e.target.value } : d))
                       }
-                      className="rounded-lg border border-[#cfc7b8] bg-white px-2.5 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+                      className="rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs dark:bg-card"
                     />
                     <div className="flex gap-2">
                       <select
@@ -337,7 +337,7 @@ export const BillsView: React.FC = () => {
                             d ? { ...d, type: e.target.value as TransactionType } : d
                           )
                         }
-                        className="rounded-lg border border-[#cfc7b8] bg-white px-2 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+                        className="rounded-lg border border-line bg-white px-2 py-1.5 text-xs dark:bg-card"
                       >
                         <option value="expense">{t('bills.optExpense')}</option>
                         <option value="income">{t('bills.optIncome')}</option>
@@ -350,7 +350,7 @@ export const BillsView: React.FC = () => {
                         onChange={(e) =>
                           setEditDraft((d) => (d ? { ...d, amount: e.target.value } : d))
                         }
-                        className="w-full rounded-lg border border-[#cfc7b8] bg-white px-2.5 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+                        className="w-full rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs dark:bg-card"
                       />
                     </div>
                     <select
@@ -360,7 +360,7 @@ export const BillsView: React.FC = () => {
                           d ? { ...d, frequency: e.target.value as RecurrenceFrequency } : d
                         )
                       }
-                      className="rounded-lg border border-[#cfc7b8] bg-white px-2 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+                      className="rounded-lg border border-line bg-white px-2 py-1.5 text-xs dark:bg-card"
                     >
                       {(['weekly', 'biweekly', 'monthly', 'quarterly', 'yearly'] as const).map((f) => (
                         <option key={f} value={f}>
@@ -374,14 +374,14 @@ export const BillsView: React.FC = () => {
                       onChange={(e) =>
                         setEditDraft((d) => (d ? { ...d, nextDueDate: e.target.value } : d))
                       }
-                      className="rounded-lg border border-[#cfc7b8] bg-white px-2.5 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+                      className="rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs dark:bg-card"
                     />
                     <select
                       value={editDraft.categoryId}
                       onChange={(e) =>
                         setEditDraft((d) => (d ? { ...d, categoryId: e.target.value } : d))
                       }
-                      className="rounded-lg border border-[#cfc7b8] bg-white px-2 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+                      className="rounded-lg border border-line bg-white px-2 py-1.5 text-xs dark:bg-card"
                     >
                       {state.categories.map((c) => (
                         <option key={c.id} value={c.id}>
@@ -394,7 +394,7 @@ export const BillsView: React.FC = () => {
                       onChange={(e) =>
                         setEditDraft((d) => (d ? { ...d, accountId: e.target.value } : d))
                       }
-                      className="rounded-lg border border-[#cfc7b8] bg-white px-2 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+                      className="rounded-lg border border-line bg-white px-2 py-1.5 text-xs dark:bg-card"
                     >
                       {state.accounts.map((a) => (
                         <option key={a.id} value={a.id}>
@@ -407,7 +407,7 @@ export const BillsView: React.FC = () => {
                       onChange={(e) =>
                         setEditDraft((d) => (d ? { ...d, memberId: e.target.value } : d))
                       }
-                      className="rounded-lg border border-[#cfc7b8] bg-white px-2 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+                      className="rounded-lg border border-line bg-white px-2 py-1.5 text-xs dark:bg-card"
                     >
                       {state.members.map((m) => (
                         <option key={m.id} value={m.id}>
@@ -415,7 +415,7 @@ export const BillsView: React.FC = () => {
                         </option>
                       ))}
                     </select>
-                    <label className="flex items-center gap-2 text-xs text-[#404944] dark:text-[#bfc9c3]">
+                    <label className="flex items-center gap-2 text-xs text-muted">
                       <input
                         type="checkbox"
                         checked={editDraft.autoPost}
@@ -433,14 +433,14 @@ export const BillsView: React.FC = () => {
                         setEditingRuleId(null);
                         setEditDraft(null);
                       }}
-                      className="rounded-lg border border-[#bfc9c3]/60 px-3 py-1 text-xs font-semibold text-[#404944] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:text-[#bfc9c3]"
+                      className="rounded-lg border border-line px-3 py-1 text-xs font-semibold text-muted hover:bg-surface-low"
                     >
                       {t('layout.cancel')}
                     </button>
                     <button
                       type="button"
                       onClick={() => handleSaveRuleEdit(rule)}
-                      className="rounded-lg bg-[#064E3B] px-3 py-1 text-xs font-semibold text-white hover:bg-[#043D2E]"
+                      className="rounded-lg bg-primary px-3 py-1 text-xs font-semibold text-white hover:bg-primary-hover"
                     >
                       {t('common.save')}
                     </button>
@@ -450,24 +450,24 @@ export const BillsView: React.FC = () => {
                 <>
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e8e1d5] text-lg dark:bg-[#15211e]">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-low text-lg dark:bg-card">
                         {cat?.icon ?? <CalendarClock className="h-5 w-5" />}
                       </div>
                       <div>
-                        <div className="flex items-center gap-2 text-sm font-bold text-[#18201d] dark:text-white">
+                        <div className="flex items-center gap-2 text-sm font-bold text-ink dark:text-white">
                           <span>{entityText(rule.title)}</span>
                           {isOverdue && (
-                            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-[#904d00] dark:bg-amber-950 dark:text-amber-300">
+                            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-warn dark:bg-amber-950 dark:text-amber-300">
                               {t('bills.dueBadge')}
                             </span>
                           )}
                           {rule.autoPost && (
-                            <span className="rounded-full bg-[#9cf2e8]/45 px-2 py-0.5 text-[10px] font-bold text-[#064E3B] dark:bg-[#004d47]/50 dark:text-[#9cf2e8]">
+                            <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-bold text-accent-ink dark:bg-primary/50">
                               {t('bills.autopayBadge')}
                             </span>
                           )}
                         </div>
-                        <div className="text-xs text-[#404944] dark:text-[#a2ada7]">
+                        <div className="text-xs text-muted">
                           {t('bills.nextLine', {
                             date: rule.nextDueDate,
                             freq: freqLabel(rule.frequency),
@@ -480,8 +480,8 @@ export const BillsView: React.FC = () => {
                     <div
                       className={`font-numeric text-base font-bold ${
                         rule.type === 'income'
-                          ? 'text-[#10B981] dark:text-emerald-400'
-                          : 'text-[#18201d] dark:text-white'
+                          ? 'text-accent-ink dark:text-emerald-400'
+                          : 'text-ink dark:text-white'
                       }`}
                     >
                       {rule.type === 'income' ? '+' : '-'}
@@ -489,8 +489,8 @@ export const BillsView: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#e6dfd2] pt-3 dark:border-[#24342f]">
-                    <span className="text-[11px] text-[#404944]">
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line-subtle pt-3">
+                    <span className="text-[11px] text-muted">
                       {rule.lastPostedDate
                         ? t('bills.lastPosted', { date: rule.lastPostedDate })
                         : t('bills.notYetPosted')}
@@ -500,7 +500,7 @@ export const BillsView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => startEditRule(rule)}
-                          className="rounded-lg p-1.5 text-[#5a635e] hover:bg-[#e8e1d5] hover:text-[#0F766E] dark:hover:bg-[#1b2925]"
+                          className="rounded-lg p-1.5 text-muted hover:bg-surface-low hover:text-accent-ink"
                           aria-label={t('bills.editAria', { title: rule.title })}
                         >
                           <Edit3 className="h-3.5 w-3.5" />
@@ -508,7 +508,7 @@ export const BillsView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => upsertRecurring({ ...rule, isActive: !rule.isActive })}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#bfc9c3]/60 px-2.5 py-1 text-xs font-semibold text-[#404944] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:text-[#bfc9c3] dark:hover:bg-[#1b2925]"
+                          className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs font-semibold text-muted hover:bg-surface-low"
                         >
                           {rule.isActive ? (
                             <>
@@ -523,7 +523,7 @@ export const BillsView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => postRecurringDue(rule.id)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#064E3B] px-3 py-1 text-xs font-semibold text-white hover:bg-[#043D2E]"
+                          className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1 text-xs font-semibold text-white hover:bg-primary-hover"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           {t('bills.postNow')}
@@ -531,7 +531,7 @@ export const BillsView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => deleteRecurring(rule.id)}
-                          className="rounded-lg p-1.5 text-[#5a635e] hover:text-[#ba1a1a]"
+                          className="rounded-lg p-1.5 text-muted hover:text-expense"
                           aria-label={t('bills.deleteAria', { title: rule.title })}
                         >
                           <Trash2 className="h-3.5 w-3.5" />

@@ -322,9 +322,9 @@ export const AuthPages: React.FC<{
   };
 
   return (
-    <div className="grid min-h-screen grid-cols-1 overflow-x-clip bg-[#fdfbf7] text-[#18201d] lg:grid-cols-2">
+    <div className="grid min-h-screen grid-cols-1 overflow-x-clip bg-card text-ink lg:grid-cols-2">
       {/* Left Column: Centered Warm Account-Book Auth Form */}
-      <div className="flex flex-col justify-center bg-[#fdfbf7] text-[#18201d]">
+      <div className="flex flex-col justify-center bg-card text-ink">
         <div className="mx-auto w-full max-w-[420px] px-5 py-8 sm:px-6 sm:py-10">
           {/* Top Brand + Language Switcher */}
           <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
@@ -339,14 +339,14 @@ export const AuthPages: React.FC<{
 
           {/* Heading & 1-line Subtitle */}
           <div className="mb-5">
-            <h1 className="font-editorial text-[26px] leading-tight font-semibold tracking-tight text-[#003527]">
+            <h1 className="font-editorial text-[26px] leading-tight font-semibold tracking-tight text-primary-ink">
               {mode === 'forgot' || mode === 'reset'
                 ? t('auth.forgotTitle')
                 : mode === 'signin'
                 ? t('auth.signinTitle')
                 : t('auth.signupTitle')}
             </h1>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#4a544f]">
+            <p className="mt-1.5 text-xs leading-relaxed text-muted">
               {mode === 'forgot' || mode === 'reset'
                 ? t('auth.forgotSub')
                 : mode === 'signin'
@@ -356,7 +356,7 @@ export const AuthPages: React.FC<{
           </div>
 
           {/* Mode Tabs */}
-          <div className="mb-5 flex rounded-xl border border-[#d7cfc2] bg-[#f2ede3] p-1">
+          <div className="mb-5 flex rounded-xl border border-line bg-surface-low p-1">
             <button
               type="button"
               onClick={() => {
@@ -366,8 +366,8 @@ export const AuthPages: React.FC<{
               }}
               className={`flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${
                 mode === 'signin'
-                  ? 'bg-[#ffffff] text-[#003527] shadow-xs'
-                  : 'text-[#4a544f] hover:text-[#18201d]'
+                  ? 'bg-card text-primary-ink shadow-xs'
+                  : 'text-muted hover:text-ink'
               }`}
             >
               <UserCheck className="h-3.5 w-3.5 shrink-0" />
@@ -382,8 +382,8 @@ export const AuthPages: React.FC<{
               }}
               className={`flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${
                 mode === 'signup'
-                  ? 'bg-[#ffffff] text-[#003527] shadow-xs'
-                  : 'text-[#4a544f] hover:text-[#18201d]'
+                  ? 'bg-card text-primary-ink shadow-xs'
+                  : 'text-muted hover:text-ink'
               }`}
             >
               <UserPlus className="h-3.5 w-3.5 shrink-0" />
@@ -397,8 +397,8 @@ export const AuthPages: React.FC<{
               role={oauthNotice.type === 'error' ? 'alert' : 'status'}
               className={`mb-4 flex items-start justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
                 oauthNotice.type === 'error'
-                  ? 'border-[#ba1a1a]/30 bg-[#ffdad6] text-[#93000a]'
-                  : 'border-[#FCD34D] bg-[#FEF3C7] text-[#904d00]'
+                  ? 'border-expense/30 bg-expense-soft text-expense'
+                  : 'border-warn-line bg-warn-soft text-warn'
               }`}
             >
               <span className="py-2 leading-relaxed">{oauthNotice.message}</span>
@@ -417,10 +417,10 @@ export const AuthPages: React.FC<{
           {inviteExpired && mode === 'signup' && (
             <div
               role="alert"
-              className="mb-4 space-y-2 rounded-xl border border-[#d97706]/40 bg-[#FEF3C7] p-3.5 text-xs text-[#78350F]"
+              className="mb-4 space-y-2 rounded-xl border border-warn-line/40 bg-warn-soft p-3.5 text-xs text-warn"
             >
               <div className="font-bold">{t('auth.inviteExpiredTitle')}</div>
-              <p className="leading-relaxed text-[#78350F]/90">{t('auth.inviteExpiredDesc')}</p>
+              <p className="leading-relaxed text-warn/90">{t('auth.inviteExpiredDesc')}</p>
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <button
                   type="button"
@@ -459,14 +459,14 @@ export const AuthPages: React.FC<{
 
           {/* Pending Upgrade Plan Banner */}
           {intendedUpgrade && mode !== 'forgot' && mode !== 'reset' && (
-            <div className="mb-4 flex items-center gap-2 rounded-xl border border-[#FCD34D] bg-[#FEF3C7] px-3.5 py-2.5 text-xs font-semibold text-[#904d00]">
-              <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#D97706]" />
+            <div className="mb-4 flex items-center gap-2 rounded-xl border border-warn-line bg-warn-soft px-3.5 py-2.5 text-xs font-semibold text-warn">
+              <Sparkles className="h-3.5 w-3.5 shrink-0 text-warn" />
               <span>{t('auth.pendingUpgradeBanner', { plan: intendedPlanName })}</span>
             </div>
           )}
 
           {infoMsg && (
-            <div className="mb-4 rounded-xl border border-[#10B981]/40 bg-[#b0f0d6]/35 px-3.5 py-2.5 text-xs font-semibold text-[#064E3B]">
+            <div className="mb-4 rounded-xl border border-accent-line/40 bg-accent-soft px-3.5 py-2.5 text-xs font-semibold text-accent-ink">
               {infoMsg}
             </div>
           )}
@@ -475,7 +475,7 @@ export const AuthPages: React.FC<{
             <div
               role="alert"
               aria-live="polite"
-              className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#ba1a1a]/30 bg-[#ffdad6] px-3.5 py-2.5 text-xs font-semibold text-[#93000a]"
+              className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-expense/30 bg-expense-soft px-3.5 py-2.5 text-xs font-semibold text-expense"
             >
               <span>{errorMsg}</span>
               {mode === 'signin' && (
@@ -497,7 +497,7 @@ export const AuthPages: React.FC<{
             <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
               {mode === 'forgot' ? (
                 <label className="block text-xs">
-                  <span className="mb-1.5 block font-semibold text-[#18201d]">
+                  <span className="mb-1.5 block font-semibold text-ink">
                     {t('auth.emailLabel')}
                   </span>
                   <input
@@ -506,13 +506,13 @@ export const AuthPages: React.FC<{
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@example.com"
-                    className="min-h-[44px] w-full rounded-xl border border-[#cfc7b8] bg-[#ffffff] px-3.5 py-2 text-xs text-[#18201d]"
+                    className="min-h-[44px] w-full rounded-xl border border-line bg-card px-3.5 py-2 text-xs text-ink"
                   />
                 </label>
               ) : (
                 <>
                   <label className="block text-xs">
-                    <span className="mb-1.5 block font-semibold text-[#18201d]">
+                    <span className="mb-1.5 block font-semibold text-ink">
                       {t('auth.resetTokenLabel')}
                     </span>
                     <input
@@ -520,11 +520,11 @@ export const AuthPages: React.FC<{
                       required
                       value={resetToken}
                       onChange={(e) => setResetToken(e.target.value)}
-                      className="font-numeric min-h-[44px] w-full rounded-xl border border-[#cfc7b8] bg-[#ffffff] px-3.5 py-2 text-xs text-[#18201d]"
+                      className="font-numeric min-h-[44px] w-full rounded-xl border border-line bg-card px-3.5 py-2 text-xs text-ink"
                     />
                   </label>
                   <label className="block text-xs">
-                    <span className="mb-1.5 block font-semibold text-[#18201d]">
+                    <span className="mb-1.5 block font-semibold text-ink">
                       {t('auth.newPwLabel')}
                     </span>
                     <input
@@ -533,7 +533,7 @@ export const AuthPages: React.FC<{
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder={t('auth.passwordPlaceholder')}
-                      className="min-h-[44px] w-full rounded-xl border border-[#cfc7b8] bg-[#ffffff] px-3.5 py-2 text-xs text-[#18201d]"
+                      className="min-h-[44px] w-full rounded-xl border border-line bg-card px-3.5 py-2 text-xs text-ink"
                     />
                   </label>
                 </>
@@ -542,7 +542,7 @@ export const AuthPages: React.FC<{
               <button
                 type="submit"
                 disabled={submitting}
-                className="flex min-h-[44px] h-11 w-full items-center justify-center rounded-xl bg-[#003527] px-4 text-sm font-bold text-[#ffffff] shadow-xs transition hover:bg-[#064E3B] disabled:opacity-60"
+                className="flex min-h-[44px] h-11 w-full items-center justify-center rounded-xl bg-primary px-4 text-sm font-bold text-white shadow-xs transition hover:bg-primary disabled:opacity-60"
               >
                 {submitting
                   ? t('lock.verifying')
@@ -558,7 +558,7 @@ export const AuthPages: React.FC<{
                     setMode('signin');
                     setErrorMsg('');
                   }}
-                  className="inline-flex min-h-[44px] items-center font-semibold text-[#404944] hover:text-[#003527]"
+                  className="inline-flex min-h-[44px] items-center font-semibold text-muted hover:text-primary-ink"
                 >
                   {t('auth.backToSignIn')}
                 </button>
@@ -569,7 +569,7 @@ export const AuthPages: React.FC<{
                       setMode('reset');
                       setErrorMsg('');
                     }}
-                    className="inline-flex min-h-[44px] items-center font-semibold text-[#0F766E] hover:underline"
+                    className="inline-flex min-h-[44px] items-center font-semibold text-accent-ink hover:underline"
                   >
                     {t('auth.haveTokenBtn')}
                   </button>
@@ -582,7 +582,7 @@ export const AuthPages: React.FC<{
               <button
                 type="button"
                 onClick={handleContinueWithGoogle}
-                className="flex min-h-[44px] h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-[#cfc7b8] bg-[#ffffff] px-4 text-sm font-semibold text-[#18201d] shadow-2xs transition hover:bg-[#f7f4ee] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d97706]"
+                className="flex min-h-[44px] h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-line bg-card px-4 text-sm font-semibold text-ink shadow-2xs transition hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warn-line"
               >
                 <GoogleLogoIcon />
                 <span>{t('auth.continueWithGoogle')}</span>
@@ -590,9 +590,9 @@ export const AuthPages: React.FC<{
 
               {/* Horizontal "or" divider */}
               <div className="my-4 flex items-center gap-3">
-                <div className="h-px flex-1 bg-[#d7cfc2]" />
-                <span className="text-xs font-medium text-[#6c7570]">{t('auth.orDivider')}</span>
-                <div className="h-px flex-1 bg-[#d7cfc2]" />
+                <div className="h-px flex-1 bg-surface-high" />
+                <span className="text-xs font-medium text-muted">{t('auth.orDivider')}</span>
+                <div className="h-px flex-1 bg-surface-high" />
               </div>
 
               <form noValidate onSubmit={(e) => void handleSubmit(e)} className="space-y-3.5">
@@ -600,7 +600,7 @@ export const AuthPages: React.FC<{
                   <div className="space-y-2">
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <label className="block text-xs">
-                        <span className="mb-1 block font-semibold text-[#18201d]">
+                        <span className="mb-1 block font-semibold text-ink">
                           {t('auth.fullName')}
                         </span>
                         <input
@@ -614,18 +614,18 @@ export const AuthPages: React.FC<{
                             if (fieldErrors.name) setFieldErrors((p) => ({ ...p, name: undefined }));
                           }}
                           placeholder={t('auth.namePlaceholder')}
-                          className={`min-h-[44px] w-full rounded-xl border bg-[#ffffff] px-3.5 py-2 text-xs text-[#18201d] ${
-                            fieldErrors.name ? 'border-[#ba1a1a]' : 'border-[#cfc7b8]'
+                          className={`min-h-[44px] w-full rounded-xl border bg-card px-3.5 py-2 text-xs text-ink ${
+                            fieldErrors.name ? 'border-expense' : 'border-line'
                           }`}
                         />
                         {fieldErrors.name && (
-                          <span className="mt-1 block text-[11px] font-semibold text-[#ba1a1a]">
+                          <span className="mt-1 block text-[11px] font-semibold text-expense">
                             {fieldErrors.name}
                           </span>
                         )}
                       </label>
                       <label className="block text-xs">
-                        <span className="mb-1 block font-semibold text-[#18201d]">
+                        <span className="mb-1 block font-semibold text-ink">
                           {t('auth.householdLabel')}
                         </span>
                         <input
@@ -633,18 +633,18 @@ export const AuthPages: React.FC<{
                           value={householdName}
                           onChange={(e) => setHouseholdName(e.target.value)}
                           placeholder={t('auth.householdPlaceholder')}
-                          className="min-h-[44px] w-full rounded-xl border border-[#cfc7b8] bg-[#ffffff] px-3.5 py-2 text-xs text-[#18201d]"
+                          className="min-h-[44px] w-full rounded-xl border border-line bg-card px-3.5 py-2 text-xs text-ink"
                         />
                       </label>
                     </div>
-                    <p className="text-[11px] text-[#404944]">
+                    <p className="text-[11px] text-muted">
                       {t('auth.householdOptionalHint')}
                     </p>
                   </div>
                 )}
 
                 <label className="block text-xs">
-                  <span className="mb-1 block font-semibold text-[#18201d]">
+                  <span className="mb-1 block font-semibold text-ink">
                     {t('auth.emailLabel')}
                   </span>
                   <input
@@ -658,19 +658,19 @@ export const AuthPages: React.FC<{
                       if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: undefined }));
                     }}
                     placeholder="name@example.com"
-                    className={`min-h-[44px] w-full rounded-xl border bg-[#ffffff] px-3.5 py-2 text-xs text-[#18201d] ${
-                      fieldErrors.email ? 'border-[#ba1a1a]' : 'border-[#cfc7b8]'
+                    className={`min-h-[44px] w-full rounded-xl border bg-card px-3.5 py-2 text-xs text-ink ${
+                      fieldErrors.email ? 'border-expense' : 'border-line'
                     }`}
                   />
                   {fieldErrors.email && (
-                    <span className="mt-1 block text-[11px] font-semibold text-[#ba1a1a]">
+                    <span className="mt-1 block text-[11px] font-semibold text-expense">
                       {fieldErrors.email}
                     </span>
                   )}
                 </label>
 
                 <div className="block text-xs">
-                  <div className="mb-1 flex items-center justify-between font-semibold text-[#18201d]">
+                  <div className="mb-1 flex items-center justify-between font-semibold text-ink">
                     <label htmlFor="auth-password-input">{t('auth.passwordLabel')}</label>
                     {mode === 'signin' && (
                       <button
@@ -681,14 +681,14 @@ export const AuthPages: React.FC<{
                           setFieldErrors({});
                           setInfoMsg('');
                         }}
-                        className="inline-flex min-h-[44px] items-center px-1 text-[11px] font-semibold text-[#0F766E] hover:underline"
+                        className="inline-flex min-h-[44px] items-center px-1 text-[11px] font-semibold text-accent-ink hover:underline"
                       >
                         {t('auth.forgotPwLink')}
                       </button>
                     )}
                   </div>
                   <div className="relative">
-                    <Lock className="pointer-events-none absolute top-3.5 left-3 h-3.5 w-3.5 text-[#5a635e]" />
+                    <Lock className="pointer-events-none absolute top-3.5 left-3 h-3.5 w-3.5 text-muted" />
                     <input
                       ref={pwInputRef}
                       id="auth-password-input"
@@ -701,39 +701,39 @@ export const AuthPages: React.FC<{
                         if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: undefined }));
                       }}
                       placeholder={t('auth.passwordPlaceholder')}
-                      className={`min-h-[44px] w-full rounded-xl border bg-[#ffffff] py-2 pr-12 pl-9 text-xs text-[#18201d] ${
-                        fieldErrors.password ? 'border-[#ba1a1a]' : 'border-[#cfc7b8]'
+                      className={`min-h-[44px] w-full rounded-xl border bg-card py-2 pr-12 pl-9 text-xs text-ink ${
+                        fieldErrors.password ? 'border-expense' : 'border-line'
                       }`}
                     />
                     <button
                       type="button"
                       onClick={() => setShowPw((v) => !v)}
-                      className="absolute top-0 right-0 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-r-xl text-[#5a635e] hover:text-[#18201d]"
+                      className="absolute top-0 right-0 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-r-xl text-muted hover:text-ink"
                       aria-label={t('auth.togglePwAria')}
                     >
                       {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
                   {fieldErrors.password && (
-                    <span className="mt-1 block text-[11px] font-semibold text-[#ba1a1a]">
+                    <span className="mt-1 block text-[11px] font-semibold text-expense">
                       {fieldErrors.password}
                     </span>
                   )}
                   {mode === 'signup' && password.length > 0 && (
                     <div className="mt-1.5 flex items-center gap-2">
-                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#f3f0fc]">
+                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-low">
                         <div
                           className={`h-full rounded-full transition-all ${
                             pwStrength.score >= 3
-                              ? 'bg-[#10B981]'
+                              ? 'bg-accent'
                               : pwStrength.score === 2
-                              ? 'bg-[#D97706]'
-                              : 'bg-[#ba1a1a]'
+                              ? 'bg-warn-line'
+                              : 'bg-expense'
                           }`}
                           style={{ width: `${pwStrength.score * 25}%` }}
                         />
                       </div>
-                      <span className="text-[10px] font-semibold text-[#404944]">
+                      <span className="text-[10px] font-semibold text-muted">
                         {t(pwStrength.labelKey)}
                       </span>
                     </div>
@@ -743,14 +743,14 @@ export const AuthPages: React.FC<{
                 {mode === 'signup' && (
                   <>
                     <label className="block text-xs">
-                      <span className="mb-1 block font-semibold text-[#18201d]">
+                      <span className="mb-1 block font-semibold text-ink">
                         {t('auth.currencyLabel')}
                       </span>
                       <select
                         aria-label={t('auth.currencyLabel')}
                         value={baseCurrency}
                         onChange={(e) => setBaseCurrency(e.target.value as CurrencyCode)}
-                        className="min-h-[44px] w-full rounded-xl border border-[#cfc7b8] bg-[#ffffff] px-3 py-2 text-xs font-semibold text-[#18201d]"
+                        className="min-h-[44px] w-full rounded-xl border border-line bg-card px-3 py-2 text-xs font-semibold text-ink"
                       >
                         <option value="INR">INR (₹)</option>
                         <option value="USD">USD ($)</option>
@@ -758,7 +758,7 @@ export const AuthPages: React.FC<{
                     </label>
 
                     {invitePreview && (
-                      <div className="flex items-center gap-2 rounded-xl border border-[#10B981]/40 bg-[#b0f0d6]/30 px-3 py-2 text-xs font-semibold text-[#064E3B]">
+                      <div className="flex items-center gap-2 rounded-xl border border-accent-line/40 bg-accent-soft px-3 py-2 text-xs font-semibold text-accent-ink">
                         <Link2 className="h-3.5 w-3.5 shrink-0" />
                         <span>
                           {t('auth.inviteJoiningBanner', {
@@ -774,7 +774,7 @@ export const AuthPages: React.FC<{
                         type="button"
                         onClick={() => setShowRoleInviteDrawer((v) => !v)}
                         aria-expanded={showRoleInviteDrawer}
-                        className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-[#0F766E] hover:underline"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-accent-ink hover:underline"
                       >
                         <ChevronDown
                           className={`h-3.5 w-3.5 transition ${
@@ -785,9 +785,9 @@ export const AuthPages: React.FC<{
                       </button>
 
                       {showRoleInviteDrawer && (
-                        <div className="mt-2 grid grid-cols-1 gap-3 rounded-2xl border border-[#d7cfc2] bg-[#f7f4ee] p-3.5 sm:grid-cols-2">
+                        <div className="mt-2 grid grid-cols-1 gap-3 rounded-2xl border border-line bg-surface p-3.5 sm:grid-cols-2">
                           <label className="block text-xs">
-                            <span className="mb-1 block font-semibold text-[#18201d]">
+                            <span className="mb-1 block font-semibold text-ink">
                               {t('auth.accountRoleLabel')}
                             </span>
                             <select
@@ -795,7 +795,7 @@ export const AuthPages: React.FC<{
                               value={role}
                               disabled={Boolean(invitePreview)}
                               onChange={(e) => setRole(e.target.value as AccountRole)}
-                              className="min-h-[44px] w-full rounded-xl border border-[#cfc7b8] bg-[#ffffff] px-3 py-2 text-xs font-semibold text-[#18201d] disabled:opacity-60"
+                              className="min-h-[44px] w-full rounded-xl border border-line bg-card px-3 py-2 text-xs font-semibold text-ink disabled:opacity-60"
                             >
                               <option value="admin">{t('auth.roleAdminOpt')}</option>
                               <option value="partner">{t('auth.rolePartnerOpt')}</option>
@@ -805,7 +805,7 @@ export const AuthPages: React.FC<{
                           </label>
 
                           <label className="block text-xs">
-                            <span className="mb-1 block font-semibold text-[#18201d]">
+                            <span className="mb-1 block font-semibold text-ink">
                               {t('auth.inviteCodeLabel')}
                             </span>
                             <input
@@ -813,20 +813,20 @@ export const AuthPages: React.FC<{
                               value={inviteCode}
                               onChange={(e) => setInviteCode(e.target.value)}
                               placeholder={t('auth.inviteCodePlaceholder')}
-                              className="min-h-[44px] w-full rounded-xl border border-[#cfc7b8] bg-[#ffffff] px-3.5 py-2 text-xs text-[#18201d]"
+                              className="min-h-[44px] w-full rounded-xl border border-line bg-card px-3.5 py-2 text-xs text-ink"
                             />
                           </label>
                         </div>
                       )}
                     </div>
 
-                    <div className="space-y-1 rounded-xl border border-[#d7cfc2] bg-[#f7f4ee] px-3 py-2 text-[11px] text-[#4a544f]">
+                    <div className="space-y-1 rounded-xl border border-line bg-surface px-3 py-2 text-[11px] text-muted">
                       <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5">
                         <input
                           type="checkbox"
                           checked={consentPrivacy}
                           onChange={(e) => setConsentPrivacy(e.target.checked)}
-                          className="h-4 w-4 shrink-0 accent-[#003527]"
+                          className="h-4 w-4 shrink-0 accent-accent"
                         />
                         <span>{t('auth.consentPrivacy')}</span>
                       </label>
@@ -835,7 +835,7 @@ export const AuthPages: React.FC<{
                           type="checkbox"
                           checked={consentTerms}
                           onChange={(e) => setConsentTerms(e.target.checked)}
-                          className="h-4 w-4 shrink-0 accent-[#003527]"
+                          className="h-4 w-4 shrink-0 accent-accent"
                         />
                         <span>{t('auth.consentTerms')}</span>
                       </label>
@@ -846,7 +846,7 @@ export const AuthPages: React.FC<{
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="flex min-h-[44px] h-11 w-full items-center justify-center rounded-xl bg-[#003527] px-4 text-sm font-bold text-[#ffffff] shadow-xs transition hover:bg-[#064E3B] disabled:opacity-60"
+                  className="flex min-h-[44px] h-11 w-full items-center justify-center rounded-xl bg-primary px-4 text-sm font-bold text-white shadow-xs transition hover:bg-primary disabled:opacity-60"
                 >
                   {submitting
                     ? t('lock.verifying')
@@ -857,12 +857,12 @@ export const AuthPages: React.FC<{
               </form>
 
               {/* Inline Legal Acknowledgment */}
-              <p className="mt-3 text-center text-[11px] leading-relaxed text-[#404944]">
+              <p className="mt-3 text-center text-[11px] leading-relaxed text-muted">
                 {t('auth.legalAckPrefix')}{' '}
                 <button
                   type="button"
                   onClick={() => onOpenLegal?.('terms')}
-                  className="inline-flex min-h-[44px] items-center font-semibold text-[#003527] underline underline-offset-2 hover:text-[#0F766E]"
+                  className="inline-flex min-h-[44px] items-center font-semibold text-primary-ink underline underline-offset-2 hover:text-accent-ink"
                 >
                   {t('auth.legalTermsLink')}
                 </button>{' '}
@@ -870,7 +870,7 @@ export const AuthPages: React.FC<{
                 <button
                   type="button"
                   onClick={() => onOpenLegal?.('privacy')}
-                  className="inline-flex min-h-[44px] items-center font-semibold text-[#003527] underline underline-offset-2 hover:text-[#0F766E]"
+                  className="inline-flex min-h-[44px] items-center font-semibold text-primary-ink underline underline-offset-2 hover:text-accent-ink"
                 >
                   {t('auth.legalPrivacyLink')}
                 </button>
@@ -878,7 +878,7 @@ export const AuthPages: React.FC<{
               </p>
 
               {/* Mode Switch Prompt */}
-              <div className="mt-1 flex flex-wrap items-center justify-center gap-1 text-xs text-[#404944]">
+              <div className="mt-1 flex flex-wrap items-center justify-center gap-1 text-xs text-muted">
                 <span>
                   {mode === 'signin'
                     ? t('auth.switchToSignupPrompt')
@@ -891,7 +891,7 @@ export const AuthPages: React.FC<{
                     setErrorMsg('');
                     setInfoMsg('');
                   }}
-                  className="inline-flex min-h-[44px] items-center px-1.5 font-bold text-[#003527] hover:text-[#064E3B] hover:underline"
+                  className="inline-flex min-h-[44px] items-center px-1.5 font-bold text-primary-ink hover:text-accent-ink hover:underline"
                 >
                   {mode === 'signin'
                     ? t('auth.switchToSignupBtn')
@@ -902,19 +902,19 @@ export const AuthPages: React.FC<{
           )}
 
           {/* Collapsible Explore Demo Roles (4 Personas) + Guest Demo CTA */}
-          <div className="mt-4 border-t border-[#e3dfeb] pt-4">
+          <div className="mt-4 border-t border-line pt-4">
             <button
               type="button"
               onClick={() => setShowDemoDrawer((v) => !v)}
               aria-expanded={showDemoDrawer}
-              className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-[#e3dfeb] bg-[#f7f4ee] px-3.5 py-2 text-xs font-semibold text-[#18201d] transition hover:bg-[#f3f0fc]"
+              className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-line bg-surface px-3.5 py-2 text-xs font-semibold text-ink transition hover:bg-surface-low"
             >
               <span className="inline-flex items-center gap-2">
-                <KeyRound className="h-3.5 w-3.5 text-[#003527]" />
+                <KeyRound className="h-3.5 w-3.5 text-primary-ink" />
                 {t('auth.demoDrawerToggle')}
               </span>
               <ChevronDown
-                className={`h-4 w-4 text-[#404944] transition ${
+                className={`h-4 w-4 text-muted transition ${
                   showDemoDrawer ? 'rotate-180' : ''
                 }`}
               />
@@ -927,16 +927,16 @@ export const AuthPages: React.FC<{
                     key={preset.email}
                     type="button"
                     onClick={() => enterGuestDemo(idx)}
-                    className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-[#e3dfeb] bg-[#ffffff] px-3 py-2 text-left text-xs transition hover:border-[#0F766E] hover:bg-[#f7f4ee]"
+                    className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-line bg-card px-3 py-2 text-left text-xs transition hover:border-accent-line hover:bg-surface"
                   >
                     <div className="flex items-center gap-2.5">
                       <span className="text-base">{preset.avatar}</span>
                       <div>
-                        <div className="font-semibold text-[#18201d]">{preset.name}</div>
-                        <div className="text-[10px] text-[#404944]">{preset.email}</div>
+                        <div className="font-semibold text-ink">{preset.name}</div>
+                        <div className="text-[10px] text-muted">{preset.email}</div>
                       </div>
                     </div>
-                    <span className="rounded-full bg-[#003527]/10 px-2.5 py-0.5 text-[10px] font-semibold text-[#003527]">
+                    <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[10px] font-semibold text-primary-ink">
                       {preset.role === 'advisor'
                         ? t('auth.roleAdvisorBadge')
                         : roleLabel(preset.role)}
@@ -950,7 +950,7 @@ export const AuthPages: React.FC<{
               <button
                 type="button"
                 onClick={() => enterGuestDemo(0)}
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 px-3 text-xs font-semibold text-[#0F766E] hover:underline"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 px-3 text-xs font-semibold text-accent-ink hover:underline"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 {t('auth.guestDemoBtn')}
@@ -961,24 +961,24 @@ export const AuthPages: React.FC<{
       </div>
 
       {/* Right Column: Warm Domestic Wealth Angled Multi-Card Product Montage */}
-      <aside className="relative hidden flex-col justify-between overflow-hidden border-l border-[#e3dfeb] bg-[#f3f0fc] p-10 xl:p-14 lg:flex">
+      <aside className="relative hidden flex-col justify-between overflow-hidden border-l border-line bg-surface-low p-10 xl:p-14 lg:flex">
         {/* Soft Ambient WDW Glow */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full bg-[#003527]/8 blur-3xl"
+          className="pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full bg-primary/8 blur-3xl"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 -left-24 h-80 w-80 rounded-full bg-[#D97706]/12 blur-3xl"
+          className="pointer-events-none absolute -bottom-24 -left-24 h-80 w-80 rounded-full bg-warn-line/12 blur-3xl"
         />
 
         {/* Top Montage Header */}
         <div className="relative z-10 max-w-lg">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#FCD34D] bg-[#FEF3C7] px-3.5 py-1 text-[11px] font-bold text-[#904d00]">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#D97706]" />
+          <div className="inline-flex items-center gap-2 rounded-full border border-warn-line bg-warn-soft px-3.5 py-1 text-[11px] font-bold text-warn">
+            <ShieldCheck className="h-3.5 w-3.5 text-warn" />
             <span>{t('auth.montageBadge')}</span>
           </div>
-          <h2 className="font-display mt-4 text-2xl font-bold tracking-tight text-[#18201d] xl:text-3xl">
+          <h2 className="font-display mt-4 text-2xl font-bold tracking-tight text-ink xl:text-3xl">
             {t('auth.montageTitle')}
           </h2>
         </div>
@@ -987,90 +987,90 @@ export const AuthPages: React.FC<{
         <div className="relative z-10 my-8 flex items-center justify-center">
           <div className="relative grid w-full max-w-[540px] grid-cols-2 gap-4">
             {/* Card 1: Family Pulse */}
-            <div className="-rotate-2 rounded-2xl border border-[#e3dfeb] bg-[#ffffff] p-4 shadow-md">
+            <div className="-rotate-2 rounded-2xl border border-line bg-card p-4 shadow-md">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#0F766E]">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-accent-ink">
                   {t('auth.montagePulseTitle')}
                 </span>
-                <TrendingUp className="h-4 w-4 text-[#003527]" aria-hidden="true" />
+                <TrendingUp className="h-4 w-4 text-primary-ink" aria-hidden="true" />
               </div>
-              <div className="font-numeric mt-2 text-2xl font-extrabold text-[#18201d]">
+              <div className="font-numeric mt-2 text-2xl font-extrabold text-ink">
                 ₹42.84L
               </div>
-              <p className="mt-1 text-[11px] text-[#404944]">{t('auth.montagePulseSub')}</p>
-              <div className="mt-3 flex h-2 overflow-hidden rounded-full bg-[#f3f0fc]">
-                <div className="w-[46%] bg-[#003527]" />
-                <div className="w-[22%] bg-[#D97706]" />
-                <div className="w-[32%] bg-[#0F766E]" />
+              <p className="mt-1 text-[11px] text-muted">{t('auth.montagePulseSub')}</p>
+              <div className="mt-3 flex h-2 overflow-hidden rounded-full bg-surface-low">
+                <div className="w-[46%] bg-primary" />
+                <div className="w-[22%] bg-warn-line" />
+                <div className="w-[32%] bg-primary" />
               </div>
             </div>
 
             {/* Card 2: SIP & FIRE */}
-            <div className="translate-y-4 rotate-2 rounded-2xl border border-[#064E3B] bg-[#003527] p-4 text-[#ffffff] shadow-lg">
+            <div className="translate-y-4 rotate-2 rounded-2xl border border-accent-line bg-primary p-4 text-white shadow-lg">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#b0f0d6]">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-accent-ink">
                   {t('auth.montageSipTitle')}
                 </span>
-                <Sparkles className="h-4 w-4 text-[#D97706]" aria-hidden="true" />
+                <Sparkles className="h-4 w-4 text-warn" aria-hidden="true" />
               </div>
-              <div className="font-numeric mt-2 text-2xl font-extrabold text-[#ffffff]">
+              <div className="font-numeric mt-2 text-2xl font-extrabold text-white">
                 ₹2.48 Cr
               </div>
-              <p className="mt-1 text-[11px] text-[#b0f0d6]">{t('auth.montageSipSub')}</p>
-              <div className="mt-3 inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold text-[#FEF3C7]">
+              <p className="mt-1 text-[11px] text-accent-ink">{t('auth.montageSipSub')}</p>
+              <div className="mt-3 inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold text-warn">
                 <span>12% Step-Up · 20 Yrs</span>
               </div>
             </div>
 
             {/* Card 3: Nominee Shield */}
-            <div className="-rotate-1 rounded-2xl border border-[#e3dfeb] bg-[#ffffff] p-4 shadow-md">
+            <div className="-rotate-1 rounded-2xl border border-line bg-card p-4 shadow-md">
               <div className="flex items-center gap-2">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0F766E]/12 text-[#0F766E]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/12 text-accent-ink">
                   <Shield className="h-4 w-4" aria-hidden="true" />
                 </span>
-                <span className="text-xs font-bold text-[#18201d]">
+                <span className="text-xs font-bold text-ink">
                   {t('auth.montageShieldTitle')}
                 </span>
               </div>
-              <p className="mt-2 text-[11px] font-medium text-[#404944]">
+              <p className="mt-2 text-[11px] font-medium text-muted">
                 {t('auth.montageShieldSub')}
               </p>
-              <div className="mt-2.5 inline-flex items-center gap-1 rounded-full bg-[#b0f0d6]/45 px-2 py-0.5 text-[10px] font-bold text-[#064E3B]">
+              <div className="mt-2.5 inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-bold text-accent-ink">
                 <FileCheck2 className="h-3 w-3" aria-hidden="true" />
                 <span>Nominee Pack Ready</span>
               </div>
             </div>
 
             {/* Card 4: GST / Rent vs Buy */}
-            <div className="translate-y-2 rotate-1 rounded-2xl border border-[#FCD34D]/80 bg-[#ffffff] p-4 shadow-md">
+            <div className="translate-y-2 rotate-1 rounded-2xl border border-warn-line/80 bg-card p-4 shadow-md">
               <div className="flex items-center gap-2">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#FEF3C7] text-[#904d00]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-warn-soft text-warn">
                   <Calculator className="h-4 w-4" aria-hidden="true" />
                 </span>
-                <span className="text-xs font-bold text-[#18201d]">
+                <span className="text-xs font-bold text-ink">
                   {t('auth.montageCalcTitle')}
                 </span>
               </div>
-              <p className="mt-2 text-[11px] font-medium text-[#404944]">
+              <p className="mt-2 text-[11px] font-medium text-muted">
                 {t('auth.montageCalcSub')}
               </p>
             </div>
 
             {/* Card 5: Quick Receipt Scan (spanning bottom) */}
-            <div className="col-span-2 -rotate-1 rounded-2xl border border-[#e3dfeb] bg-[#ffffff] p-4 shadow-md">
+            <div className="col-span-2 -rotate-1 rounded-2xl border border-line bg-card p-4 shadow-md">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#003527] text-[#b0f0d6]">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-accent-ink">
                     <Receipt className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <div>
-                    <div className="text-xs font-bold text-[#18201d]">
+                    <div className="text-xs font-bold text-ink">
                       {t('auth.montageReceiptTitle')}
                     </div>
-                    <div className="text-[11px] text-[#404944]">{t('auth.montageReceiptSub')}</div>
+                    <div className="text-[11px] text-muted">{t('auth.montageReceiptSub')}</div>
                   </div>
                 </div>
-                <span className="rounded-full bg-[#f7f4ee] px-2.5 py-1 text-[10px] font-bold text-[#003527] ring-1 ring-[#e3dfeb]">
+                <span className="rounded-full bg-surface px-2.5 py-1 text-[10px] font-bold text-primary-ink ring-1 ring-line">
                   100% Private
                 </span>
               </div>
@@ -1079,37 +1079,37 @@ export const AuthPages: React.FC<{
         </div>
 
         {/* Bottom Trust Anchor Badge Row */}
-        <div className="relative z-10 space-y-3 border-t border-[#e3dfeb] pt-5">
+        <div className="relative z-10 space-y-3 border-t border-line pt-5">
           <div className="grid grid-cols-3 gap-3">
-            <div className="rounded-xl border border-[#e3dfeb] bg-[#ffffff]/90 p-3">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[#003527]">
+            <div className="rounded-xl border border-line bg-card/90 p-3">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-primary-ink">
                 <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span className="truncate">{t('auth.trustCard1Title')}</span>
               </div>
-              <p className="mt-1 text-[11px] leading-snug text-[#404944]">
+              <p className="mt-1 text-[11px] leading-snug text-muted">
                 {t('auth.trustCard1Desc')}
               </p>
             </div>
-            <div className="rounded-xl border border-[#e3dfeb] bg-[#ffffff]/90 p-3">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[#0F766E]">
+            <div className="rounded-xl border border-line bg-card/90 p-3">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-accent-ink">
                 <Shield className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span className="truncate">{t('auth.trustCard2Title')}</span>
               </div>
-              <p className="mt-1 text-[11px] leading-snug text-[#404944]">
+              <p className="mt-1 text-[11px] leading-snug text-muted">
                 {t('auth.trustCard2Desc')}
               </p>
             </div>
-            <div className="rounded-xl border border-[#e3dfeb] bg-[#ffffff]/90 p-3">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[#904d00]">
+            <div className="rounded-xl border border-line bg-card/90 p-3">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-warn">
                 <Users className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span className="truncate">{t('auth.trustCard3Title')}</span>
               </div>
-              <p className="mt-1 text-[11px] leading-snug text-[#404944]">
+              <p className="mt-1 text-[11px] leading-snug text-muted">
                 {t('auth.trustCard3Desc')}
               </p>
             </div>
           </div>
-          <p className="text-center text-[11px] font-semibold text-[#404944]">
+          <p className="text-center text-[11px] font-semibold text-muted">
             {t('auth.montageTrustLine')}
           </p>
         </div>

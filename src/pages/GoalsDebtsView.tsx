@@ -181,10 +181,10 @@ export const GoalsDebtsView: React.FC = () => {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="font-editorial text-2xl font-semibold tracking-tight text-[#003527] sm:text-[32px] sm:leading-[40px] dark:text-[#f2f5f3]">
+        <h1 className="font-editorial text-2xl font-semibold tracking-tight text-primary-ink sm:text-[32px] sm:leading-[40px] dark:text-ink">
           {roleCapabilities.isDependent ? t('goals.depTitle') : t('goals.adminTitle')}
         </h1>
-        <p className="text-sm text-[#404944] dark:text-[#a2ada7]">
+        <p className="text-sm text-muted">
           {roleCapabilities.isDependent ? t('goals.depSubtitle') : t('goals.adminSubtitle')}
         </p>
       </div>
@@ -193,7 +193,7 @@ export const GoalsDebtsView: React.FC = () => {
       <section className="space-y-4">
         <div className="flex items-center gap-2">
           <Target className="h-5 w-5 text-emerald-500" />
-          <h2 className="text-lg font-bold text-[#18201d] dark:text-white">
+          <h2 className="text-lg font-bold text-ink dark:text-white">
             {t('goals.sectionHeading')}
           </h2>
         </div>
@@ -219,7 +219,7 @@ export const GoalsDebtsView: React.FC = () => {
                         onChange={(e) =>
                           setGoalDraft((d) => (d ? { ...d, name: e.target.value } : d))
                         }
-                        className="flex-1 rounded-lg border border-[#cfc7b8] px-2.5 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+                        className="flex-1 rounded-lg border border-line px-2.5 py-1.5 text-xs dark:bg-card"
                       />
                       <input
                         type="text"
@@ -227,7 +227,7 @@ export const GoalsDebtsView: React.FC = () => {
                         onChange={(e) =>
                           setGoalDraft((d) => (d ? { ...d, icon: e.target.value } : d))
                         }
-                        className="w-11 rounded-lg border border-[#cfc7b8] text-center text-sm dark:border-[#2a3b35] dark:bg-[#15211e]"
+                        className="w-11 rounded-lg border border-line text-center text-sm dark:bg-card"
                       />
                     </div>
                     <div className="grid grid-cols-2 gap-2">
@@ -238,7 +238,7 @@ export const GoalsDebtsView: React.FC = () => {
                         onChange={(e) =>
                           setGoalDraft((d) => (d ? { ...d, targetAmount: e.target.value } : d))
                         }
-                        className="rounded-lg border border-[#cfc7b8] px-2.5 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+                        className="rounded-lg border border-line px-2.5 py-1.5 text-xs dark:bg-card"
                       />
                       <input
                         type="date"
@@ -246,7 +246,7 @@ export const GoalsDebtsView: React.FC = () => {
                         onChange={(e) =>
                           setGoalDraft((d) => (d ? { ...d, targetDate: e.target.value } : d))
                         }
-                        className="rounded-lg border border-[#cfc7b8] px-2 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+                        className="rounded-lg border border-line px-2 py-1.5 text-xs dark:bg-card"
                       />
                     </div>
                     <select
@@ -256,7 +256,7 @@ export const GoalsDebtsView: React.FC = () => {
                           d ? { ...d, category: e.target.value as GoalCategory } : d
                         )
                       }
-                      className="w-full rounded-lg border border-[#cfc7b8] px-2 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+                      className="w-full rounded-lg border border-line px-2 py-1.5 text-xs dark:bg-card"
                     >
                       {(['emergency', 'travel', 'education', 'home', 'vehicle', 'other'] as const).map(
                         (gc) => (
@@ -273,14 +273,14 @@ export const GoalsDebtsView: React.FC = () => {
                           setEditingGoalId(null);
                           setGoalDraft(null);
                         }}
-                        className="rounded-lg border border-[#bfc9c3]/60 px-3 py-1 text-xs font-semibold text-[#404944] dark:border-[#2a3b35] dark:text-[#bfc9c3]"
+                        className="rounded-lg border border-line px-3 py-1 text-xs font-semibold text-muted"
                       >
                         {t('layout.cancel')}
                       </button>
                       <button
                         type="button"
                         onClick={() => handleSaveGoalEdit(goal)}
-                        className="rounded-lg bg-[#064E3B] px-3 py-1 text-xs font-semibold text-white hover:bg-[#043D2E]"
+                        className="rounded-lg bg-primary px-3 py-1 text-xs font-semibold text-white hover:bg-primary-hover"
                       >
                         {t('common.save')}
                       </button>
@@ -291,14 +291,14 @@ export const GoalsDebtsView: React.FC = () => {
                 <div>
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5">
-                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#b0f0d6]/35 text-xl dark:bg-emerald-950/50">
+                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-xl dark:bg-emerald-950/50">
                         {goal.icon}
                       </span>
                       <div>
-                        <h3 className="text-sm font-bold text-[#18201d] dark:text-white">
+                        <h3 className="text-sm font-bold text-ink dark:text-white">
                           {entityText(goal.name)}
                         </h3>
-                        <p className="text-xs text-[#404944] dark:text-[#a2ada7]">
+                        <p className="text-xs text-muted">
                           {t('goals.targetLine', {
                             date: goal.targetDate,
                             cat: goalCatLabel(goal.category),
@@ -311,7 +311,7 @@ export const GoalsDebtsView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => startEditGoal(goal)}
-                          className="rounded p-1 text-[#5a635e] hover:bg-[#e8e1d5] hover:text-[#0F766E] dark:hover:bg-[#1b2925]"
+                          className="rounded p-1 text-muted hover:bg-surface-low hover:text-accent-ink"
                           aria-label={t('goals.editGoalAria', { name: goal.name })}
                         >
                           <Edit3 className="h-3.5 w-3.5" />
@@ -319,7 +319,7 @@ export const GoalsDebtsView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => deleteGoal(goal.id)}
-                          className="rounded p-1 text-[#5a635e] hover:text-[#ba1a1a]"
+                          className="rounded p-1 text-muted hover:text-expense"
                           aria-label={t('goals.deleteGoalAria', { name: goal.name })}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -331,23 +331,23 @@ export const GoalsDebtsView: React.FC = () => {
                   <div className="mt-4">
                     <div className="mb-1 flex justify-between text-xs font-semibold">
                       <span>{formatMoney(goal.currentAmount, baseCurrency, privacyMode)}</span>
-                      <span className="text-[#404944]">
+                      <span className="text-muted">
                         {t('goals.ofTarget', {
                           amt: formatMoney(goal.targetAmount, baseCurrency, privacyMode),
                           pct,
                         })}
                       </span>
                     </div>
-                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#e8e1d5] dark:bg-[#15211e]">
+                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-low dark:bg-card">
                       <div
-                        className="h-full rounded-full bg-[#10B981] transition-all"
+                        className="h-full rounded-full bg-accent transition-all"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
                   </div>
 
-                  <div className="mt-3 flex items-center gap-1.5 text-xs text-[#404944] dark:text-[#bfc9c3]">
-                    <TrendingUp className="h-3.5 w-3.5 text-[#0F766E]" />
+                  <div className="mt-3 flex items-center gap-1.5 text-xs text-muted">
+                    <TrendingUp className="h-3.5 w-3.5 text-accent-ink" />
                     <span>
                       {t('goals.paceNeeded')}{' '}
                       <strong>
@@ -360,7 +360,7 @@ export const GoalsDebtsView: React.FC = () => {
                 </div>
 
                 {roleCapabilities.canWriteLedger && (
-                  <div className="mt-4 border-t border-[#e6dfd2] pt-3 dark:border-[#24342f]">
+                  <div className="mt-4 border-t border-line-subtle pt-3">
                     {isContributing ? (
                       <div className="space-y-2">
                         <div className="flex gap-2">
@@ -369,12 +369,12 @@ export const GoalsDebtsView: React.FC = () => {
                             min="1"
                             value={contribAmount}
                             onChange={(e) => setContribAmount(e.target.value)}
-                            className="w-24 rounded-lg border border-[#cfc7b8] px-2 py-1 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+                            className="w-24 rounded-lg border border-line px-2 py-1 text-xs dark:bg-card"
                           />
                           <select
                             value={contribAccount}
                             onChange={(e) => setContribAccount(e.target.value)}
-                            className="flex-1 rounded-lg border border-[#cfc7b8] px-2 py-1 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+                            className="flex-1 rounded-lg border border-line px-2 py-1 text-xs dark:bg-card"
                           >
                             {state.accounts.map((a) => (
                               <option key={a.id} value={a.id}>
@@ -387,7 +387,7 @@ export const GoalsDebtsView: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setContribGoalId(null)}
-                            className="text-xs text-[#404944]"
+                            className="text-xs text-muted"
                           >
                             {t('layout.cancel')}
                           </button>
@@ -402,7 +402,7 @@ export const GoalsDebtsView: React.FC = () => {
                               );
                               setContribGoalId(null);
                             }}
-                            className="rounded-lg bg-[#064E3B] px-3 py-1 text-xs font-semibold text-white"
+                            className="rounded-lg bg-primary px-3 py-1 text-xs font-semibold text-white"
                           >
                             {t('goals.confirm')}
                           </button>
@@ -412,7 +412,7 @@ export const GoalsDebtsView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setContribGoalId(goal.id)}
-                        className="w-full rounded-xl bg-[#b0f0d6]/35 py-2 text-xs font-bold text-[#064E3B] hover:bg-[#b0f0d6]/60 dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-950"
+                        className="w-full rounded-xl bg-accent-soft py-2 text-xs font-bold text-accent-ink hover:bg-accent-soft dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-950"
                       >
                         {t('goals.contributeBtn')}
                       </button>
@@ -428,12 +428,12 @@ export const GoalsDebtsView: React.FC = () => {
 
         {/* New Goal Form */}
         {roleCapabilities.canWriteLedger && !goalLimit.allowed && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#FCD34D] bg-[#FEF3C7] px-4 py-2.5 text-xs font-semibold text-[#904d00] dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warn-line bg-warn-soft px-4 py-2.5 text-xs font-semibold text-warn dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
             <span>{t('ent.goalLimitReached', { max: goalLimit.limit ?? 3 })}</span>
             <button
               type="button"
               onClick={() => setActiveView('pricing')}
-              className="rounded-lg bg-[#064E3B] px-3 py-1 text-xs font-bold text-white hover:bg-[#043D2E]"
+              className="rounded-lg bg-primary px-3 py-1 text-xs font-bold text-white hover:bg-primary-hover"
             >
               {t('ent.upgradeBtn')}
             </button>
@@ -450,7 +450,7 @@ export const GoalsDebtsView: React.FC = () => {
             value={goalName}
             onChange={(e) => setGoalName(e.target.value)}
             placeholder={t('goals.newNamePlaceholder')}
-            className="rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs sm:col-span-2 dark:border-[#2a3b35] dark:bg-[#15211e]"
+            className="rounded-xl border border-line px-3 py-2 text-xs sm:col-span-2 dark:bg-card"
           />
           <input
             type="number"
@@ -459,19 +459,19 @@ export const GoalsDebtsView: React.FC = () => {
             value={goalTarget}
             onChange={(e) => setGoalTarget(e.target.value)}
             placeholder={t('goals.targetAmtPlaceholder')}
-            className="rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+            className="rounded-xl border border-line px-3 py-2 text-xs dark:bg-card"
           />
           <input
             type="date"
             value={goalDate}
             onChange={(e) => setGoalDate(e.target.value)}
-            className="rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+            className="rounded-xl border border-line px-3 py-2 text-xs dark:bg-card"
           />
           <div className="flex gap-2">
             <select
               value={goalCategory}
               onChange={(e) => setGoalCategory(e.target.value as GoalCategory)}
-              className="w-full rounded-xl border border-[#cfc7b8] px-2 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+              className="w-full rounded-xl border border-line px-2 py-2 text-xs dark:bg-card"
             >
               {(['emergency', 'travel', 'education', 'home', 'vehicle', 'other'] as const).map(
                 (gc) => (
@@ -485,13 +485,13 @@ export const GoalsDebtsView: React.FC = () => {
               type="text"
               value={goalIcon}
               onChange={(e) => setGoalIcon(e.target.value)}
-              className="w-12 rounded-xl border border-[#cfc7b8] text-center text-sm dark:border-[#2a3b35] dark:bg-[#15211e]"
+              className="w-12 rounded-xl border border-line text-center text-sm dark:bg-card"
               aria-label={t('goals.iconAria')}
             />
           </div>
           <button
             type="submit"
-            className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#064E3B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#043D2E]"
+            className="inline-flex items-center justify-center gap-1 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white hover:bg-primary-hover"
           >
             <Plus className="h-4 w-4" /> {t('goals.addGoalBtn')}
           </button>
@@ -503,8 +503,8 @@ export const GoalsDebtsView: React.FC = () => {
       {!roleCapabilities.isDependent && (
         <section className="space-y-4">
           <div className="flex items-center gap-2">
-            <CreditCard className="h-5 w-5 text-[#ba1a1a]" />
-            <h2 className="text-lg font-bold text-[#18201d] dark:text-white">
+            <CreditCard className="h-5 w-5 text-expense" />
+            <h2 className="text-lg font-bold text-ink dark:text-white">
               {t('goals.debtSection')}
             </h2>
           </div>
@@ -514,17 +514,17 @@ export const GoalsDebtsView: React.FC = () => {
             <div className="wdw-card p-5">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <h3 className="text-base font-bold text-[#18201d] dark:text-white">
+                  <h3 className="text-base font-bold text-ink dark:text-white">
                     {t('goals.simTitle')}
                   </h3>
-                  <p className="text-xs text-[#404944] dark:text-[#a2ada7]">
+                  <p className="text-xs text-muted">
                     {t('goals.simDesc')}
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
                   <label
                     htmlFor="extra-debt-slider"
-                    className="text-xs font-semibold text-[#404944] dark:text-[#bfc9c3]"
+                    className="text-xs font-semibold text-muted"
                   >
                     {t('goals.extraSliderLabel')}
                   </label>
@@ -538,7 +538,7 @@ export const GoalsDebtsView: React.FC = () => {
                     onChange={(e) => setExtraDebtPayment(Number(e.target.value))}
                     className="w-32 accent-blue-600"
                   />
-                  <span className="min-w-[72px] rounded-lg bg-[#f2ede3] px-2.5 py-1 text-right text-xs font-extrabold text-[#064E3B] dark:bg-[#004d47]/40 dark:text-[#9cf2e8]">
+                  <span className="min-w-[72px] rounded-lg bg-surface-low px-2.5 py-1 text-right text-xs font-extrabold text-accent-ink dark:bg-primary/40">
                     +{t('goals.perMo', {
                       amt: formatMoney(extraDebtPayment, baseCurrency, privacyMode),
                     })}
@@ -553,51 +553,51 @@ export const GoalsDebtsView: React.FC = () => {
                     sim: debtComparison.baseline,
                     savedInterest: 0,
                     savedMonths: 0,
-                    tone: 'border-[#bfc9c3]/60 bg-[#f2ede3]/75 dark:border-[#24342f] dark:bg-[#1b2925]',
+                    tone: 'border-line bg-surface-low/75 dark:border-line-subtle dark:bg-surface-low',
                   },
                   {
                     label: t('goals.snowballCard'),
                     sim: debtComparison.snowball,
                     savedInterest: debtComparison.interestSavedSnowball,
                     savedMonths: debtComparison.monthsSavedSnowball,
-                    tone: 'border-[#0F766E]/25 bg-[#f2ede3] dark:border-[#0F766E]/50 dark:bg-[#004d47]/40',
+                    tone: 'border-accent-line/25 bg-surface-low dark:border-accent-line/50 dark:bg-primary/40',
                   },
                   {
                     label: t('goals.avalancheCard'),
                     sim: debtComparison.avalanche,
                     savedInterest: debtComparison.interestSavedAvalanche,
                     savedMonths: debtComparison.monthsSavedAvalanche,
-                    tone: 'border-emerald-200 bg-[#b0f0d6]/30 dark:border-emerald-900/60 dark:bg-emerald-950/20',
+                    tone: 'border-emerald-200 bg-accent-soft dark:border-emerald-900/60 dark:bg-emerald-950/20',
                   },
                 ].map((card) => (
                   <div key={card.label} className={`rounded-xl border p-4 ${card.tone}`}>
-                    <div className="text-xs font-bold text-[#18201d] dark:text-[#f2f5f3]">
+                    <div className="text-xs font-bold text-ink">
                       {card.label}
                     </div>
                     <div className="mt-2 flex items-baseline justify-between">
-                      <span className="font-numeric text-xl font-bold text-[#18201d] dark:text-white">
+                      <span className="font-numeric text-xl font-bold text-ink dark:text-white">
                         {card.sim.monthsToPayoff === null
                           ? t('goals.monthsMax')
                           : t('goals.monthsVal', { m: card.sim.monthsToPayoff })}
                       </span>
-                      <span className="text-xs font-semibold text-[#404944]">
+                      <span className="text-xs font-semibold text-muted">
                         {t('goals.interestVal', {
                           amt: formatMoney(card.sim.totalInterestPaid, baseCurrency, privacyMode),
                         })}
                       </span>
                     </div>
                     {card.savedMonths > 0 || card.savedInterest > 0 ? (
-                      <div className="mt-1.5 text-xs font-semibold text-[#10B981] dark:text-emerald-400">
+                      <div className="mt-1.5 text-xs font-semibold text-accent-ink dark:text-emerald-400">
                         {t('goals.savesLine', {
                           months: card.savedMonths,
                           interest: formatMoney(card.savedInterest, baseCurrency, privacyMode),
                         })}
                       </div>
                     ) : (
-                      <div className="mt-1.5 text-xs text-[#404944]">{t('goals.minSchedule')}</div>
+                      <div className="mt-1.5 text-xs text-muted">{t('goals.minSchedule')}</div>
                     )}
                     {card.sim.payoffOrder.length > 0 && (
-                      <div className="mt-2 truncate text-[11px] text-[#404944] dark:text-[#a2ada7]">
+                      <div className="mt-2 truncate text-[11px] text-muted">
                         {t('goals.orderLabel')}{' '}
                         {card.sim.payoffOrder
                           .map((p) => `${entityText(p.name)} (${t('goals.monthShort')} ${p.payoffMonth})`)
@@ -636,7 +636,7 @@ export const GoalsDebtsView: React.FC = () => {
                           onChange={(e) =>
                             setDebtDraft((d) => (d ? { ...d, name: e.target.value } : d))
                           }
-                          className="rounded-lg border border-[#cfc7b8] px-2.5 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+                          className="rounded-lg border border-line px-2.5 py-1.5 text-xs dark:bg-card"
                         />
                         <input
                           type="text"
@@ -644,7 +644,7 @@ export const GoalsDebtsView: React.FC = () => {
                           onChange={(e) =>
                             setDebtDraft((d) => (d ? { ...d, lender: e.target.value } : d))
                           }
-                          className="rounded-lg border border-[#cfc7b8] px-2.5 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+                          className="rounded-lg border border-line px-2.5 py-1.5 text-xs dark:bg-card"
                         />
                         <input
                           type="number"
@@ -655,7 +655,7 @@ export const GoalsDebtsView: React.FC = () => {
                               d ? { ...d, currentBalance: e.target.value } : d
                             )
                           }
-                          className="rounded-lg border border-[#cfc7b8] px-2.5 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+                          className="rounded-lg border border-line px-2.5 py-1.5 text-xs dark:bg-card"
                         />
                         <div className="flex gap-2">
                           <input
@@ -667,7 +667,7 @@ export const GoalsDebtsView: React.FC = () => {
                                 d ? { ...d, interestRateApr: e.target.value } : d
                               )
                             }
-                            className="w-1/2 rounded-lg border border-[#cfc7b8] px-2 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+                            className="w-1/2 rounded-lg border border-line px-2 py-1.5 text-xs dark:bg-card"
                           />
                           <input
                             type="number"
@@ -677,7 +677,7 @@ export const GoalsDebtsView: React.FC = () => {
                                 d ? { ...d, minimumPayment: e.target.value } : d
                               )
                             }
-                            className="w-1/2 rounded-lg border border-[#cfc7b8] px-2 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+                            className="w-1/2 rounded-lg border border-line px-2 py-1.5 text-xs dark:bg-card"
                           />
                         </div>
                       </div>
@@ -688,14 +688,14 @@ export const GoalsDebtsView: React.FC = () => {
                             setEditingDebtId(null);
                             setDebtDraft(null);
                           }}
-                          className="rounded-lg border border-[#bfc9c3]/60 px-3 py-1 text-xs font-semibold text-[#404944] dark:border-[#2a3b35] dark:text-[#bfc9c3]"
+                          className="rounded-lg border border-line px-3 py-1 text-xs font-semibold text-muted"
                         >
                           {t('layout.cancel')}
                         </button>
                         <button
                           type="button"
                           onClick={() => handleSaveDebtEdit(debt)}
-                          className="rounded-lg bg-[#064E3B] px-3 py-1 text-xs font-semibold text-white hover:bg-[#043D2E]"
+                          className="rounded-lg bg-primary px-3 py-1 text-xs font-semibold text-white hover:bg-primary-hover"
                         >
                           {t('common.save')}
                         </button>
@@ -705,10 +705,10 @@ export const GoalsDebtsView: React.FC = () => {
                     <>
                   <div className="flex items-start justify-between">
                     <div>
-                      <h3 className="text-sm font-bold text-[#18201d] dark:text-white">
+                      <h3 className="text-sm font-bold text-ink dark:text-white">
                         {entityText(debt.name)}
                       </h3>
-                      <p className="text-xs text-[#404944] dark:text-[#a2ada7]">
+                      <p className="text-xs text-muted">
                         {t('goals.aprMinLine', {
                           lender: entityText(debt.lender),
                           apr: debt.interestRateApr,
@@ -720,7 +720,7 @@ export const GoalsDebtsView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => startEditDebt(debt)}
-                        className="rounded p-1 text-[#5a635e] hover:bg-[#e8e1d5] hover:text-[#0F766E] dark:hover:bg-[#1b2925]"
+                        className="rounded p-1 text-muted hover:bg-surface-low hover:text-accent-ink"
                         aria-label={t('goals.editDebtAria', { name: debt.name })}
                       >
                         <Edit3 className="h-3.5 w-3.5" />
@@ -728,7 +728,7 @@ export const GoalsDebtsView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => deleteDebt(debt.id)}
-                        className="rounded p-1 text-[#5a635e] hover:text-[#ba1a1a]"
+                        className="rounded p-1 text-muted hover:text-expense"
                         aria-label={t('goals.deleteDebtAria', { name: debt.name })}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -738,28 +738,28 @@ export const GoalsDebtsView: React.FC = () => {
 
                   <div className="mt-4">
                     <div className="mb-1 flex justify-between text-xs font-semibold">
-                      <span className="text-[#ba1a1a] dark:text-rose-400">
+                      <span className="text-expense dark:text-rose-400">
                         {t('goals.remainingDebt', {
                           amt: formatMoney(debt.currentBalance, baseCurrency, privacyMode),
                         })}
                       </span>
-                      <span className="text-[#404944]">
+                      <span className="text-muted">
                         {t('goals.paidPct', { pct: paidPct })} •{' '}
                         {monthsLeft === null
                           ? t('goals.payTooLow')
                           : t('goals.moLeft', { m: monthsLeft })}
                       </span>
                     </div>
-                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#e8e1d5] dark:bg-[#15211e]">
+                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-low dark:bg-card">
                       <div
-                        className="h-full rounded-full bg-[#064E3B] transition-all"
+                        className="h-full rounded-full bg-primary transition-all"
                         style={{ width: `${Math.max(0, Math.min(100, paidPct))}%` }}
                       />
                     </div>
                   </div>
 
                   {roleCapabilities.canWriteLedger && (
-                    <div className="mt-4 border-t border-[#e6dfd2] pt-3 dark:border-[#24342f]">
+                    <div className="mt-4 border-t border-line-subtle pt-3">
                       {isPaying ? (
                         <div className="flex items-center gap-2">
                           <input
@@ -767,7 +767,7 @@ export const GoalsDebtsView: React.FC = () => {
                             min="1"
                             value={payAmount}
                             onChange={(e) => setPayAmount(e.target.value)}
-                            className="w-28 rounded-lg border border-[#cfc7b8] px-2.5 py-1 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+                            className="w-28 rounded-lg border border-line px-2.5 py-1 text-xs dark:bg-card"
                           />
                           <button
                             type="button"
@@ -780,14 +780,14 @@ export const GoalsDebtsView: React.FC = () => {
                               );
                               setPayDebtId(null);
                             }}
-                            className="rounded-lg bg-[#064E3B] px-3 py-1 text-xs font-semibold text-white"
+                            className="rounded-lg bg-primary px-3 py-1 text-xs font-semibold text-white"
                           >
                             {t('goals.postPayment')}
                           </button>
                           <button
                             type="button"
                             onClick={() => setPayDebtId(null)}
-                            className="text-xs text-[#404944]"
+                            className="text-xs text-muted"
                           >
                             {t('layout.cancel')}
                           </button>
@@ -799,7 +799,7 @@ export const GoalsDebtsView: React.FC = () => {
                             setPayDebtId(debt.id);
                             setPayAmount(String(debt.minimumPayment));
                           }}
-                          className="rounded-xl bg-[#e8e1d5] px-3.5 py-1.5 text-xs font-bold text-[#18201d] hover:bg-[#064E3B] hover:text-white dark:bg-[#15211e] dark:text-[#f2f5f3]"
+                          className="rounded-xl bg-surface-low px-3.5 py-1.5 text-xs font-bold text-ink hover:bg-primary hover:text-white dark:bg-card"
                         >
                           {t('goals.recordDebtPay')}
                         </button>
@@ -824,14 +824,14 @@ export const GoalsDebtsView: React.FC = () => {
               value={debtName}
               onChange={(e) => setDebtName(e.target.value)}
               placeholder={t('goals.loanNamePlaceholder')}
-              className="rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs sm:col-span-2 dark:border-[#2a3b35] dark:bg-[#15211e]"
+              className="rounded-xl border border-line px-3 py-2 text-xs sm:col-span-2 dark:bg-card"
             />
             <input
               type="text"
               value={debtLender}
               onChange={(e) => setDebtLender(e.target.value)}
               placeholder={t('goals.lenderPlaceholder')}
-              className="rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+              className="rounded-xl border border-line px-3 py-2 text-xs dark:bg-card"
             />
             <input
               type="number"
@@ -840,7 +840,7 @@ export const GoalsDebtsView: React.FC = () => {
               value={debtBalance}
               onChange={(e) => setDebtBalance(e.target.value)}
               placeholder={t('goals.balancePlaceholder')}
-              className="rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+              className="rounded-xl border border-line px-3 py-2 text-xs dark:bg-card"
             />
             <div className="flex gap-2">
               <input
@@ -849,19 +849,19 @@ export const GoalsDebtsView: React.FC = () => {
                 value={debtApr}
                 onChange={(e) => setDebtApr(e.target.value)}
                 placeholder={t('goals.aprPlaceholder')}
-                className="w-1/2 rounded-xl border border-[#cfc7b8] px-2 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+                className="w-1/2 rounded-xl border border-line px-2 py-2 text-xs dark:bg-card"
               />
               <input
                 type="number"
                 value={debtMinPay}
                 onChange={(e) => setDebtMinPay(e.target.value)}
                 placeholder={t('goals.minMoPlaceholder')}
-                className="w-1/2 rounded-xl border border-[#cfc7b8] px-2 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+                className="w-1/2 rounded-xl border border-line px-2 py-2 text-xs dark:bg-card"
               />
             </div>
             <button
               type="submit"
-              className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#ba1a1a] px-4 py-2 text-xs font-semibold text-white hover:bg-[#93000a]"
+              className="inline-flex items-center justify-center gap-1 rounded-xl bg-expense px-4 py-2 text-xs font-semibold text-white hover:bg-expense"
             >
               <Plus className="h-4 w-4" /> {t('goals.addLoanBtn')}
             </button>

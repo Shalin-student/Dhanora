@@ -22,15 +22,15 @@ export const LanguageToggle: React.FC<{
       role="group"
       aria-label={translate(language, 'a11y.langSwitcher')}
       data-testid="language-switcher"
-      className={`inline-flex items-center rounded-xl border border-[#d7cfc2] ${
+      className={`inline-flex items-center rounded-xl border border-line ${
         forceLight
-          ? 'bg-[#f2ede3]'
-          : 'bg-[#f2ede3] dark:border-[#2a3b35] dark:bg-[#1b2925]'
+          ? 'bg-surface-low'
+          : 'bg-surface-low dark:border-line'
       } p-0.5 ${variant === 'pill' ? 'gap-1 shadow-2xs' : 'gap-0.5'}`}
     >
       <span
-        className={`hidden items-center pl-1.5 pr-0.5 text-[#404944] sm:inline-flex${
-          forceLight ? '' : ' dark:text-[#bfc9c3]'
+        className={`hidden items-center pl-1.5 pr-0.5 text-muted sm:inline-flex${
+          forceLight ? '' : ' dark:text-muted'
         }`}
         aria-hidden="true"
       >
@@ -42,9 +42,9 @@ export const LanguageToggle: React.FC<{
         aria-pressed={language === 'en'}
         className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg px-2 py-1 text-xs font-semibold tracking-[0.02em] transition ${
           language === 'en'
-            ? `bg-[#064E3B] text-[#ffffff] shadow-2xs${forceLight ? '' : ' dark:bg-[#0F766E]'}`
-            : `text-[#404944] hover:text-[#18201d]${
-                forceLight ? '' : ' dark:text-[#bfc9c3] dark:hover:text-white'
+            ? `bg-primary text-white shadow-2xs${forceLight ? '' : ' dark:bg-primary'}`
+            : `text-muted hover:text-ink${
+                forceLight ? '' : ' dark:text-muted dark:hover:text-white'
               }`
         }`}
       >
@@ -56,9 +56,9 @@ export const LanguageToggle: React.FC<{
         aria-pressed={language === 'gu'}
         className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg px-2 py-1 text-xs font-medium transition ${
           language === 'gu'
-            ? `bg-[#064E3B] text-[#ffffff] shadow-2xs${forceLight ? '' : ' dark:bg-[#0F766E]'}`
-            : `text-[#404944] hover:text-[#18201d]${
-                forceLight ? '' : ' dark:text-[#bfc9c3] dark:hover:text-white'
+            ? `bg-primary text-white shadow-2xs${forceLight ? '' : ' dark:bg-primary'}`
+            : `text-muted hover:text-ink${
+                forceLight ? '' : ' dark:text-muted dark:hover:text-white'
               }`
         }`}
       >

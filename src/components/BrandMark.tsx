@@ -17,7 +17,7 @@ export const BrandMark: React.FC<{
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center bg-gradient-to-br from-[#003527] via-[#064E3B] to-[#0F766E] text-[#b0f0d6] shadow-sm ring-1 ring-inset ring-white/20 ${dims} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center bg-gradient-to-br from-zinc-950 via-zinc-900 to-zinc-800 text-white shadow-sm ring-1 ring-inset ring-emerald-400/30 ${dims} ${className}`}
       aria-hidden="true"
     >
       <svg
@@ -42,8 +42,8 @@ export const BrandMark: React.FC<{
           strokeWidth="2.1"
           strokeLinecap="round"
         />
-        {/* Marigold Heirloom Coin Accent */}
-        <circle cx="18" cy="5.5" r="2" fill="#D97706" />
+        {/* Fresh Mint Spark Coin Accent */}
+        <circle cx="18" cy="5.5" r="2.2" fill="#10B981" />
       </svg>
     </span>
   );
@@ -78,7 +78,7 @@ export const BrandWordmark: React.FC<{
         className={`block leading-tight ${size === 'sm' ? 'whitespace-nowrap' : 'truncate'} ${titleSize}`}
       >
         <span
-          className={`font-extrabold tracking-[-0.03em] text-[#18201d]${
+          className={`font-extrabold tracking-[-0.03em] text-ink${
             forceLight ? '' : ' dark:text-white'
           }`}
           style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
@@ -87,7 +87,7 @@ export const BrandWordmark: React.FC<{
         </span>
         {' '}
         <span
-          className={`font-semibold text-[#064E3B]${forceLight ? '' : ' dark:text-[#b0f0d6]'}`}
+          className={`font-semibold text-accent-ink${forceLight ? '' : ' dark:text-accent-ink'}`}
           style={{ fontFamily: "'Noto Sans Gujarati', 'Plus Jakarta Sans', sans-serif" }}
         >
           (ધનોરા)
@@ -95,8 +95,8 @@ export const BrandWordmark: React.FC<{
       </span>
       {showSubtitle && subtitle ? (
         <span
-          className={`block truncate text-[11px] font-medium text-[#0F766E]${
-            forceLight ? '' : ' dark:text-[#80bea6]'
+          className={`block truncate text-[11px] font-medium text-accent-ink${
+            forceLight ? '' : ' dark:text-accent-ink'
           } ${subtitleClassName}`}
         >
           {subtitle}
@@ -132,7 +132,7 @@ export const BrandLogoButton: React.FC<{
       type="button"
       onClick={onClick}
       aria-label={ariaLabel}
-      className={`inline-flex min-h-[44px] min-w-[44px] max-w-full shrink items-center gap-1 rounded-xl px-0.5 py-1 text-left transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] sm:shrink-0 sm:gap-2.5 sm:px-1 ${className}`}
+      className={`inline-flex min-h-[44px] min-w-[44px] max-w-full shrink items-center gap-1 rounded-xl px-0.5 py-1 text-left transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-line sm:shrink-0 sm:gap-2.5 sm:px-1 ${className}`}
     >
       <BrandMark size={size} />
       <BrandWordmark

@@ -21,7 +21,8 @@ const CalculatorsFireView = lazy(() =>
   import('../pages/CalculatorsFireView').then((m) => ({ default: m.CalculatorsFireView }))
 );
 import { AuthPages, type AuthScreenMode } from './AuthPages';
-import { HeroProductPreview } from './HeroProductPreview';
+import { HeroCarousel } from './HeroCarousel';
+import { FeatureMarquee, NumberTicker, RevealSection } from './LandingMicroMotion';
 import { BrandLogoButton, BrandMark, BrandWordmark } from './BrandMark';
 import { LanguageToggle } from './LanguageToggle';
 import { RouteRecoveryView } from './RouteRecoveryView';
@@ -306,9 +307,9 @@ export const PublicPortal: React.FC = () => {
   const isGu = language === 'gu';
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-[#f7f4ee] text-[#18201d] dark:bg-[#0d1412] dark:text-[#f2f5f3]">
+    <div className="min-h-screen overflow-x-clip bg-surface text-ink">
       {/* Sticky Header — Keep brand, language toggle (EN/ગુજ), and Sign in reachable on every phone width */}
-      <header className="sticky top-0 z-40 border-b border-[#18201d]/10 bg-[#f7f4ee]/95 backdrop-blur-md dark:border-[#2a3b35] dark:bg-[#0d1412]/95">
+      <header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-1 px-2 py-2 sm:gap-3 sm:px-6 sm:py-3 lg:px-8">
           <BrandLogoButton
             size="sm"
@@ -323,17 +324,17 @@ export const PublicPortal: React.FC = () => {
             }}
           />
 
-          <nav className="hidden items-center gap-6 text-xs font-semibold text-[#4a544f] lg:flex dark:text-[#b7c4be]">
-            <a href="#demos" className="transition hover:text-[#003527] dark:hover:text-[#b0f0d6]">
+          <nav className="hidden items-center gap-6 text-xs font-semibold text-muted lg:flex">
+            <a href="#demos" className="transition hover:text-primary-ink dark:hover:text-accent-ink">
               {isGu ? 'ઉદાહરણો' : 'Examples'}
             </a>
-            <a href="#calculators" className="transition hover:text-[#003527] dark:hover:text-[#b0f0d6]">
+            <a href="#calculators" className="transition hover:text-primary-ink dark:hover:text-accent-ink">
               {t('pub.navCalculators')}
             </a>
-            <a href="#pricing" className="transition hover:text-[#003527] dark:hover:text-[#b0f0d6]">
+            <a href="#pricing" className="transition hover:text-primary-ink dark:hover:text-accent-ink">
               {t('pub.navPricing')}
             </a>
-            <a href="#faq" className="transition hover:text-[#003527] dark:hover:text-[#b0f0d6]">
+            <a href="#faq" className="transition hover:text-primary-ink dark:hover:text-accent-ink">
               {t('pub.navFaq')}
             </a>
           </nav>
@@ -343,10 +344,10 @@ export const PublicPortal: React.FC = () => {
             <button
               type="button"
               onClick={() => updateSettings({ theme: isDark ? 'light' : 'dark' })}
-              className="hidden min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-[#d7cfc2] bg-white text-[#4a544f] hover:bg-[#f2ede3] sm:inline-flex dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-[#f2f5f3] dark:hover:bg-[#1b2925]"
+              className="hidden min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-line bg-white text-muted hover:bg-surface-low sm:inline-flex dark:bg-card dark:text-ink"
               aria-label={t('a11y.darkToggle')}
             >
-              {isDark ? <Sun className="h-4 w-4 text-[#fe932c]" /> : <Moon className="h-4 w-4" />}
+              {isDark ? <Sun className="h-4 w-4 text-warn" /> : <Moon className="h-4 w-4" />}
             </button>
             <button
               type="button"
@@ -367,7 +368,7 @@ export const PublicPortal: React.FC = () => {
               aria-label={t('pub.navMenuAria')}
               aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="inline-flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-lg border border-[#d7cfc2] bg-white text-[#18201d] lg:hidden dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-[#f2f5f3]"
+              className="inline-flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-lg border border-line bg-white text-ink lg:hidden dark:bg-card"
             >
               {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
@@ -376,37 +377,37 @@ export const PublicPortal: React.FC = () => {
 
         {/* Mobile Drawer */}
         {mobileMenuOpen && (
-          <div className="border-t border-[#18201d]/10 bg-[#fdfbf7] px-4 py-3 lg:hidden dark:border-[#2a3b35] dark:bg-[#121c19]">
+          <div className="border-t border-line bg-card px-4 py-3 lg:hidden">
             <div className="mx-auto flex max-w-[1280px] flex-col gap-1">
               <a
                 href="#demos"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-semibold text-[#18201d] hover:bg-[#f2ede3] dark:text-[#f2f5f3] dark:hover:bg-[#1b2925]"
+                className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-semibold text-ink hover:bg-surface-low"
               >
                 {isGu ? 'ઉદાહરણો' : 'Examples'}
               </a>
               <a
                 href="#calculators"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-semibold text-[#18201d] hover:bg-[#f2ede3] dark:text-[#f2f5f3] dark:hover:bg-[#1b2925]"
+                className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-semibold text-ink hover:bg-surface-low"
               >
                 {t('pub.navCalculators')}
               </a>
               <a
                 href="#pricing"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-semibold text-[#18201d] hover:bg-[#f2ede3] dark:text-[#f2f5f3] dark:hover:bg-[#1b2925]"
+                className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-semibold text-ink hover:bg-surface-low"
               >
                 {t('pub.navPricing')}
               </a>
               <a
                 href="#faq"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-semibold text-[#18201d] hover:bg-[#f2ede3] dark:text-[#f2f5f3] dark:hover:bg-[#1b2925]"
+                className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-semibold text-ink hover:bg-surface-low"
               >
                 {t('pub.navFaq')}
               </a>
-              <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-[#18201d]/10 pt-2 dark:border-[#2a3b35]">
+              <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-line pt-2">
                 <button
                   type="button"
                   onClick={() => openAuth('signin')}
@@ -419,7 +420,7 @@ export const PublicPortal: React.FC = () => {
                   onClick={() => updateSettings({ theme: isDark ? 'light' : 'dark' })}
                   className="wdw-btn-secondary inline-flex min-h-[44px] items-center gap-2 px-3 text-xs font-semibold"
                 >
-                  {isDark ? <Sun className="h-4 w-4 text-[#fe932c]" /> : <Moon className="h-4 w-4" />}
+                  {isDark ? <Sun className="h-4 w-4 text-warn" /> : <Moon className="h-4 w-4" />}
                   <span>{t('a11y.darkToggle')}</span>
                 </button>
                 <button
@@ -441,8 +442,8 @@ export const PublicPortal: React.FC = () => {
             role={oauthNotice.type === 'error' ? 'alert' : 'status'}
             className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs font-semibold shadow-xs ${
               oauthNotice.type === 'error'
-                ? 'border-[#ba1a1a]/30 bg-[#ffdad6] text-[#93000a]'
-                : 'border-[#FCD34D] bg-[#FEF3C7] text-[#904d00]'
+                ? 'border-expense/30 bg-expense-soft text-expense'
+                : 'border-warn-line bg-warn-soft text-warn'
             }`}
           >
             <span className="leading-relaxed">{oauthNotice.message}</span>
@@ -467,14 +468,14 @@ export const PublicPortal: React.FC = () => {
         </div>
       )}
 
-      {/* Focused Editorial Hero + Working INR Household Monthly Statement Excerpt */}
-      <section className="border-b border-[#18201d]/10 bg-[#f7f4ee] pt-8 pb-12 sm:pt-14 sm:pb-18 dark:border-[#2a3b35] dark:bg-[#0d1412]">
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
+      {/* Focused Obsidian & Mint Hero + Accessible 5-Slide Interactive Showcase */}
+      <section className="dhanora-hero-spotlight border-b border-line bg-surface pt-8 pb-10 sm:pt-14 sm:pb-16">
+        <div className="relative z-10 mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
-            {/* Hero Text & Single Primary CTA + Secondary Create Account */}
+            {/* Hero Text & Fixed Primary + Secondary CTAs (never jump between slides) */}
             <div className="lg:col-span-5 lg:pt-6">
-              <div className="mb-3 inline-flex items-center gap-2 text-xs font-semibold text-[#003527] dark:text-[#8fd3bb]">
-                <span className="h-2 w-2 rounded-full bg-[#d97706]" aria-hidden="true" />
+              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-accent-line/60 bg-accent-soft px-3 py-1 text-xs font-bold text-accent-ink">
+                <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
                 <span>
                   {isGu
                     ? 'ભારતીય પરિવારો માટે દ્વિભાષી હિસાબવહી · EN / ગુજ'
@@ -482,11 +483,11 @@ export const PublicPortal: React.FC = () => {
                 </span>
               </div>
 
-              <h1 className="font-editorial text-[34px] leading-[1.1] font-semibold tracking-[-0.025em] text-[#003527] sm:text-[48px] dark:text-[#f2f5f3]">
+              <h1 className="font-editorial text-[34px] leading-[1.1] font-extrabold tracking-[-0.03em] text-primary-ink sm:text-[48px] dark:text-ink">
                 {t('pub.heroTitle')}
               </h1>
 
-              <p className="mt-4 max-w-[460px] text-[16px] leading-[1.65] text-[#4a544f] sm:text-[17px] dark:text-[#b7c4be]">
+              <p className="mt-4 max-w-[460px] text-[16px] leading-[1.65] text-muted sm:text-[17px]">
                 {t('pub.heroSub')}
               </p>
 
@@ -509,29 +510,84 @@ export const PublicPortal: React.FC = () => {
                 </button>
               </div>
 
-              <p className="mt-3.5 text-xs font-medium text-[#6c7570] dark:text-[#8d9c95]">
+              <p className="mt-3.5 text-xs font-medium text-muted">
                 {t('pub.heroRiskReversal')}
               </p>
+
+              {/* Calm Numeric Trust Strip (en-IN NumberTicker) */}
+              <div className="mt-6 grid grid-cols-3 gap-2.5 rounded-2xl border border-line bg-card p-3 shadow-2xs">
+                <div>
+                  <div className="text-base font-extrabold text-ink sm:text-lg">
+                    <NumberTicker value={0} prefix="₹" />
+                  </div>
+                  <div className="text-[11px] font-medium text-muted">
+                    {isGu ? 'શરૂઆત મફત' : 'Free forever tier'}
+                  </div>
+                </div>
+                <div className="border-l border-line-subtle pl-2.5">
+                  <div className="text-base font-extrabold text-accent-ink sm:text-lg">
+                    <NumberTicker value={100} suffix="%" />
+                  </div>
+                  <div className="text-[11px] font-medium text-muted">
+                    {isGu ? 'બેંક પાસવર્ડ વિના' : 'No bank logins'}
+                  </div>
+                </div>
+                <div className="border-l border-line-subtle pl-2.5">
+                  <div className="text-base font-extrabold text-ink sm:text-lg">
+                    <NumberTicker value={10000} suffix="+" />
+                  </div>
+                  <div className="text-[11px] font-medium text-muted">
+                    {isGu ? 'ઝડપી એન્ટ્રી ક્ષમતા' : 'Fast entry scale'}
+                  </div>
+                </div>
+              </div>
             </div>
 
-            {/* Working Sample Monthly Statement Excerpt */}
+            {/* Accessible 5-Slide Hero Carousel (Slide 1 = Live Monthly Statement Preview for Fast LCP) */}
             <div className="lg:col-span-7">
-              <HeroProductPreview
+              <HeroCarousel
                 onExploreSampleMonth={(mKey) => enterSampleMonthDemo('dashboard', mKey)}
+                privacyMode={privacyMode}
               />
             </div>
           </div>
         </div>
       </section>
 
+      {/* Calm Hover-Pausable Workflow Marquee */}
+      <FeatureMarquee
+        ariaLabel={isGu ? 'ધનોરા મુખ્ય સુવિધાઓ' : 'Dhanora household capabilities'}
+        items={
+          isGu
+            ? [
+                'માસિક આવક-જાવક હિસાબવહી',
+                'કરિયાણું અને બિલ મર્યાદા',
+                'ભાગીદાર · આશ્રિત · CA ભૂમિકા',
+                'FY 26-27 જૂનો વિ. નવો ટેક્સ',
+                'SIP અને FIRE નિવૃત્તિ આયોજન',
+                'નોમિની અને વીમા સુરક્ષા ફાઇલ',
+                'ઑફલાઇન-પ્રથમ · કોઈ જાહેરાત નહીં',
+              ]
+            : [
+                'Monthly Family Account Book',
+                'Groceries & Household Budgets',
+                'Partner · Dependent · CA Roles',
+                'FY 26-27 Old vs New Tax Planner',
+                'SIP & FIRE Retirement Calculator',
+                'Emergency Nominee Safety Pack',
+                'Offline-First · Zero Ads · EN / ગુજ',
+              ]
+        }
+      />
+
       <main className="mx-auto max-w-[1280px] space-y-16 px-4 py-12 sm:px-6 lg:px-8 sm:py-16">
         {/* Three Everyday Demonstrations with Working Destinations */}
-        <section id="demos" className="space-y-6">
+        <RevealSection id="demos" className="space-y-6">
           <div className="max-w-[700px]">
-            <h2 className="text-2xl font-bold tracking-tight text-[#003527] sm:text-[32px] sm:leading-[40px] dark:text-white">
+            <h2 className="text-2xl font-bold tracking-tight text-primary-ink sm:text-[32px] sm:leading-[40px] dark:text-white">
               {t('pub.demoSectionTitle')}
             </h2>
-            <p className="mt-1.5 text-[15px] text-[#404944] dark:text-[#bfc9c3]">
+            <p className="mt-1.5 text-[15px] text-muted">
               {t('pub.demoSectionSub')}
             </p>
           </div>
@@ -539,7 +595,7 @@ export const PublicPortal: React.FC = () => {
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
             {/* Demo 1: Follow one expense from entry to monthly total */}
             <article className="wdw-card flex flex-col justify-between p-5 sm:p-6">
-              <div className="mb-4 overflow-hidden rounded-xl border border-[#18201d]/10 bg-[#f7f4ee] dark:border-[#2a3b35] dark:bg-[#15211e]">
+              <div className="mb-4 overflow-hidden rounded-xl border border-line bg-surface dark:bg-card">
                 {!stillLifeHidden && (
                   <picture>
                     <source srcSet="/images/grocery-receipt-still-life.webp" type="image/webp" />
@@ -561,7 +617,7 @@ export const PublicPortal: React.FC = () => {
               </div>
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#003527] dark:text-[#b0f0d6]">
+                  <span className="text-xs font-bold text-primary-ink dark:text-accent-ink">
                     {t('pub.demo1Eyebrow')}
                   </span>
                   <button
@@ -575,10 +631,10 @@ export const PublicPortal: React.FC = () => {
                   </button>
                 </div>
 
-                <h3 className="mt-2 text-base font-bold text-[#18201d] dark:text-white">
+                <h3 className="mt-2 text-base font-bold text-ink dark:text-white">
                   {t('pub.demo1Title')}
                 </h3>
-                <p className="mt-1 text-xs leading-relaxed text-[#404944] dark:text-[#bfc9c3]">
+                <p className="mt-1 text-xs leading-relaxed text-muted">
                   {t('pub.demo1Desc')}
                 </p>
 
@@ -590,7 +646,7 @@ export const PublicPortal: React.FC = () => {
                     className={`min-h-[36px] rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
                       !sampleAmulBillAdded
                         ? 'wdw-marigold-active'
-                        : 'border border-[#18201d]/15 bg-white text-[#404944] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-[#bfc9c3]'
+                        : 'border border-line bg-white text-muted hover:bg-surface-low dark:bg-card'
                     }`}
                   >
                     {t('pub.demo1BeforeBtn')}
@@ -602,7 +658,7 @@ export const PublicPortal: React.FC = () => {
                     className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
                       sampleAmulBillAdded
                         ? 'wdw-marigold-active'
-                        : 'border border-[#18201d]/15 bg-white text-[#404944] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-[#bfc9c3]'
+                        : 'border border-line bg-white text-muted hover:bg-surface-low dark:bg-card'
                     }`}
                   >
                     {sampleAmulBillAdded ? <RotateCcw className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
@@ -610,13 +666,13 @@ export const PublicPortal: React.FC = () => {
                   </button>
                 </div>
 
-                <div className="mt-3.5 space-y-2 rounded-xl border border-[#18201d]/10 bg-[#fbf9f4] p-3 text-xs dark:border-[#24342f] dark:bg-[#121c19]">
+                <div className="mt-3.5 space-y-2 rounded-xl border border-line bg-surface p-3 text-xs dark:border-line-subtle dark:bg-card">
                   <div className="flex items-center justify-between">
-                    <span className="text-[#404944] dark:text-[#bfc9c3]">
+                    <span className="text-muted">
                       {isGu ? 'કરિયાણું અને રાશન' : 'Groceries'}
                     </span>
                     <span
-                      className={`font-numeric text-right font-bold text-[#18201d] dark:text-white ${
+                      className={`font-numeric text-right font-bold text-ink dark:text-white ${
                         sampleAmulBillAdded ? 'wdw-total-pulse rounded px-1' : ''
                       }`}
                     >
@@ -624,23 +680,23 @@ export const PublicPortal: React.FC = () => {
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-[#404944] dark:text-[#bfc9c3]">
+                    <span className="text-muted">
                       {t('pub.statementMoneyOut')}
                     </span>
                     <span
-                      className={`font-numeric text-right font-semibold text-[#18201d] dark:text-white ${
+                      className={`font-numeric text-right font-semibold text-ink dark:text-white ${
                         sampleAmulBillAdded ? 'wdw-total-pulse rounded px-1' : ''
                       }`}
                     >
                       {formatMoney(demoMonthlyOut, 'INR', privacyMode)}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between border-t border-[#18201d]/10 pt-2 dark:border-[#24342f]">
-                    <span className="font-semibold text-[#003527] dark:text-[#b0f0d6]">
+                  <div className="flex items-center justify-between border-t border-line pt-2 dark:border-line-subtle">
+                    <span className="font-semibold text-primary-ink dark:text-accent-ink">
                       {t('pub.statementRemaining')}
                     </span>
                     <span
-                      className={`font-numeric text-right font-bold text-[#003527] dark:text-[#b0f0d6] ${
+                      className={`font-numeric text-right font-bold text-primary-ink dark:text-accent-ink ${
                         sampleAmulBillAdded ? 'wdw-total-pulse rounded px-1' : ''
                       }`}
                     >
@@ -665,7 +721,7 @@ export const PublicPortal: React.FC = () => {
             <article className="wdw-card flex flex-col justify-between p-5 sm:p-6">
               <div>
                 {!familyPhotoHidden && (
-                  <div className="mb-4 overflow-hidden rounded-xl border border-[#18201d]/10 bg-[#f7f4ee] dark:border-[#2a3b35] dark:bg-[#15211e]">
+                  <div className="mb-4 overflow-hidden rounded-xl border border-line bg-surface dark:bg-card">
                     <picture>
                       <source
                         media="(min-width: 768px)"
@@ -692,13 +748,13 @@ export const PublicPortal: React.FC = () => {
                     </picture>
                   </div>
                 )}
-                <span className="text-xs font-bold text-[#003527] dark:text-[#b0f0d6]">
+                <span className="text-xs font-bold text-primary-ink dark:text-accent-ink">
                   {t('pub.demo2Eyebrow')}
                 </span>
-                <h3 className="mt-2 text-base font-bold text-[#18201d] dark:text-white">
+                <h3 className="mt-2 text-base font-bold text-ink dark:text-white">
                   {t('pub.demo2Title')}
                 </h3>
-                <p className="mt-1 text-xs leading-relaxed text-[#404944] dark:text-[#bfc9c3]">
+                <p className="mt-1 text-xs leading-relaxed text-muted">
                   {t('pub.demo2Desc')}
                 </p>
 
@@ -726,7 +782,7 @@ export const PublicPortal: React.FC = () => {
                         className={`min-h-[36px] rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
                           active
                             ? 'wdw-marigold-active'
-                            : 'border border-[#18201d]/15 bg-white text-[#404944] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-[#bfc9c3]'
+                            : 'border border-line bg-white text-muted hover:bg-surface-low dark:bg-card'
                         }`}
                       >
                         {label}
@@ -735,8 +791,8 @@ export const PublicPortal: React.FC = () => {
                   })}
                 </div>
 
-                <div className="mt-3.5 rounded-xl border border-[#18201d]/10 bg-[#fbf9f4] p-3 dark:border-[#24342f] dark:bg-[#121c19]">
-                  <p className="text-xs leading-relaxed text-[#404944] dark:text-[#bfc9c3]">
+                <div className="mt-3.5 rounded-xl border border-line bg-surface p-3 dark:border-line-subtle dark:bg-card">
+                  <p className="text-xs leading-relaxed text-muted">
                     {demoRole === 'partner'
                       ? t('pub.demoRolePartnerNote')
                       : demoRole === 'dependent'
@@ -747,15 +803,15 @@ export const PublicPortal: React.FC = () => {
                     {roleChecklist.map((item) => (
                       <li key={item.label} className="flex items-center gap-2">
                         {item.allowed ? (
-                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#059669]" />
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-accent-ink" />
                         ) : (
-                          <Lock className="h-3.5 w-3.5 shrink-0 text-[#5a635e]" />
+                          <Lock className="h-3.5 w-3.5 shrink-0 text-muted" />
                         )}
                         <span
                           className={
                             item.allowed
-                              ? 'font-medium text-[#18201d] dark:text-white'
-                              : 'text-[#5a635e] line-through dark:text-[#8d9791]'
+                              ? 'font-medium text-ink dark:text-white'
+                              : 'text-muted line-through'
                           }
                         >
                           {item.label}
@@ -778,28 +834,28 @@ export const PublicPortal: React.FC = () => {
             {/* Demo 3: Try an existing planner and see which assumption shifts the outcome */}
             <article className="wdw-card flex flex-col justify-between p-5 sm:p-6">
               <div>
-                <span className="text-xs font-bold text-[#003527] dark:text-[#b0f0d6]">
+                <span className="text-xs font-bold text-primary-ink dark:text-accent-ink">
                   {t('pub.demo3Eyebrow')}
                 </span>
-                <h3 className="mt-2 text-base font-bold text-[#18201d] dark:text-white">
+                <h3 className="mt-2 text-base font-bold text-ink dark:text-white">
                   {t('pub.demo3Title')}
                 </h3>
-                <p className="mt-1 text-xs leading-relaxed text-[#404944] dark:text-[#bfc9c3]">
+                <p className="mt-1 text-xs leading-relaxed text-muted">
                   {t('pub.demo3Desc')}
                 </p>
 
-                <div className="mt-4 rounded-xl border border-[#18201d]/10 bg-[#fbf9f4] p-3 text-xs dark:border-[#24342f] dark:bg-[#121c19]">
+                <div className="mt-4 rounded-xl border border-line bg-surface p-3 text-xs dark:border-line-subtle dark:bg-card">
                   <div className="flex items-center justify-between">
-                    <span className="text-[#404944] dark:text-[#bfc9c3]">{t('pub.demo3IncomeLabel')}</span>
-                    <span className="font-numeric font-bold text-[#18201d] dark:text-white">
+                    <span className="text-muted">{t('pub.demo3IncomeLabel')}</span>
+                    <span className="font-numeric font-bold text-ink dark:text-white">
                       {formatMoney(1500000, 'INR', privacyMode)}
                     </span>
                   </div>
 
-                  <label className="mt-3 block font-semibold text-[#18201d] dark:text-white">
+                  <label className="mt-3 block font-semibold text-ink dark:text-white">
                     <div className="flex items-center justify-between">
                       <span>{t('pub.demo3DeductionLabel')}</span>
-                      <span className="font-numeric text-[#003527] dark:text-[#b0f0d6]">
+                      <span className="font-numeric text-primary-ink dark:text-accent-ink">
                         {formatMoney(demoExemptions, 'INR', privacyMode)}
                       </span>
                     </div>
@@ -810,28 +866,28 @@ export const PublicPortal: React.FC = () => {
                       step={25000}
                       value={demoExemptions}
                       onChange={(e) => setDemoExemptions(Number(e.target.value))}
-                      className="mt-2 w-full accent-[#003527]"
+                      className="mt-2 w-full accent-accent"
                     />
                   </label>
 
-                  <div className="mt-3 space-y-1.5 border-t border-[#18201d]/10 pt-2.5 dark:border-[#24342f]">
+                  <div className="mt-3 space-y-1.5 border-t border-line pt-2.5 dark:border-line-subtle">
                     <div className="flex items-center justify-between">
-                      <span className="text-[#404944] dark:text-[#bfc9c3]">
+                      <span className="text-muted">
                         {isGu ? 'નવી વ્યવસ્થા (FY 26-27)' : 'New Tax Regime (FY 26-27)'}
                       </span>
-                      <span className="font-numeric font-bold text-[#18201d] dark:text-white">
+                      <span className="font-numeric font-bold text-ink dark:text-white">
                         {formatMoney(taxDemoResult.newRegimeTax, 'INR', privacyMode)}
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-[#404944] dark:text-[#bfc9c3]">
+                      <span className="text-muted">
                         {isGu ? 'જૂની વ્યવસ્થા' : 'Old Tax Regime'}
                       </span>
-                      <span className="font-numeric font-bold text-[#18201d] dark:text-white">
+                      <span className="font-numeric font-bold text-ink dark:text-white">
                         {formatMoney(taxDemoResult.oldRegimeTax, 'INR', privacyMode)}
                       </span>
                     </div>
-                    <div className="rounded-lg bg-[#FEF3C7] px-2.5 py-1.5 font-semibold text-[#78350F] dark:bg-[#904d00]/30 dark:text-[#fde68a]">
+                    <div className="rounded-lg bg-warn-soft px-2.5 py-1.5 font-semibold text-warn">
                       {taxDemoResult.recommended === 'new'
                         ? isGu
                           ? `નવો ટેક્સ ${formatMoney(taxDemoResult.savings, 'INR', privacyMode)} બચાવે છે`
@@ -857,17 +913,18 @@ export const PublicPortal: React.FC = () => {
             </article>
           </div>
 
-          {/* Unified Four Household Questions Summary Strip */}
+          {/* Bento Grid: Four Household Questions Summary Strip */}
           <div className="wdw-ledger-sheet p-5 sm:p-6">
-            <h3 className="font-editorial text-lg font-semibold tracking-tight text-[#003527] sm:text-xl dark:text-[#f2f5f3]">
+            <h3 className="font-editorial text-lg font-bold tracking-tight text-primary-ink sm:text-xl dark:text-ink">
               {isGu
                 ? 'દરેક પાનું ફક્ત ચાર જરૂરી સવાલોના જવાબ આપે છે'
                 : 'Every screen earns its space around four household questions'}
             </h3>
-            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
               {[
                 {
                   num: '01',
+                  span: 'lg:col-span-7',
                   q: isGu ? 'આ મહિને કેટલી આવક થઈ?' : 'What came in this month?',
                   a: isGu
                     ? 'પગાર, વ્યવસાય અને અન્ય આવક એક જ માસિક સ્ટેટમેન્ટમાં.'
@@ -875,6 +932,7 @@ export const PublicPortal: React.FC = () => {
                 },
                 {
                   num: '02',
+                  span: 'lg:col-span-5',
                   q: isGu ? 'પૈસા ક્યાં ખર્ચાયા?' : 'Where did it go?',
                   a: isGu
                     ? 'કોઈ પણ શ્રેણી પર ક્લિક કરો અને તેની દરેક પાવતી જુઓ.'
@@ -882,6 +940,7 @@ export const PublicPortal: React.FC = () => {
                 },
                 {
                   num: '03',
+                  span: 'lg:col-span-5',
                   q: isGu ? 'આગળ શેના પર ધ્યાન આપવું?' : 'What needs our attention next?',
                   a: isGu
                     ? 'આવનારા બિલ, દૈનિક મર્યાદા અને ટેક્સ બચત અગાઉથી જુઓ.'
@@ -889,6 +948,7 @@ export const PublicPortal: React.FC = () => {
                 },
                 {
                   num: '04',
+                  span: 'lg:col-span-7',
                   q: isGu ? 'પરિવારમાં કોણ શું જોઈ શકે?' : 'Who in the family is allowed to see this?',
                   a: isGu
                     ? 'ભાગીદાર, આશ્રિત અને CA માટે અલગ મર્યાદિત દૃશ્ય અને ગોપનીયતા.'
@@ -897,46 +957,48 @@ export const PublicPortal: React.FC = () => {
               ].map((item) => (
                 <div
                   key={item.num}
-                  className="rounded-xl border border-[#18201d]/10 bg-white p-3.5 dark:border-[#2a3b35] dark:bg-[#15211e]"
+                  className={`rounded-2xl border border-line bg-surface p-4 transition hover:border-accent-line ${item.span}`}
                 >
-                  <div className="flex items-baseline gap-2">
-                    <span className="font-numeric text-xs font-bold text-[#d97706]">{item.num}</span>
-                    <span className="text-xs font-bold text-[#18201d] dark:text-white">{item.q}</span>
+                  <div className="flex items-center gap-2.5">
+                    <span className="font-numeric inline-flex h-6 w-7 items-center justify-center rounded-lg bg-accent-soft text-xs font-extrabold text-accent-ink">
+                      {item.num}
+                    </span>
+                    <span className="text-sm font-bold text-ink">{item.q}</span>
                   </div>
-                  <p className="mt-1 text-[11px] leading-relaxed text-[#4a544f] dark:text-[#b7c4be]">
+                  <p className="mt-2 text-xs leading-relaxed text-muted">
                     {item.a}
                   </p>
                 </div>
               ))}
             </div>
           </div>
-        </section>
+        </RevealSection>
 
         {/* Interactive Calculators Showcase */}
-        <section id="calculators" className="space-y-4">
+        <RevealSection id="calculators" className="space-y-4">
           <div className="max-w-[700px]">
-            <h2 className="text-2xl font-bold tracking-tight text-[#003527] sm:text-[32px] sm:leading-[40px] dark:text-white">
+            <h2 className="text-2xl font-bold tracking-tight text-primary-ink sm:text-[32px] sm:leading-[40px] dark:text-white">
               {t('pub.calcsTitle')}
             </h2>
-            <p className="mt-1 text-[15px] text-[#404944] dark:text-[#bfc9c3]">{t('pub.calcsSub')}</p>
+            <p className="mt-1 text-[15px] text-muted">{t('pub.calcsSub')}</p>
           </div>
           <Suspense
             fallback={
-              <div className="h-64 animate-pulse rounded-2xl border border-[#e3dac9] bg-[#f7f4ee] dark:border-[#2a3b35] dark:bg-[#15211e]" />
+              <div className="h-64 animate-pulse rounded-2xl border border-line bg-surface dark:bg-card" />
             }
           >
             <CalculatorsFireView initialTab="tax" embedded />
           </Suspense>
-        </section>
+        </RevealSection>
 
         {/* Commercial Pricing (unchanged ₹1/₹2 pricing structure) */}
-        <section id="pricing">
+        <RevealSection id="pricing">
           <PricingView embedded onSelectPlanAuth={(tier) => openAuth('signup', tier)} />
-        </section>
+        </RevealSection>
 
         {/* FAQ Accordion */}
-        <section id="faq" className="mx-auto max-w-[720px] space-y-4">
-          <h2 className="text-center text-2xl font-bold tracking-tight text-[#003527] sm:text-[32px] dark:text-white">
+        <RevealSection id="faq" className="mx-auto max-w-[720px] space-y-4">
+          <h2 className="text-center text-2xl font-bold tracking-tight text-primary-ink sm:text-[32px] dark:text-white">
             {t('pub.faqTitle')}
           </h2>
           <div className="space-y-2.5">
@@ -948,15 +1010,15 @@ export const PublicPortal: React.FC = () => {
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => setOpenFaq(isOpen ? null : idx)}
-                    className="flex min-h-[48px] w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold text-[#18201d] dark:text-white"
+                    className="flex min-h-[48px] w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold text-ink dark:text-white"
                   >
                     <span>{item.q}</span>
                     <ChevronDown
-                      className={`h-4 w-4 shrink-0 text-[#404944] transition ${isOpen ? 'rotate-180' : ''}`}
+                      className={`h-4 w-4 shrink-0 text-muted transition ${isOpen ? 'rotate-180' : ''}`}
                     />
                   </button>
                   {isOpen && (
-                    <div className="border-t border-[#18201d]/10 px-5 py-3.5 text-[14px] leading-relaxed text-[#404944] dark:border-[#24342f] dark:text-[#bfc9c3]">
+                    <div className="border-t border-line px-5 py-3.5 text-[14px] leading-relaxed text-muted dark:border-line-subtle">
                       {item.a}
                     </div>
                   )}
@@ -964,14 +1026,14 @@ export const PublicPortal: React.FC = () => {
               );
             })}
           </div>
-        </section>
+        </RevealSection>
 
         {/* Quiet Single-Cluster Closing Action */}
         <section className="wdw-ledger-sheet p-7 text-center sm:p-10">
-          <h2 className="font-display mx-auto max-w-[640px] text-2xl font-extrabold tracking-tight text-[#003527] sm:text-[30px] dark:text-white">
+          <h2 className="font-display mx-auto max-w-[640px] text-2xl font-extrabold tracking-tight text-primary-ink sm:text-[30px] dark:text-white">
             {t('pub.bottomCtaTitle')}
           </h2>
-          <p className="mx-auto mt-2.5 max-w-[540px] text-sm leading-relaxed text-[#404944] dark:text-[#bfc9c3]">
+          <p className="mx-auto mt-2.5 max-w-[540px] text-sm leading-relaxed text-muted">
             {t('pub.bottomCtaSub')}
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
@@ -994,7 +1056,7 @@ export const PublicPortal: React.FC = () => {
         </section>
       </main>
 
-      <footer className="border-t border-[#18201d]/10 bg-[#f2ede3] py-10 text-xs text-[#4a544f] dark:border-[#2a3b35] dark:bg-[#121c19] dark:text-[#b7c4be]">
+      <footer className="border-t border-line bg-surface-low py-10 text-xs text-muted dark:bg-card">
         <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -1018,7 +1080,7 @@ export const PublicPortal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void triggerInstallPwa()}
-                className="inline-flex min-h-[44px] items-center font-semibold text-[#064E3B] hover:underline dark:text-[#80bea6]"
+                className="inline-flex min-h-[44px] items-center font-semibold text-accent-ink hover:underline"
               >
                 {t('layout.installApp')}
               </button>
@@ -1026,42 +1088,42 @@ export const PublicPortal: React.FC = () => {
             <button
               type="button"
               onClick={() => openLegal('privacy')}
-              className="inline-flex min-h-[44px] items-center font-semibold hover:text-[#064E3B] dark:hover:text-[#b0f0d6]"
+              className="inline-flex min-h-[44px] items-center font-semibold hover:text-accent-ink"
             >
               {t('legal.navPrivacy')}
             </button>
             <button
               type="button"
               onClick={() => openLegal('terms')}
-              className="inline-flex min-h-[44px] items-center font-semibold hover:text-[#064E3B] dark:hover:text-[#b0f0d6]"
+              className="inline-flex min-h-[44px] items-center font-semibold hover:text-accent-ink"
             >
               {t('legal.navTerms')}
             </button>
             <button
               type="button"
               onClick={() => openLegal('refund-policy')}
-              className="inline-flex min-h-[44px] items-center font-semibold hover:text-[#064E3B] dark:hover:text-[#b0f0d6]"
+              className="inline-flex min-h-[44px] items-center font-semibold hover:text-accent-ink"
             >
               {t('legal.navRefund')}
             </button>
             <button
               type="button"
               onClick={() => openLegal('contact')}
-              className="inline-flex min-h-[44px] items-center font-semibold hover:text-[#064E3B] dark:hover:text-[#b0f0d6]"
+              className="inline-flex min-h-[44px] items-center font-semibold hover:text-accent-ink"
             >
               {t('legal.navContact')}
             </button>
             <button
               type="button"
               onClick={() => openAuth('signin')}
-              className="inline-flex min-h-[44px] items-center font-semibold hover:text-[#064E3B] dark:hover:text-[#b0f0d6]"
+              className="inline-flex min-h-[44px] items-center font-semibold hover:text-accent-ink"
             >
               {t('pub.signInBtn')}
             </button>
             <button
               type="button"
               onClick={() => enterGuestDemo(3)}
-              className="inline-flex min-h-[44px] items-center font-semibold hover:text-[#064E3B] dark:hover:text-[#b0f0d6]"
+              className="inline-flex min-h-[44px] items-center font-semibold hover:text-accent-ink"
             >
               {t('pub.tryAdvisorDemo')}
             </button>
@@ -1072,7 +1134,7 @@ export const PublicPortal: React.FC = () => {
       {/* Accessible Selectable-HTML Sample Receipt Modal */}
       {sampleReceiptOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#18201d]/55 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
           onClick={closeSampleReceipt}
         >
           <div
@@ -1083,12 +1145,12 @@ export const PublicPortal: React.FC = () => {
             onClick={(e) => e.stopPropagation()}
             className="wdw-ledger-sheet wdw-ledger-ruled w-full max-w-lg overflow-hidden p-5 sm:p-6"
           >
-            <div className="flex items-start justify-between gap-3 border-b border-[#18201d]/10 pb-3 dark:border-[#2a3b35]">
+            <div className="flex items-start justify-between gap-3 border-b border-line pb-3">
               <div>
-                <div className="label-caps text-[#003527] dark:text-[#b0f0d6]">
+                <div className="label-caps text-primary-ink dark:text-accent-ink">
                   {isGu ? 'નમૂના કરિયાણાની પાવતી' : 'Sample Grocery Receipt'}
                 </div>
-                <h3 className="font-editorial mt-0.5 text-lg font-semibold text-[#18201d] dark:text-white">
+                <h3 className="font-editorial mt-0.5 text-lg font-semibold text-ink dark:text-white">
                   {localizeEntityText(sampleReceiptTx.merchant, language)}
                 </h3>
               </div>
@@ -1096,14 +1158,14 @@ export const PublicPortal: React.FC = () => {
                 type="button"
                 onClick={closeSampleReceipt}
                 aria-label={isGu ? 'પાવતી બંધ કરો' : 'Close receipt preview'}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#4a544f] hover:bg-[#f2ede3] dark:text-[#b7c4be] dark:hover:bg-[#1b2925]"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-muted hover:bg-surface-low"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             {!stillLifeHidden && (
-              <div className="mt-4 overflow-hidden rounded-xl border border-[#18201d]/10 dark:border-[#2a3b35]">
+              <div className="mt-4 overflow-hidden rounded-xl border border-line">
                 <picture>
                   <source srcSet="/images/grocery-receipt-still-life.webp" type="image/webp" />
                   <img
@@ -1122,45 +1184,45 @@ export const PublicPortal: React.FC = () => {
               </div>
             )}
 
-            <div className="mt-4 select-text rounded-xl border border-[#18201d]/12 bg-white p-4 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]">
-              <div className="flex items-center justify-between border-b border-dashed border-[#d7cfc2] pb-2 dark:border-[#2a3b35]">
-                <span className="font-semibold text-[#4a544f] dark:text-[#b7c4be]">
+            <div className="mt-4 select-text rounded-xl border border-line bg-white p-4 text-xs dark:bg-card">
+              <div className="flex items-center justify-between border-b border-dashed border-line pb-2">
+                <span className="font-semibold text-muted">
                   {isGu ? 'દુકાન' : 'Merchant'}
                 </span>
-                <span className="font-bold text-[#18201d] dark:text-white">
+                <span className="font-bold text-ink dark:text-white">
                   {localizeEntityText(sampleReceiptTx.merchant, language)}
                 </span>
               </div>
-              <div className="flex items-center justify-between border-b border-dashed border-[#d7cfc2] py-2 dark:border-[#2a3b35]">
-                <span className="font-semibold text-[#4a544f] dark:text-[#b7c4be]">
+              <div className="flex items-center justify-between border-b border-dashed border-line py-2">
+                <span className="font-semibold text-muted">
                   {isGu ? 'તારીખ' : 'Date'}
                 </span>
-                <span className="font-numeric font-semibold text-[#18201d] dark:text-white">
+                <span className="font-numeric font-semibold text-ink dark:text-white">
                   {localizeShortDay(sampleReceiptTx.date, language)} ({sampleReceiptTx.date})
                 </span>
               </div>
-              <div className="flex items-center justify-between border-b border-dashed border-[#d7cfc2] py-2 dark:border-[#2a3b35]">
-                <span className="font-semibold text-[#4a544f] dark:text-[#b7c4be]">
+              <div className="flex items-center justify-between border-b border-dashed border-line py-2">
+                <span className="font-semibold text-muted">
                   {isGu ? 'શ્રેણી અને સભ્ય' : 'Category & Member'}
                 </span>
-                <span className="font-semibold text-[#18201d] dark:text-white">
+                <span className="font-semibold text-ink dark:text-white">
                   {localizeCategoryName(sampleReceiptCategory, language)} ·{' '}
                   {localizeMemberName(sampleReceiptMember, language)}
                 </span>
               </div>
-              <div className="flex items-center justify-between border-b border-dashed border-[#d7cfc2] py-2 dark:border-[#2a3b35]">
-                <span className="font-semibold text-[#4a544f] dark:text-[#b7c4be]">
+              <div className="flex items-center justify-between border-b border-dashed border-line py-2">
+                <span className="font-semibold text-muted">
                   {isGu ? 'ચુકવણી ખાતું' : 'Paid from'}
                 </span>
-                <span className="font-semibold text-[#18201d] dark:text-white">
+                <span className="font-semibold text-ink dark:text-white">
                   {localizeAccountName(sampleReceiptAccount, language)}
                 </span>
               </div>
               <div className="flex items-center justify-between pt-3 text-sm">
-                <span className="font-bold text-[#003527] dark:text-[#b0f0d6]">
+                <span className="font-bold text-primary-ink dark:text-accent-ink">
                   {isGu ? 'કુલ બિલ રકમ' : 'Total Receipt Amount'}
                 </span>
-                <span className="font-numeric text-lg font-extrabold text-[#003527] dark:text-[#b0f0d6]">
+                <span className="font-numeric text-lg font-extrabold text-primary-ink dark:text-accent-ink">
                   {formatMoney(sampleReceiptTx.amount, 'INR', privacyMode)}
                 </span>
               </div>

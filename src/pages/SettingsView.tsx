@@ -137,10 +137,10 @@ export const SettingsView: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-editorial text-2xl font-semibold tracking-tight text-[#003527] sm:text-[32px] sm:leading-[40px] dark:text-[#f2f5f3]">
+        <h1 className="font-editorial text-2xl font-semibold tracking-tight text-primary-ink sm:text-[32px] sm:leading-[40px] dark:text-ink">
           {t('set.title')}
         </h1>
-        <p className="text-sm text-[#404944] dark:text-[#a2ada7]">
+        <p className="text-sm text-muted">
           {t('set.subtitle')}
         </p>
       </div>
@@ -149,26 +149,26 @@ export const SettingsView: React.FC = () => {
         {/* General & Currency */}
         <div className="space-y-4 wdw-card p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-bold text-[#18201d] dark:text-white">
+            <h2 className="text-base font-bold text-ink dark:text-white">
               {t('set.householdSection')}
             </h2>
             <LanguageToggle variant="pill" />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#404944] dark:text-[#bfc9c3]">
+            <label className="mb-1 block text-xs font-semibold text-muted">
               {t('set.householdNameLabel')}
             </label>
             <input
               type="text"
               value={state.settings.householdName}
               onChange={(e) => updateSettings({ householdName: e.target.value })}
-              className="w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-sm dark:border-[#2a3b35] dark:bg-[#15211e]"
+              className="w-full rounded-xl border border-line px-3 py-2 text-sm dark:bg-card"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#404944] dark:text-[#bfc9c3]">
+              <label className="mb-1 block text-xs font-semibold text-muted">
                 {t('set.baseCurrencyLabel')}
               </label>
               <select
@@ -176,7 +176,7 @@ export const SettingsView: React.FC = () => {
                 onChange={(e) =>
                   updateSettings({ baseCurrency: e.target.value as CurrencyCode })
                 }
-                className="w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-sm dark:border-[#2a3b35] dark:bg-[#15211e]"
+                className="w-full rounded-xl border border-line px-3 py-2 text-sm dark:bg-card"
               >
                 {Object.entries(CURRENCY_META).map(([code, meta]) => (
                   <option key={code} value={code}>
@@ -187,13 +187,13 @@ export const SettingsView: React.FC = () => {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#404944] dark:text-[#bfc9c3]">
+              <label className="mb-1 block text-xs font-semibold text-muted">
                 {t('set.themeModeLabel')}
               </label>
               <select
                 value={state.settings.theme}
                 onChange={(e) => updateSettings({ theme: e.target.value as ThemeMode })}
-                className="w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-sm dark:border-[#2a3b35] dark:bg-[#15211e]"
+                className="w-full rounded-xl border border-line px-3 py-2 text-sm dark:bg-card"
               >
                 <option value="light">{t('set.themeLight')}</option>
                 <option value="dark">{t('set.themeDark')}</option>
@@ -203,14 +203,14 @@ export const SettingsView: React.FC = () => {
           </div>
 
           <div>
-            <div className="mb-2 text-xs font-semibold text-[#404944] dark:text-[#bfc9c3]">
+            <div className="mb-2 text-xs font-semibold text-muted">
               {t('set.ratesHeading')}
             </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {(Object.keys(CURRENCY_META) as CurrencyCode[]).map((code) => (
                 <div
                   key={code}
-                  className="flex items-center justify-between rounded-xl border border-[#bfc9c3]/60 px-2.5 py-1.5 text-xs dark:border-[#2a3b35]"
+                  className="flex items-center justify-between rounded-xl border border-line px-2.5 py-1.5 text-xs"
                 >
                   <span className="font-bold">{code}</span>
                   <input
@@ -239,13 +239,13 @@ export const SettingsView: React.FC = () => {
           <div>
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Lock className="h-4 w-4 text-[#0F766E]" />
-                <h2 className="text-base font-bold text-[#18201d] dark:text-white">
+                <Lock className="h-4 w-4 text-accent-ink" />
+                <h2 className="text-base font-bold text-ink dark:text-white">
                   {t('set.pinSection')}
                 </h2>
               </div>
               {state.settings.pinEnabled && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#b0f0d6]/60 px-2.5 py-0.5 text-[10px] font-bold text-[#064E3B] dark:bg-emerald-950 dark:text-emerald-300">
+                <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-0.5 text-[10px] font-bold text-accent-ink dark:bg-emerald-950 dark:text-emerald-300">
                   <ShieldCheck className="h-3 w-3" />
                   {t('set.shaActive')}
                 </span>
@@ -253,12 +253,12 @@ export const SettingsView: React.FC = () => {
             </div>
 
             {pinErr && (
-              <div className="mb-2 rounded-lg bg-[#ffdad6]/70 px-3 py-1.5 text-xs font-semibold text-[#93000a] dark:bg-rose-950/40 dark:text-rose-300">
+              <div className="mb-2 rounded-lg bg-expense-soft px-3 py-1.5 text-xs font-semibold text-expense dark:bg-rose-950/40 dark:text-rose-300">
                 {pinErr}
               </div>
             )}
             {pinMsg && (
-              <div className="mb-2 rounded-lg bg-[#b0f0d6]/35 px-3 py-1.5 text-xs font-semibold text-[#064E3B] dark:bg-emerald-950/40 dark:text-emerald-300">
+              <div className="mb-2 rounded-lg bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent-ink dark:bg-emerald-950/40 dark:text-emerald-300">
                 {pinMsg}
               </div>
             )}
@@ -277,7 +277,7 @@ export const SettingsView: React.FC = () => {
                       : t('set.pinPlaceholderSet')
                   }
                   aria-label={t('set.pinAriaNew')}
-                  className="rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs font-semibold tracking-widest dark:border-[#2a3b35] dark:bg-[#15211e]"
+                  className="rounded-xl border border-line px-3 py-2 text-xs font-semibold tracking-widest dark:bg-card"
                 />
                 <input
                   type="password"
@@ -287,13 +287,13 @@ export const SettingsView: React.FC = () => {
                   onChange={(e) => setConfirmPin(e.target.value)}
                   placeholder={t('set.pinPlaceholderConfirm')}
                   aria-label={t('set.pinAriaConfirm')}
-                  className="rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs font-semibold tracking-widest dark:border-[#2a3b35] dark:bg-[#15211e]"
+                  className="rounded-xl border border-line px-3 py-2 text-xs font-semibold tracking-widest dark:bg-card"
                 />
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <label className="text-xs font-semibold text-[#404944] dark:text-[#bfc9c3]">
+                  <label className="text-xs font-semibold text-muted">
                     {t('set.autoLockLabel')}
                   </label>
                   <select
@@ -302,7 +302,7 @@ export const SettingsView: React.FC = () => {
                     onChange={(e) =>
                       updateSettings({ autoLockMinutes: Number(e.target.value) || 0 })
                     }
-                    className="rounded-xl border border-[#cfc7b8] px-2.5 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+                    className="rounded-xl border border-line px-2.5 py-1.5 text-xs dark:bg-card"
                   >
                     <option value={0}>{t('set.off')}</option>
                     <option value={1}>{t('set.minN', { m: 1 })}</option>
@@ -320,14 +320,14 @@ export const SettingsView: React.FC = () => {
                         disableHouseholdPin();
                         setPinMsg('');
                       }}
-                      className="rounded-xl border border-rose-200 px-3 py-1.5 text-xs font-semibold text-[#93000a] hover:bg-[#ffdad6]/70 dark:border-rose-900 dark:text-rose-300"
+                      className="rounded-xl border border-rose-200 px-3 py-1.5 text-xs font-semibold text-expense hover:bg-expense-soft dark:border-rose-900 dark:text-rose-300"
                     >
                       {t('set.disablePin')}
                     </button>
                   )}
                   <button
                     type="submit"
-                    className="rounded-xl bg-[#064E3B] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#043D2E]"
+                    className="rounded-xl bg-primary px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-primary-hover"
                   >
                     {state.settings.pinEnabled ? t('set.updatePin') : t('set.enablePin')}
                   </button>
@@ -337,19 +337,19 @@ export const SettingsView: React.FC = () => {
           </div>
 
           {/* Multi-Device SQLite Sync */}
-          <div className="border-t border-[#e6dfd2] pt-4 dark:border-[#24342f]">
+          <div className="border-t border-line-subtle pt-4">
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Cloud className="h-4 w-4 text-[#0F766E]" />
-                <h2 className="text-base font-bold text-[#18201d] dark:text-white">
+                <Cloud className="h-4 w-4 text-accent-ink" />
+                <h2 className="text-base font-bold text-ink dark:text-white">
                   {t('set.syncHeading')}
                 </h2>
               </div>
               <span
                 className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
                   syncStatus === 'synced'
-                    ? 'bg-[#b0f0d6]/60 text-[#064E3B] dark:bg-emerald-950 dark:text-emerald-300'
-                    : 'bg-[#e8e1d5] text-[#404944] dark:bg-[#15211e] dark:text-[#bfc9c3]'
+                    ? 'bg-accent-soft text-accent-ink dark:bg-emerald-950 dark:text-emerald-300'
+                    : 'bg-surface-low text-muted dark:bg-card'
                 }`}
               >
                 {syncStatus === 'synced'
@@ -359,7 +359,7 @@ export const SettingsView: React.FC = () => {
             </div>
 
             <div className="space-y-2.5">
-              <label className="flex items-center justify-between rounded-xl bg-[#f2ede3] px-3 py-2 text-xs font-semibold dark:bg-[#1b2925]">
+              <label className="flex items-center justify-between rounded-xl bg-surface-low px-3 py-2 text-xs font-semibold">
                 <span>{t('set.syncEnableToggle')}</span>
                 <input
                   type="checkbox"
@@ -375,7 +375,7 @@ export const SettingsView: React.FC = () => {
                   onChange={(e) => updateSettings({ syncServerUrl: e.target.value })}
                   placeholder={t('set.syncUrlPlaceholder')}
                   aria-label={t('set.syncUrlAria')}
-                  className="rounded-xl border border-[#cfc7b8] px-3 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+                  className="rounded-xl border border-line px-3 py-1.5 text-xs dark:bg-card"
                 />
                 <input
                   type="password"
@@ -383,12 +383,12 @@ export const SettingsView: React.FC = () => {
                   onChange={(e) => updateSettings({ syncKey: e.target.value })}
                   placeholder={t('set.syncKeyPlaceholder')}
                   aria-label={t('set.syncKeyAria')}
-                  className="rounded-xl border border-[#cfc7b8] px-3 py-1.5 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
+                  className="rounded-xl border border-line px-3 py-1.5 text-xs dark:bg-card"
                 />
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] text-[#404944]">
+                <span className="text-[11px] text-muted">
                   {lastSyncedAt
                     ? t('set.lastSynced', { time: new Date(lastSyncedAt).toLocaleTimeString() })
                     : t('set.serverHint')}
@@ -397,7 +397,7 @@ export const SettingsView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => void syncNow(false)}
-                    className="inline-flex items-center gap-1 rounded-xl border border-[#bfc9c3]/60 px-3 py-1.5 text-xs font-semibold hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:hover:bg-[#1b2925]"
+                    className="inline-flex items-center gap-1 rounded-xl border border-line px-3 py-1.5 text-xs font-semibold hover:bg-surface-low"
                   >
                     <RefreshCw className="h-3.5 w-3.5" />
                     {t('set.syncNow')}
@@ -415,41 +415,41 @@ export const SettingsView: React.FC = () => {
           </div>
 
           {/* Storage Diagnostics & Backup */}
-          <div className="border-t border-[#e6dfd2] pt-4 dark:border-[#24342f]">
+          <div className="border-t border-line-subtle pt-4">
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <HardDrive className="h-4 w-4 text-[#10B981]" />
-                <h2 className="text-base font-bold text-[#18201d] dark:text-white">
+                <HardDrive className="h-4 w-4 text-accent-ink" />
+                <h2 className="text-base font-bold text-ink dark:text-white">
                   {t('set.storageHeading')}
                 </h2>
               </div>
-              <span className="rounded-full bg-[#e8e1d5] px-2.5 py-0.5 text-[10px] font-bold uppercase text-[#404944] dark:bg-[#15211e] dark:text-[#bfc9c3]">
+              <span className="rounded-full bg-surface-low px-2.5 py-0.5 text-[10px] font-bold uppercase text-muted dark:bg-card">
                 {storageEngine === 'indexeddb' ? 'IndexedDB' : t('rcpt.engineFallback')}
               </span>
             </div>
 
-            <div className="mb-3 grid grid-cols-3 gap-2 rounded-xl bg-[#f2ede3] p-3 text-center text-xs dark:bg-[#1b2925]">
+            <div className="mb-3 grid grid-cols-3 gap-2 rounded-xl bg-surface-low p-3 text-center text-xs">
               <div>
-                <div className="text-[11px] text-[#404944]">{t('set.statTransactions')}</div>
+                <div className="text-[11px] text-muted">{t('set.statTransactions')}</div>
                 <div className="font-bold">{state.transactions.length}</div>
               </div>
               <div>
-                <div className="text-[11px] text-[#404944]">{t('set.statReceipts')}</div>
+                <div className="text-[11px] text-muted">{t('set.statReceipts')}</div>
                 <div className="font-bold">{receiptStats.count}</div>
               </div>
               <div>
-                <div className="text-[11px] text-[#404944]">{t('set.statSize')}</div>
+                <div className="text-[11px] text-muted">{t('set.statSize')}</div>
                 <div className="font-bold">{formatBytes(receiptStats.totalBytes)}</div>
               </div>
             </div>
 
             {restoreMsg && (
-              <div className="mb-3 rounded-xl bg-[#f2ede3] px-3 py-2 text-xs font-semibold text-[#003430] dark:bg-[#004d47]/40 dark:text-[#b0f0d6]">
+              <div className="mb-3 rounded-xl bg-surface-low px-3 py-2 text-xs font-semibold text-primary-ink dark:bg-primary/40 dark:text-accent-ink">
                 {restoreMsg}
               </div>
             )}
 
-            <label className="mb-3 flex items-center gap-2 text-xs font-medium text-[#404944] dark:text-[#bfc9c3]">
+            <label className="mb-3 flex items-center gap-2 text-xs font-medium text-muted">
               <input
                 type="checkbox"
                 checked={includeReceipts}
@@ -462,13 +462,13 @@ export const SettingsView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void handleExportBackup()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#064E3B] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#043D2E]"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-semibold text-white hover:bg-primary-hover"
               >
                 <Download className="h-3.5 w-3.5" />
                 {t('set.downloadJson')}
               </button>
 
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#bfc9c3]/60 px-3.5 py-2 text-xs font-semibold hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:hover:bg-[#1b2925]">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-line px-3.5 py-2 text-xs font-semibold hover:bg-surface-low">
                 <Upload className="h-3.5 w-3.5" />
                 {t('set.restoreJson')}
                 <input
@@ -482,7 +482,7 @@ export const SettingsView: React.FC = () => {
               <button
                 type="button"
                 onClick={resetToDemo}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#bfc9c3]/60 px-3.5 py-2 text-xs font-semibold text-[#18201d] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:text-[#f2f5f3] dark:hover:bg-[#1b2925]"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-line px-3.5 py-2 text-xs font-semibold text-ink hover:bg-surface-low"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 {t('set.loadDemo')}
@@ -492,7 +492,7 @@ export const SettingsView: React.FC = () => {
                 <button
                   type="button"
                   onClick={clearAllData}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-[#ffdad6]/70 px-3.5 py-2 text-xs font-semibold text-[#93000a] hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-expense-soft px-3.5 py-2 text-xs font-semibold text-expense hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   {t('set.clearBlank')}
@@ -502,16 +502,16 @@ export const SettingsView: React.FC = () => {
 
             {roleCapabilities.canDeleteHouseholdData && authSession && !authSession.isDemo && (
               <div className="mt-5 border-t border-rose-200 pt-4 dark:border-rose-900/50">
-                <div className="text-xs font-bold text-[#93000a] dark:text-rose-400">
+                <div className="text-xs font-bold text-expense dark:text-rose-400">
                   {t('set.dangerDeleteHeading')}
                 </div>
-                <p className="mt-0.5 text-[11px] text-[#404944] dark:text-[#a2ada7]">
+                <p className="mt-0.5 text-[11px] text-muted">
                   {t('set.dangerDeleteDesc')}
                 </p>
                 <button
                   type="button"
                   onClick={() => void deleteHouseholdAccount()}
-                  className="mt-2.5 inline-flex items-center gap-1.5 rounded-xl bg-[#ba1a1a] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#93000a]"
+                  className="mt-2.5 inline-flex items-center gap-1.5 rounded-xl bg-expense px-3.5 py-2 text-xs font-bold text-white hover:bg-expense"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   {t('set.deleteAccountBtn')}

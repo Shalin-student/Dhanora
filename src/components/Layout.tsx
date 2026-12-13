@@ -152,29 +152,29 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   };
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-[#f7f4ee] text-[#18201d] dark:bg-[#0d1412] dark:text-[#f2f5f3]">
+    <div className="min-h-screen overflow-x-clip bg-surface text-ink">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-[#064E3B] focus:px-3 focus:py-2 focus:text-xs focus:font-bold focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-3 focus:py-2 focus:text-xs focus:font-bold focus:text-white"
       >
         {t('a11y.skipToContent')}
       </a>
       {/* Mobile drawer backdrop */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 z-40 bg-[#18201d]/50 backdrop-blur-xs lg:hidden"
+          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-xs lg:hidden"
           onClick={() => setMobileMenuOpen(false)}
         />
       )}
 
       {/* Grouped 4-Section Sidebar (collapsible on laptop/desktop) */}
       <aside
-        className={`no-print fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-[#d7cfc2]/80 bg-[#fdfbf7] transition-transform duration-200 dark:border-[#2a3b35] dark:bg-[#121c19] ${
+        className={`no-print fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-line/80 bg-card transition-transform duration-200 dark:border-line ${
           desktopCollapsed ? 'lg:-translate-x-full' : 'lg:translate-x-0'
         } ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}
         aria-label={t('a11y.primaryNav')}
       >
-        <div className="flex h-16 items-center justify-between gap-2 border-b border-[#e6dfd2] px-4 dark:border-[#2a3b35]">
+        <div className="flex h-16 items-center justify-between gap-2 border-b border-line-subtle px-4 dark:border-line">
           <BrandLogoButton
             size="md"
             subtitle={entityText(state.settings.householdName)}
@@ -190,13 +190,13 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             onClick={() => setDesktopCollapsed(true)}
             aria-label={language === 'gu' ? 'સાઇડબાર સંકોચો' : 'Collapse navigation sidebar'}
             title={language === 'gu' ? 'સાઇડબાર સંકોચો' : 'Collapse sidebar'}
-            className="hidden min-h-[38px] min-w-[38px] shrink-0 items-center justify-center rounded-lg text-[#404944] hover:bg-[#f2ede3] dark:text-[#bfc9c3] dark:hover:bg-[#1b2925] lg:inline-flex"
+            className="hidden min-h-[38px] min-w-[38px] shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-low lg:inline-flex"
           >
             <PanelLeftClose className="h-4 w-4" />
           </button>
           <button
             type="button"
-            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg text-[#404944] hover:bg-[#f2ede3] dark:text-[#bfc9c3] dark:hover:bg-[#1b2925] lg:hidden"
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-low lg:hidden"
             onClick={() => setMobileMenuOpen(false)}
             aria-label={t('a11y.closeNav')}
           >
@@ -216,7 +216,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                     type="button"
                     aria-expanded={isExpanded}
                     onClick={() => setPlanningToolsOpen((prev) => !prev)}
-                    className="label-caps mb-1.5 flex w-full items-center justify-between rounded-md px-3 py-1 text-left text-[#5a635e] transition hover:bg-[#f2ede3]/70 hover:text-[#18201d] dark:text-[#8d9791] dark:hover:bg-[#1b2925] dark:hover:text-[#f2f5f3]"
+                    className="label-caps mb-1.5 flex w-full items-center justify-between rounded-md px-3 py-1 text-left text-muted transition hover:bg-surface-low/70 hover:text-ink dark:hover:bg-surface-low"
                   >
                     <span>{t(group.groupKey)}</span>
                     <ChevronDown
@@ -225,7 +225,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                     />
                   </button>
                 ) : (
-                  <div className="label-caps mb-1.5 px-3 text-[#5a635e] dark:text-[#8d9791]">
+                  <div className="label-caps mb-1.5 px-3 text-muted">
                     {t(group.groupKey)}
                   </div>
                 )}
@@ -243,14 +243,17 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                             setActiveView(item.id);
                             setMobileMenuOpen(false);
                           }}
-                          className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium transition ${
+                          className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm transition ${
                             active
-                              ? 'bg-[#003527]/10 font-semibold text-[#003527] ring-1 ring-[#003527]/15 dark:bg-[#064E3B]/45 dark:text-[#b0f0d6] dark:ring-[#80bea6]/25'
-                              : 'text-[#4a544f] hover:bg-[#f2ede3] hover:text-[#18201d] dark:text-[#b7c4be] dark:hover:bg-[#1b2925] dark:hover:text-white'
+                              ? 'dhanora-nav-active shadow-2xs'
+                              : 'border border-transparent font-medium text-muted hover:border-line-subtle hover:bg-surface-low hover:text-ink'
                           }`}
                         >
-                          <Icon className="h-4 w-4 shrink-0" />
-                          <span className="truncate">{t(item.labelKey)}</span>
+                          <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-accent-ink' : ''}`} />
+                          <span className="flex-1 truncate">{t(item.labelKey)}</span>
+                          {active && (
+                            <span className="h-2 w-2 shrink-0 rounded-full bg-accent" aria-hidden="true" />
+                          )}
                         </button>
                       );
                     })}
@@ -261,7 +264,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           })}
         </nav>
 
-        <div className="space-y-2.5 border-t border-[#e6dfd2] p-4 dark:border-[#24342f]">
+        <div className="space-y-2.5 border-t border-line-subtle p-4">
           {/* Authenticated Account Badge */}
           <div className="wdw-surface-tier rounded-xl p-2.5">
             <div className="flex items-center justify-between gap-2">
@@ -273,19 +276,19 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   size="sm"
                 />
                 <div className="min-w-0">
-                  <div className="truncate text-xs font-semibold text-[#18201d] dark:text-white">
+                  <div className="truncate text-xs font-semibold text-ink dark:text-white">
                     {memName(activeProfile)}
                   </div>
-                  <div className="truncate text-[10px] text-[#404944] dark:text-[#bfc9c3]">
+                  <div className="truncate text-[10px] text-muted">
                     {authSession?.email ?? ''}
                   </div>
                 </div>
               </div>
-              <span className="shrink-0 rounded-full bg-[#064E3B]/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-[#064E3B] dark:bg-[#064E3B]/50 dark:text-[#b0f0d6]">
+              <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-accent-ink dark:bg-primary/50">
                 {roleBadge(activeProfile.role)}
               </span>
             </div>
-            <div className="mt-2 flex items-center justify-between border-t border-[#bfc9c3]/35 pt-2 text-[11px] dark:border-[#2a3b35]">
+            <div className="mt-2 flex items-center justify-between border-t border-line pt-2 text-[11px]">
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
@@ -293,7 +296,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                     setActiveView('pricing');
                     setMobileMenuOpen(false);
                   }}
-                  className="font-semibold text-[#064E3B] hover:underline dark:text-[#b0f0d6]"
+                  className="font-semibold text-accent-ink hover:underline"
                 >
                   {t('layout.planBadge', { plan: currentPlan.toUpperCase() })}
                 </button>
@@ -313,7 +316,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               <button
                 type="button"
                 onClick={signOut}
-                className="inline-flex items-center gap-1 font-semibold text-[#404944] hover:text-[#ba1a1a] dark:text-[#bfc9c3]"
+                className="inline-flex items-center gap-1 font-semibold text-muted hover:text-expense"
               >
                 <LogOut className="h-3 w-3" />
                 {t('layout.signOut')}
@@ -340,7 +343,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             }}
             className="wdw-btn-quiet flex w-full items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold"
           >
-            <MessageSquarePlus className="h-3.5 w-3.5 text-[#0F766E] dark:text-[#6ac0b6]" />
+            <MessageSquarePlus className="h-3.5 w-3.5 text-accent-ink" />
             <span>{t('fb.openBtn')}</span>
           </button>
         </div>
@@ -351,7 +354,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       {/* Main Column */}
       <div className={`flex min-h-screen flex-col transition-[padding] duration-200 ${desktopCollapsed ? 'lg:pl-0' : 'lg:pl-64'}`}>
         {/* Top Bar */}
-        <header className="no-print sticky top-0 z-30 flex flex-wrap items-center justify-between gap-1.5 border-b border-[#d7cfc2]/80 bg-[#f7f4ee]/92 px-3 py-1.5 backdrop-blur-md dark:border-[#2a3b35] dark:bg-[#0d1412]/92 sm:gap-3 sm:px-6 sm:py-3 lg:px-10">
+        <header className="no-print sticky top-0 z-30 flex flex-wrap items-center justify-between gap-1.5 border-b border-line/80 bg-surface/92 px-3 py-1.5 backdrop-blur-md dark:border-line sm:gap-3 sm:px-6 sm:py-3 lg:px-10">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-3">
             {desktopCollapsed && (
               <button
@@ -359,7 +362,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 onClick={() => setDesktopCollapsed(false)}
                 aria-label={language === 'gu' ? 'સાઇડબાર ખોલો' : 'Expand navigation sidebar'}
                 title={language === 'gu' ? 'સાઇડબાર ખોલો' : 'Expand sidebar'}
-                className="hidden min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-lg border border-[#bfc9c3]/70 bg-white text-[#404944] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:bg-[#121c19] dark:text-[#f2f5f3] lg:inline-flex"
+                className="hidden min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-lg border border-line bg-white text-muted hover:bg-surface-low dark:bg-card dark:text-ink lg:inline-flex"
               >
                 <PanelLeftOpen className="h-4 w-4" />
               </button>
@@ -367,7 +370,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg border border-[#bfc9c3]/70 bg-white text-[#404944] lg:hidden dark:border-[#2a3b35] dark:bg-[#121c19] dark:text-[#f2f5f3]"
+              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg border border-line bg-white text-muted lg:hidden dark:bg-card dark:text-ink"
               aria-label={t('a11y.openNav')}
             >
               <Menu className="h-5 w-5" />
@@ -384,22 +387,22 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             />
 
             {/* Month Selector */}
-            <div className="flex min-h-[44px] items-center gap-0.5 rounded-lg border border-[#bfc9c3]/60 bg-white px-1 dark:border-[#2a3b35] dark:bg-[#121c19]">
+            <div className="flex min-h-[44px] items-center gap-0.5 rounded-lg border border-line bg-white px-1 dark:bg-card">
               <button
                 type="button"
                 onClick={() => setSelectedMonth(shiftMonth(selectedMonth, -1))}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-[#404944] hover:bg-[#f2ede3] dark:text-[#bfc9c3] dark:hover:bg-[#1b2925]"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-muted hover:bg-surface-low"
                 aria-label={t('a11y.prevMonth')}
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              <span className="font-numeric min-w-[78px] text-center text-xs font-semibold text-[#18201d] dark:text-white">
+              <span className="font-numeric min-w-[78px] text-center text-xs font-semibold text-ink dark:text-white">
                 {formatMonth(selectedMonth)}
               </span>
               <button
                 type="button"
                 onClick={() => setSelectedMonth(shiftMonth(selectedMonth, 1))}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-[#404944] hover:bg-[#f2ede3] dark:text-[#bfc9c3] dark:hover:bg-[#1b2925]"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-muted hover:bg-surface-low"
                 aria-label={t('a11y.nextMonth')}
               >
                 <ChevronRight className="h-4 w-4" />
@@ -408,7 +411,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
             {/* Family Member Filter */}
             {roleCapabilities.isDependent ? (
-              <span className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#FCD34D] bg-[#FEF3C7] px-3 text-xs font-semibold text-[#904d00] dark:border-[#904d00] dark:bg-[#904d00]/30 dark:text-[#ffdcc3]">
+              <span className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-warn-line bg-warn-soft px-3 text-xs font-semibold text-warn">
                 {t('layout.scopedView', {
                   avatar: activeProfile.avatar,
                   name: memName(activeProfile),
@@ -419,7 +422,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 aria-label={t('a11y.filterMember')}
                 value={selectedMemberId}
                 onChange={(e) => setSelectedMemberId(e.target.value)}
-                className="min-h-[44px] max-w-full min-w-0 rounded-lg border border-[#cfc7b8] bg-white px-3 py-1.5 text-xs font-semibold text-[#18201d] dark:border-[#2a3b35] dark:bg-[#121c19] dark:text-[#f2f5f3]"
+                className="min-h-[44px] max-w-full min-w-0 rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink dark:bg-card"
               >
                 <option value="all">👨‍👩‍👧‍👦 {t('layout.allMembers')}</option>
                 {state.members.map((m) => (
@@ -433,7 +436,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             {authSession?.isDemo && activeView !== 'dashboard' && (
-              <span className="hidden rounded-full bg-[#FEF3C7] px-2.5 py-1 text-[11px] font-semibold text-[#78350F] md:inline-flex dark:bg-[#904d00]/35 dark:text-[#fde68a]">
+              <span className="hidden rounded-full bg-warn-soft px-2.5 py-1 text-[11px] font-semibold text-warn md:inline-flex">
                 {t('layout.sampleBadge')}
               </span>
             )}
@@ -445,12 +448,12 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 onClick={() => void syncNow(false, true)}
                 className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition ${
                   syncStatus === 'conflict'
-                    ? 'border-[#b42318]/40 bg-[#fee4e2] text-[#912018] dark:border-[#f97066]/40 dark:bg-[#55160c]/60 dark:text-[#fda29b]'
+                    ? 'border-expense/40 bg-expense-soft text-expense dark:border-expense/40'
                     : syncStatus === 'synced'
-                    ? 'border-[#10B981]/30 bg-[#b0f0d6]/30 text-[#064E3B] dark:border-[#0F766E] dark:bg-[#064E3B]/40 dark:text-[#b0f0d6]'
+                    ? 'border-accent-line/30 bg-accent-soft text-accent-ink dark:border-accent-line dark:bg-primary/40'
                     : syncStatus === 'connecting'
-                    ? 'border-[#FCD34D] bg-[#FEF3C7] text-[#904d00]'
-                    : 'border-[#d7cfc2] bg-white text-[#4a544f] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-[#b7c4be]'
+                    ? 'border-warn-line bg-warn-soft text-warn'
+                    : 'border-line bg-white text-muted dark:bg-card'
                 }`}
                 title={
                   syncStatus === 'conflict'
@@ -496,7 +499,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
             {!isOnline && (
               <span
-                className="inline-flex min-h-[44px] items-center gap-1 rounded-lg bg-[#FEF3C7] px-2.5 text-xs font-semibold text-[#904d00]"
+                className="inline-flex min-h-[44px] items-center gap-1 rounded-lg bg-warn-soft px-2.5 text-xs font-semibold text-warn"
                 title={t('layout.offlineTitle')}
               >
                 <WifiOff className="h-4 w-4" />
@@ -508,7 +511,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               <button
                 type="button"
                 onClick={() => void triggerInstallPwa()}
-                className="hidden min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-lg border border-[#0F766E]/30 bg-[#9cf2e8]/30 px-2.5 text-xs font-semibold text-[#003430] hover:bg-[#9cf2e8]/50 sm:inline-flex dark:border-[#0F766E] dark:bg-[#004d47]/40 dark:text-[#9cf2e8]"
+                className="hidden min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-lg border border-accent-line/30 bg-accent-soft px-2.5 text-xs font-semibold text-primary-ink hover:bg-accent-soft sm:inline-flex dark:border-accent-line dark:bg-primary/40 dark:text-accent-ink"
                 title={t('layout.installTitle')}
               >
                 <Download className="h-4 w-4" />
@@ -519,13 +522,13 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             <button
               type="button"
               onClick={openCommandPalette}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-lg border border-[#bfc9c3]/70 bg-white px-2.5 text-xs font-semibold text-[#404944] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:bg-[#121c19] dark:text-[#bfc9c3] dark:hover:bg-[#1b2925]"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-lg border border-line bg-white px-2.5 text-xs font-semibold text-muted hover:bg-surface-low dark:bg-card"
               aria-label={t('a11y.commandPalette')}
               title={t('layout.jumpTitle')}
             >
               <Search className="h-4 w-4" />
               <span className="hidden md:inline">{t('layout.jump')}</span>
-              <kbd className="font-numeric hidden rounded bg-[#f2ede3] px-1 py-0.5 text-[10px] font-bold text-[#404944] sm:inline dark:bg-[#1b2925] dark:text-[#bfc9c3]">
+              <kbd className="font-numeric hidden rounded bg-surface-low px-1 py-0.5 text-[10px] font-bold text-muted sm:inline">
                 ⌘K
               </kbd>
             </button>
@@ -533,14 +536,14 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             <button
               type="button"
               onClick={() => updateSettings({ privacyMode: !state.settings.privacyMode })}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-lg border border-[#bfc9c3]/70 bg-white px-2.5 text-xs font-semibold text-[#18201d] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:bg-[#121c19] dark:text-[#f2f5f3] dark:hover:bg-[#1b2925]"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-lg border border-line bg-white px-2.5 text-xs font-semibold text-ink hover:bg-surface-low dark:bg-card"
               title={t('layout.privacyTitle')}
               aria-label={t('a11y.privacyToggle')}
             >
               {state.settings.privacyMode ? (
-                <EyeOff className="h-4 w-4 text-[#D97706]" />
+                <EyeOff className="h-4 w-4 text-warn" />
               ) : (
-                <Eye className="h-4 w-4 text-[#0F766E]" />
+                <Eye className="h-4 w-4 text-accent-ink" />
               )}
               <span className="hidden sm:inline">
                 {state.settings.privacyMode ? t('layout.hidden') : t('layout.privacy')}
@@ -550,18 +553,18 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             <button
               type="button"
               onClick={handleToggleTheme}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[#bfc9c3]/70 bg-white text-[#18201d] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:bg-[#121c19] dark:text-[#f2f5f3] dark:hover:bg-[#1b2925]"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-line bg-white text-ink hover:bg-surface-low dark:bg-card"
               aria-label={t('a11y.darkToggle')}
               title={t('layout.themeTitle')}
             >
-              {isDark ? <Sun className="h-4 w-4 text-[#fe932c]" /> : <Moon className="h-4 w-4" />}
+              {isDark ? <Sun className="h-4 w-4 text-warn" /> : <Moon className="h-4 w-4" />}
             </button>
 
             {state.settings.pinEnabled && (
               <button
                 type="button"
                 onClick={lockApp}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[#bfc9c3]/70 bg-white text-[#18201d] hover:bg-[#f2ede3] dark:border-[#2a3b35] dark:bg-[#121c19] dark:text-[#f2f5f3] dark:hover:bg-[#1b2925]"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-line bg-white text-ink hover:bg-surface-low dark:bg-card"
                 aria-label={t('a11y.lockApp')}
                 title={t('layout.lockTitle')}
               >
@@ -586,11 +589,11 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           {activeProfile.role === 'advisor' && (
             <div
               role="status"
-              className="no-print mb-5 space-y-2.5 rounded-2xl border border-[#d7cfc2] bg-[#fdfbf7] px-4 py-3 text-xs text-[#003527] dark:border-[#2a3b35] dark:bg-[#15211e] dark:text-[#b0f0d6]"
+              className="no-print mb-5 space-y-2.5 rounded-2xl border border-line bg-card px-4 py-3 text-xs text-primary-ink dark:text-accent-ink"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 font-semibold">
-                  <Eye className="h-4 w-4 shrink-0 text-[#d97706]" aria-hidden="true" />
+                  <Eye className="h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
                   <span>
                     {language === 'gu'
                       ? 'સલાહકાર વાંચન-માત્ર દૃશ્ય — તમે પરિવારના હિસાબ, બજેટ અને રિપોર્ટ્સ જોઈ શકો છો, પરંતુ વ્યવહારોમાં ફેરફાર અવરોધિત છે.'
@@ -604,7 +607,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                       aria-label={language === 'gu' ? 'ક્લાયન્ટ પરિવાર પસંદ કરો' : 'Switch client household'}
                       value={authSession.householdId}
                       onChange={(e) => void switchAdvisorHousehold(e.target.value)}
-                      className="min-h-[36px] rounded-lg border border-[#cfc7b8] bg-white px-2.5 py-1 text-xs font-bold text-[#18201d] dark:border-[#2a3b35] dark:bg-[#0f1715] dark:text-white"
+                      className="min-h-[36px] rounded-lg border border-line bg-white px-2.5 py-1 text-xs font-bold text-ink dark:bg-surface dark:text-white"
                     >
                       {advisorClients.map((client) => (
                         <option key={client.grantId} value={client.householdId}>
@@ -618,7 +621,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               {authSession && !authSession.isDemo && (advisorGrantRevoked || advisorClients.length === 0) && (
                 <div
                   role="alert"
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#f5c2c0] bg-[#fef3f2] px-3 py-2 text-[11px] text-[#7a271a] dark:border-[#7a271a] dark:bg-[#3a1612] dark:text-[#fecdca]"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-expense bg-expense-soft px-3 py-2 text-[11px] text-expense dark:border-expense"
                 >
                   <span className="font-semibold">
                     {language === 'gu'
@@ -649,11 +652,11 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                       value={advisorInviteInput}
                       onChange={(e) => setAdvisorInviteInput(e.target.value)}
                       placeholder={language === 'gu' ? 'નવો આમંત્રણ કોડ' : 'Accept invite code'}
-                      className="rounded-lg border border-[#cfc7b8] bg-white px-2 py-1 text-xs text-[#18201d]"
+                      className="rounded-lg border border-line bg-white px-2 py-1 text-xs text-ink"
                     />
                     <button
                       type="submit"
-                      className="rounded-lg bg-[#064E3B] px-2.5 py-1 text-xs font-bold text-white"
+                      className="rounded-lg bg-primary px-2.5 py-1 text-xs font-bold text-white"
                     >
                       {language === 'gu' ? 'જોડાઓ' : 'Join'}
                     </button>
@@ -667,13 +670,13 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           {syncConflict && (
             <div
               role="alert"
-              className="no-print mb-5 rounded-2xl border border-[#b42318]/35 bg-[#fef3f2] p-4 text-xs text-[#7a271a] shadow-xs dark:border-[#f97066]/40 dark:bg-[#3a1612] dark:text-[#fecdca]"
+              className="no-print mb-5 rounded-2xl border border-expense/35 bg-expense-soft p-4 text-xs text-expense shadow-xs dark:border-expense/40"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-start gap-2.5">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#b42318] dark:text-[#fda29b]" />
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-expense" />
                   <div>
-                    <div className="font-bold text-[#7a271a] dark:text-white">
+                    <div className="font-bold text-expense dark:text-white">
                       {language === 'gu'
                         ? 'સિંક વિવાદ — બીજા ઉપકરણે નવા ફેરફારો સાચવ્યા છે'
                         : 'Sync conflict — another device saved newer household updates'}
@@ -704,7 +707,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   <button
                     type="button"
                     onClick={() => void resolveSyncConflict('keep-local')}
-                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#b42318]/40 bg-white px-3 py-1.5 text-xs font-semibold text-[#912018] hover:bg-[#fee4e2] dark:border-[#f97066]/40 dark:bg-[#15211e] dark:text-[#fda29b]"
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-expense/40 bg-white px-3 py-1.5 text-xs font-semibold text-expense hover:bg-expense-soft dark:border-expense/40 dark:bg-card"
                   >
                     {language === 'gu' ? 'મારા ઉપકરણના ફેરફારો રાખો' : 'Keep my device changes'}
                   </button>
@@ -720,14 +723,16 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       {/* Sleek Mobile Bottom Quick-Nav */}
       <nav
         aria-label={language === 'gu' ? 'મોબાઇલ ઝડપી નેવિગેશન' : 'Mobile quick navigation'}
-        className="no-print fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-[#d7cfc2] bg-[#fdfbf7]/96 px-2 py-1.5 backdrop-blur-md lg:hidden dark:border-[#2a3b35] dark:bg-[#121c19]/96"
+        className="no-print fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-line bg-card/96 px-2 py-1.5 backdrop-blur-md lg:hidden"
       >
         <button
           type="button"
           aria-label={language === 'gu' ? 'હોમ (Bottom bar home)' : 'Bottom bar home'}
           onClick={() => setActiveView('dashboard')}
-          className={`flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-lg px-2.5 py-1 text-[10px] font-semibold ${
-            activeView === 'dashboard' ? 'text-[#064E3B] dark:text-[#b0f0d6]' : 'text-[#404944] dark:text-[#bfc9c3]'
+          className={`flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-xl px-2.5 py-1 text-[10px] font-bold transition ${
+            activeView === 'dashboard'
+              ? 'bg-accent-soft text-accent-ink ring-1 ring-accent-line/60'
+              : 'text-muted hover:text-ink'
           }`}
         >
           <Home className="h-4 w-4" />
@@ -737,8 +742,10 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           type="button"
           aria-label={language === 'gu' ? 'ખાતાવહી (Bottom bar ledger)' : 'Bottom bar ledger'}
           onClick={() => setActiveView('transactions')}
-          className={`flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-lg px-2.5 py-1 text-[10px] font-semibold ${
-            activeView === 'transactions' ? 'text-[#064E3B] dark:text-[#b0f0d6]' : 'text-[#404944] dark:text-[#bfc9c3]'
+          className={`flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-xl px-2.5 py-1 text-[10px] font-bold transition ${
+            activeView === 'transactions'
+              ? 'bg-accent-soft text-accent-ink ring-1 ring-accent-line/60'
+              : 'text-muted hover:text-ink'
           }`}
         >
           <ArrowLeftRight className="h-4 w-4" />
@@ -749,7 +756,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             type="button"
             aria-label={language === 'gu' ? 'ઝડપી ખર્ચ ઉમેરો (Bottom bar quick entry)' : 'Quick add expense (Bottom bar quick entry)'}
             onClick={() => openQuickAdd(null)}
-            className="flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-[#064E3B] text-white shadow-md hover:bg-[#043D2E]"
+            className="wdw-btn-primary flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full shadow-md"
           >
             <Plus className="h-5 w-5" />
           </button>
@@ -758,8 +765,10 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           type="button"
           aria-label={language === 'gu' ? 'લક્ષ્યો (Bottom bar targets)' : 'Bottom bar targets'}
           onClick={() => setActiveView('goals')}
-          className={`flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-lg px-2.5 py-1 text-[10px] font-semibold ${
-            activeView === 'goals' ? 'text-[#064E3B] dark:text-[#b0f0d6]' : 'text-[#404944] dark:text-[#bfc9c3]'
+          className={`flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-xl px-2.5 py-1 text-[10px] font-bold transition ${
+            activeView === 'goals'
+              ? 'bg-accent-soft text-accent-ink ring-1 ring-accent-line/60'
+              : 'text-muted hover:text-ink'
           }`}
         >
           <Target className="h-4 w-4" />
@@ -769,7 +778,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           type="button"
           aria-label={language === 'gu' ? 'મેનુ (Bottom bar menu)' : 'Bottom bar menu'}
           onClick={() => setMobileMenuOpen(true)}
-          className="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-lg px-2.5 py-1 text-[10px] font-semibold text-[#404944] dark:text-[#bfc9c3]"
+          className="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-lg px-2.5 py-1 text-[10px] font-semibold text-muted"
         >
           <Menu className="h-4 w-4" />
           <span aria-hidden="true">{t('layout.mobileMore')}</span>
