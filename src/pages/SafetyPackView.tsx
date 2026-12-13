@@ -152,7 +152,7 @@ export const SafetyPackView: React.FC = () => {
           <h1 className="font-editorial text-2xl font-semibold tracking-tight text-[#003527] sm:text-[32px] sm:leading-[40px] dark:text-[#f2f5f3]">
             {t('safe.title')}
           </h1>
-          <p className="text-sm text-[#404944] dark:text-[#707974]">{t('safe.subtitle')}</p>
+          <p className="text-sm text-[#404944] dark:text-[#a2ada7]">{t('safe.subtitle')}</p>
         </div>
         <div className="no-print flex flex-wrap items-center gap-2">
           {(state.policies ?? []).length > 0 && (
@@ -369,7 +369,7 @@ export const SafetyPackView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => deletePolicy(p.id)}
-                  className="rounded p-1 text-[#707974] hover:text-[#ba1a1a]"
+                  className="rounded p-1 text-[#5a635e] hover:text-[#ba1a1a]"
                   aria-label={t('safe.deletePolicyAria', { name: p.name })}
                 >
                   <Trash2 className="h-3.5 w-3.5" />

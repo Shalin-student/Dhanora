@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import {
   ArrowUpDown,
   CheckCircle2,
@@ -66,6 +66,7 @@ export const TransactionsView: React.FC = () => {
     useI18n();
 
   const [search, setSearch] = useState('');
+  const deferredSearch = useDeferredValue(search);
   const [typeFilter, setTypeFilter] = useState<'all' | TransactionType>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | TransactionStatus>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>(
@@ -97,6 +98,7 @@ export const TransactionsView: React.FC = () => {
   const [page, setPage] = useState(1);
   const [forceVirtualMode, setForceVirtualMode] = useState<boolean | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
   const [selectedPresetId, setSelectedPresetId] = useState('');
   const [isMobileViewport, setIsMobileViewport] = useState(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
@@ -196,12 +198,11 @@ export const TransactionsView: React.FC = () => {
   });
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = deferredSearch.trim().toLowerCase();
     const qDigits = q.replace(/[₹$,~\s]/g, '');
     const qNumeric =
       qDigits.length > 0 && /^\d+(?:\.\d+)?$/.test(qDigits) ? parseFloat(qDigits) : Number.NaN;
     const factor = sortDir === 'asc' ? 1 : -1;
-    const catMap = new Map(state.categories.map((c) => [c.id, c]));
     return state.transactions
       .filter((tx) => {
         if (monthScope === 'selected' && !tx.date.startsWith(selectedMonth)) return false;
@@ -209,9 +210,15 @@ export const TransactionsView: React.FC = () => {
         if (typeFilter !== 'all' && tx.type !== typeFilter) return false;
         if (statusFilter !== 'all' && tx.status !== statusFilter) return false;
         if (categoryFilter !== 'all' && tx.categoryId !== categoryFilter) return false;
-        if (accountFilter !== 'all' && tx.accountId !== accountFilter) return false;
+        if (
+          accountFilter !== 'all' &&
+          tx.accountId !== accountFilter &&
+          tx.toAccountId !== accountFilter
+        ) {
+          return false;
+        }
         if (q) {
-          const cat = catMap.get(tx.categoryId);
+          const cat = categoryById.get(tx.categoryId);
           const monthKey = tx.date.slice(0, 7);
           const monthLabelFull = localizeMonthLabel(monthKey, language, true);
           const monthLabelShort = localizeMonthLabel(monthKey, language, false);
@@ -250,7 +257,7 @@ export const TransactionsView: React.FC = () => {
       });
   }, [
     state.transactions,
-    state.categories,
+    categoryById,
     selectedMonth,
     selectedMemberId,
     monthScope,
@@ -258,7 +265,7 @@ export const TransactionsView: React.FC = () => {
     statusFilter,
     categoryFilter,
     accountFilter,
-    search,
+    deferredSearch,
     sortBy,
     sortDir,
     language,
@@ -782,7 +789,7 @@ export const TransactionsView: React.FC = () => {
       {/* Filter Bar */}
       <div className="wdw-card grid grid-cols-1 gap-3 p-4 md:grid-cols-12">
         <div className="relative md:col-span-4">
-          <Search className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-[#707974]" />
+          <Search className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-[#5a635e]" />
           <input
             type="text"
             value={search}
@@ -972,7 +979,7 @@ export const TransactionsView: React.FC = () => {
               const mem = memberById.get(tx.memberId);
               const acc = accountById.get(tx.accountId);
               const toAcc = tx.toAccountId ? accountById.get(tx.toAccountId) : undefined;
-              const checked = selectedIds.includes(tx.id);
+              const checked = selectedIdSet.has(tx.id);
               return (
                 <div className="flex h-full items-center justify-between gap-3 border-b border-[#e6dfd2] px-4 text-xs transition hover:bg-[#f2ede3]/60 dark:border-[#24342f] dark:hover:bg-[#1b2925]/50">
                   <div className="flex min-w-0 items-center gap-3">
@@ -986,7 +993,7 @@ export const TransactionsView: React.FC = () => {
                         {checked ? (
                           <CheckSquare className="h-4 w-4 text-[#064E3B] dark:text-[#b0f0d6]" />
                         ) : (
-                          <Square className="h-4 w-4 text-[#707974]" />
+                          <Square className="h-4 w-4 text-[#5a635e]" />
                         )}
                       </button>
                     )}
@@ -1077,7 +1084,7 @@ export const TransactionsView: React.FC = () => {
                 const mem = memberById.get(tx.memberId);
                 const acc = accountById.get(tx.accountId);
                 const toAcc = tx.toAccountId ? accountById.get(tx.toAccountId) : undefined;
-                const checked = selectedIds.includes(tx.id);
+                const checked = selectedIdSet.has(tx.id);
                 return (
                   <div key={tx.id} className="space-y-3 p-4">
                     <div className="flex items-start justify-between gap-2.5">
@@ -1092,7 +1099,7 @@ export const TransactionsView: React.FC = () => {
                             {checked ? (
                               <CheckSquare className="h-4 w-4 text-[#064E3B] dark:text-[#b0f0d6]" />
                             ) : (
-                              <Square className="h-4 w-4 text-[#707974]" />
+                              <Square className="h-4 w-4 text-[#5a635e]" />
                             )}
                           </button>
                         )}
@@ -1274,7 +1281,7 @@ export const TransactionsView: React.FC = () => {
                   const mem = memberById.get(tx.memberId);
                   const acc = accountById.get(tx.accountId);
                   const toAcc = tx.toAccountId ? accountById.get(tx.toAccountId) : undefined;
-                  const checked = selectedIds.includes(tx.id);
+                  const checked = selectedIdSet.has(tx.id);
 
                   return (
                     <tr
@@ -1291,7 +1298,7 @@ export const TransactionsView: React.FC = () => {
                             {checked ? (
                               <CheckSquare className="h-4 w-4 text-[#064E3B] dark:text-[#b0f0d6]" />
                             ) : (
-                              <Square className="h-4 w-4 text-[#707974]" />
+                              <Square className="h-4 w-4 text-[#5a635e]" />
                             )}
                           </button>
                         </td>

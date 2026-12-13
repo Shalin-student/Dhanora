@@ -514,11 +514,13 @@ describe('Google OAuth 2.0 Core, Dual-Store Parity & HTTP Routes', () => {
       const health = await fetch(`${baseUrl}/api/health`);
       expect(await health.json()).toMatchObject({ ok: true, googleOAuthConfigured: true });
 
-      // Start redirects to Google with verifiable signed state
+      // Start redirects to Google with verifiable signed state and sets HttpOnly CSRF nonce cookie
       const startRes = await fetch(`${baseUrl}/api/auth/google/start?mode=signup&plan=plus`, {
         redirect: 'manual',
       });
       expect(startRes.status).toBe(302);
+      const oauthNonceCookie = cookieFromResponse(startRes);
+      expect(oauthNonceCookie).toContain('hl_oauth_nonce=');
       const googleUrl = new URL(startRes.headers.get('location') || '');
       expect(googleUrl.origin + googleUrl.pathname).toBe('https://accounts.google.com/o/oauth2/v2/auth');
       const state = googleUrl.searchParams.get('state') || '';
@@ -527,6 +529,14 @@ describe('Google OAuth 2.0 Core, Dual-Store Parity & HTTP Routes', () => {
         state,
       });
       expect(verifiedState).toMatchObject({ ok: true, mode: 'signup', nextPlan: 'plus' });
+
+      // Missing OAuth nonce cookie (login CSRF) -> /?authError=google_invalid_state
+      const csrfNoCookieRes = await fetch(
+        `${baseUrl}/api/auth/google/callback?code=auth-code-ok&state=${encodeURIComponent(state)}`,
+        { redirect: 'manual' }
+      );
+      expect(csrfNoCookieRes.status).toBe(302);
+      expect(csrfNoCookieRes.headers.get('location')).toBe('/?authError=google_invalid_state');
 
       // Cancellation -> /?authError=google_cancelled
       const cancelRes = await fetch(`${baseUrl}/api/auth/google/callback?error=access_denied`, {
@@ -560,7 +570,7 @@ describe('Google OAuth 2.0 Core, Dual-Store Parity & HTTP Routes', () => {
         `${baseUrl}/api/auth/google/callback?code=auth-code-ok&state=${encodeURIComponent(state)}`,
         {
           redirect: 'manual',
-          headers: { 'x-forwarded-proto': 'https, http' },
+          headers: { 'x-forwarded-proto': 'https, http', Cookie: oauthNonceCookie },
         }
       );
       expect(cbRes.status).toBe(302);
@@ -611,15 +621,29 @@ describe('Google OAuth 2.0 Core, Dual-Store Parity & HTTP Routes', () => {
         OAUTH_ENV
       );
       expect(startRes.status).toBe(302);
+      const edgeNonceCookie = cookieFromResponse(startRes);
+      expect(edgeNonceCookie).toContain('hl_oauth_nonce=');
       const authUrl = new URL(startRes.headers.get('location') || '');
       const state = authUrl.searchParams.get('state') || '';
+
+      // Mismatched OAuth nonce cookie rejected cleanly (login CSRF protection)
+      const badNonceRes = await callEdgeApi(
+        db,
+        `/api/auth/google/callback?code=code-ok&state=${encodeURIComponent(state)}`,
+        { headers: { Cookie: 'hl_oauth_nonce=wrong-nonce' } },
+        OAUTH_ENV
+      );
+      expect(badNonceRes.status).toBe(302);
+      expect(badNonceRes.headers.get('location')).toBe(
+        'https://hearthledger-7ar.pages.dev/?authError=google_invalid_state'
+      );
 
       // Unverified email rejected cleanly with 302 redirect (no 500)
       globalThis.fetch = createMockGoogleFetch({ email_verified: false });
       const unverifiedRes = await callEdgeApi(
         db,
         `/api/auth/google/callback?code=code-unv&state=${encodeURIComponent(state)}`,
-        {},
+        { headers: { Cookie: edgeNonceCookie } },
         OAUTH_ENV
       );
       expect(unverifiedRes.status).toBe(302);
@@ -632,7 +656,7 @@ describe('Google OAuth 2.0 Core, Dual-Store Parity & HTTP Routes', () => {
       const cbRes = await callEdgeApi(
         db,
         `/api/auth/google/callback?code=code-ok&state=${encodeURIComponent(state)}`,
-        {},
+        { headers: { Cookie: edgeNonceCookie } },
         OAUTH_ENV
       );
       expect(cbRes.status).toBe(302);

@@ -4,6 +4,7 @@ import type {
   AppState,
   BudgetBucket,
   Category,
+  CurrencyCode,
   DebtItem,
   FamilyMember,
   RecurrenceFrequency,
@@ -11,7 +12,7 @@ import type {
   Transaction,
 } from '../types/finance';
 import { localizeCategoryName, localizeMonthLabel } from '../i18n/localize';
-import { convertCurrency } from './currency';
+import { DEFAULT_EXCHANGE_RATES, convertCurrency } from './currency';
 
 export function todayISO(): string {
   const now = new Date();
@@ -92,30 +93,48 @@ export function allocateMinorUnitsEvenly(totalMinor: number, count: number): num
 /**
  * Computes current account balance in exact integer minor units (paise/cents)
  * from initialBalance + transactions (optionally restricted to cleared items).
+ * Converts cross-currency amounts (including cross-currency transfers) into `account.currency`.
  */
 export function computeAccountBalance(
   account: Account,
   transactions: Transaction[],
-  clearedOnly = false
+  clearedOnly = false,
+  exchangeRates?: Record<CurrencyCode, number>
 ): number {
   let balanceMinor = toMinorUnits(account.initialBalance);
   for (const tx of transactions) {
     if (clearedOnly && tx.status !== 'cleared') continue;
-    const amtMinor = toMinorUnits(tx.amount);
-    if (tx.accountId === account.id) {
+    const isSource = tx.accountId === account.id;
+    const isDest = tx.type === 'transfer' && tx.toAccountId === account.id;
+    if (!isSource && !isDest) continue;
+    const effectiveAmt =
+      tx.currency && account.currency && tx.currency !== account.currency
+        ? convertCurrency(
+            tx.amount,
+            tx.currency,
+            account.currency,
+            exchangeRates ?? DEFAULT_EXCHANGE_RATES
+          )
+        : tx.amount;
+    const amtMinor = toMinorUnits(effectiveAmt);
+    if (isSource) {
       if (tx.type === 'income' || tx.type === 'refund') balanceMinor += amtMinor;
       else if (tx.type === 'expense') balanceMinor -= amtMinor;
       else if (tx.type === 'transfer') balanceMinor -= amtMinor;
     }
-    if (tx.type === 'transfer' && tx.toAccountId === account.id) {
+    if (isDest) {
       balanceMinor += amtMinor;
     }
   }
   return fromMinorUnits(balanceMinor);
 }
 
-export function computeClearedAccountBalance(account: Account, transactions: Transaction[]): number {
-  return computeAccountBalance(account, transactions, true);
+export function computeClearedAccountBalance(
+  account: Account,
+  transactions: Transaction[],
+  exchangeRates?: Record<CurrencyCode, number>
+): number {
+  return computeAccountBalance(account, transactions, true, exchangeRates);
 }
 
 export function computeNetWorth(state: AppState): {
@@ -129,7 +148,7 @@ export function computeNetWorth(state: AppState): {
   let liabilities = 0;
 
   for (const acc of state.accounts) {
-    const bal = computeAccountBalance(acc, state.transactions);
+    const bal = computeAccountBalance(acc, state.transactions, false, state.settings.exchangeRates);
     accountBalances[acc.id] = bal;
     const baseBal = convertCurrency(
       bal,
@@ -423,7 +442,12 @@ export function computeFinancialHealthScore(
 
   const liquidBalance = state.accounts
     .filter((a) => a.type === 'checking' || a.type === 'savings' || a.type === 'cash')
-    .reduce((sum, acc) => sum + Math.max(0, computeAccountBalance(acc, state.transactions)), 0);
+    .reduce(
+      (sum, acc) =>
+        sum +
+        Math.max(0, computeAccountBalance(acc, state.transactions, false, state.settings.exchangeRates)),
+      0
+    );
 
   const avgMonthlyExpense = Math.max(summary.expense, 1500);
   const emergencyMonths = Number((liquidBalance / avgMonthlyExpense).toFixed(1));

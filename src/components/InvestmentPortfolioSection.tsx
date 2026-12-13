@@ -225,7 +225,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
             {t('inv.sectionTitle')}
           </h2>
         </div>
-        <p className="text-sm text-[#404944] dark:text-[#707974]">{t('inv.sectionSub')}</p>
+        <p className="text-sm text-[#404944] dark:text-[#a2ada7]">{t('inv.sectionSub')}</p>
       </div>
 
       {/* Portfolio KPI Cards */}
@@ -429,7 +429,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => startEditHolding(holding)}
-                              className="rounded p-1 text-[#707974] hover:bg-[#e8e1d5] hover:text-[#0F766E] dark:hover:bg-[#1b2925]"
+                              className="rounded p-1 text-[#5a635e] hover:bg-[#e8e1d5] hover:text-[#0F766E] dark:hover:bg-[#1b2925]"
                               aria-label={t('inv.editHoldingAria', { name: holding.name })}
                             >
                               <Edit3 className="h-3.5 w-3.5" />
@@ -437,7 +437,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => deleteInvestment(holding.id)}
-                              className="rounded p-1 text-[#707974] hover:text-[#ba1a1a]"
+                              className="rounded p-1 text-[#5a635e] hover:text-[#ba1a1a]"
                               aria-label={t('inv.deleteHoldingAria', { name: holding.name })}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -641,7 +641,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => startEditSip(sip)}
-                          className="rounded p-1 text-[#707974] hover:bg-white hover:text-[#0F766E] dark:hover:bg-[#1b2925]"
+                          className="rounded p-1 text-[#5a635e] hover:bg-white hover:text-[#0F766E] dark:hover:bg-[#1b2925]"
                           aria-label={t('sip.editAria', { name: sip.name })}
                         >
                           <Edit3 className="h-3.5 w-3.5" />
@@ -672,7 +672,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => deleteSip(sip.id)}
-                          className="rounded p-1 text-[#707974] hover:text-[#ba1a1a]"
+                          className="rounded p-1 text-[#5a635e] hover:text-[#ba1a1a]"
                           aria-label={t('sip.deleteAria', { name: sip.name })}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -756,7 +756,7 @@ export const InvestmentPortfolioSection: React.FC = () => {
         <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
           <div>
             <h3 className="text-base font-bold text-[#18201d] dark:text-white">{t('proj.title')}</h3>
-            <p className="text-xs text-[#404944] dark:text-[#707974]">{t('proj.subtitle')}</p>
+            <p className="text-xs text-[#404944] dark:text-[#a2ada7]">{t('proj.subtitle')}</p>
           </div>
           <div className="grid grid-cols-3 gap-3 text-right">
             <div>

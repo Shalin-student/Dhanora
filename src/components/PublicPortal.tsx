@@ -746,13 +746,13 @@ export const PublicPortal: React.FC = () => {
                         {item.allowed ? (
                           <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#059669]" />
                         ) : (
-                          <Lock className="h-3.5 w-3.5 shrink-0 text-[#707974]" />
+                          <Lock className="h-3.5 w-3.5 shrink-0 text-[#5a635e]" />
                         )}
                         <span
                           className={
                             item.allowed
                               ? 'font-medium text-[#18201d] dark:text-white'
-                              : 'text-[#707974] line-through dark:text-[#8d9791]'
+                              : 'text-[#5a635e] line-through dark:text-[#8d9791]'
                           }
                         >
                           {item.label}

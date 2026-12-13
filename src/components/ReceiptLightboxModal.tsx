@@ -90,7 +90,7 @@ export const ReceiptLightboxModal: React.FC = () => {
           <button
             type="button"
             onClick={closeReceiptPreview}
-            className="rounded-lg p-1.5 text-[#707974] hover:bg-[#f2ede3] dark:hover:bg-[#1b2925]"
+            className="rounded-lg p-1.5 text-[#5a635e] hover:bg-[#f2ede3] dark:hover:bg-[#1b2925]"
             aria-label={t('lightbox.close')}
           >
             <X className="h-5 w-5" />

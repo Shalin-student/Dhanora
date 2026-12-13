@@ -2,57 +2,96 @@ import React, { Suspense, lazy, useState } from 'react';
 import { Lock } from 'lucide-react';
 import { FinanceProvider, useFinance } from './store/FinanceContext';
 import { Layout } from './components/Layout';
-import { QuickAddModal } from './components/QuickAddModal';
 import { CommandPalette } from './components/CommandPalette';
 import { ToastContainer } from './components/ToastContainer';
 import { ReceiptLightboxModal } from './components/ReceiptLightboxModal';
 import { LanguageToggle } from './components/LanguageToggle';
 import { PublicPortal } from './components/PublicPortal';
-import { StarterTemplatesModal } from './components/StarterTemplatesModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { RouteRecoveryView } from './components/RouteRecoveryView';
 import { useI18n } from './i18n/useI18n';
-import { DashboardView } from './pages/DashboardView';
-import { CalculatorsFireView } from './pages/CalculatorsFireView';
-import { PricingView } from './pages/PricingView';
 
-const TransactionsView = lazy(() =>
+const CHUNK_RELOAD_FLAG = 'dhanora_chunk_reloaded_v1';
+
+/**
+ * Wraps React.lazy() so stale hashed chunk failures after a deploy trigger
+ * one clean reload instead of leaving an open tab stuck on an error screen.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function lazyWithRetry<T extends React.ComponentType<any>>(
+  importer: () => Promise<{ default: T }>
+) {
+  return lazy(async () => {
+    try {
+      const mod = await importer();
+      try {
+        if (typeof sessionStorage !== 'undefined') {
+          sessionStorage.removeItem(CHUNK_RELOAD_FLAG);
+        }
+      } catch {
+        // ignore
+      }
+      return mod;
+    } catch (err) {
+      if (typeof window !== 'undefined' && typeof sessionStorage !== 'undefined') {
+        const alreadyReloaded = sessionStorage.getItem(CHUNK_RELOAD_FLAG) === '1';
+        if (!alreadyReloaded) {
+          sessionStorage.setItem(CHUNK_RELOAD_FLAG, '1');
+          window.location.reload();
+        }
+      }
+      throw err;
+    }
+  });
+}
+
+import { DashboardView } from './pages/DashboardView';
+import { PricingView } from './pages/PricingView';
+import { QuickAddModal } from './components/QuickAddModal';
+
+const CalculatorsFireView = lazyWithRetry(() =>
+  import('./pages/CalculatorsFireView').then((m) => ({ default: m.CalculatorsFireView }))
+);
+const StarterTemplatesModal = lazyWithRetry(() =>
+  import('./components/StarterTemplatesModal').then((m) => ({ default: m.StarterTemplatesModal }))
+);
+const TransactionsView = lazyWithRetry(() =>
   import('./pages/TransactionsView').then((m) => ({ default: m.TransactionsView }))
 );
-const MonthlyReviewView = lazy(() =>
+const MonthlyReviewView = lazyWithRetry(() =>
   import('./pages/MonthlyReviewView').then((m) => ({ default: m.MonthlyReviewView }))
 );
-const ReceiptsView = lazy(() =>
+const ReceiptsView = lazyWithRetry(() =>
   import('./pages/ReceiptsView').then((m) => ({ default: m.ReceiptsView }))
 );
-const BudgetsView = lazy(() =>
+const BudgetsView = lazyWithRetry(() =>
   import('./pages/BudgetsView').then((m) => ({ default: m.BudgetsView }))
 );
-const BillsView = lazy(() =>
+const BillsView = lazyWithRetry(() =>
   import('./pages/BillsView').then((m) => ({ default: m.BillsView }))
 );
-const AutomationView = lazy(() =>
+const AutomationView = lazyWithRetry(() =>
   import('./pages/AutomationView').then((m) => ({ default: m.AutomationView }))
 );
-const GoalsDebtsView = lazy(() =>
+const GoalsDebtsView = lazyWithRetry(() =>
   import('./pages/GoalsDebtsView').then((m) => ({ default: m.GoalsDebtsView }))
 );
-const AccountsView = lazy(() =>
+const AccountsView = lazyWithRetry(() =>
   import('./pages/AccountsView').then((m) => ({ default: m.AccountsView }))
 );
-const SafetyPackView = lazy(() =>
+const SafetyPackView = lazyWithRetry(() =>
   import('./pages/SafetyPackView').then((m) => ({ default: m.SafetyPackView }))
 );
-const FamilyView = lazy(() =>
+const FamilyView = lazyWithRetry(() =>
   import('./pages/FamilyView').then((m) => ({ default: m.FamilyView }))
 );
-const ReportsView = lazy(() =>
+const ReportsView = lazyWithRetry(() =>
   import('./pages/ReportsView').then((m) => ({ default: m.ReportsView }))
 );
-const SettingsView = lazy(() =>
+const SettingsView = lazyWithRetry(() =>
   import('./pages/SettingsView').then((m) => ({ default: m.SettingsView }))
 );
-const DesignSystemWorkbench = lazy(() =>
+const DesignSystemWorkbench = lazyWithRetry(() =>
   import('./design-system/DesignSystemWorkbench').then((m) => ({
     default: m.DesignSystemWorkbench,
   }))
@@ -199,9 +238,11 @@ const AppContent: React.FC = () => {
         </Suspense>
       )}
       <QuickAddModal />
+      <Suspense fallback={null}>
+        <StarterTemplatesModal />
+      </Suspense>
       <CommandPalette />
       <ReceiptLightboxModal />
-      <StarterTemplatesModal />
       <ToastContainer />
     </Layout>
   );

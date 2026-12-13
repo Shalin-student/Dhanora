@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dhanora-cache-v4';
+const CACHE_NAME = 'dhanora-cache-v5';
 const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon.svg', '/favicon.ico'];
 
 self.addEventListener('install', (event) => {
@@ -43,12 +43,18 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static assets: stale-while-revalidate
+  // Static assets: stale-while-revalidate, never caching HTML fallbacks under /assets/
+  const isHashedAsset = url.pathname.startsWith('/assets/');
   event.respondWith(
     caches.match(request).then((cached) => {
       const fetchPromise = fetch(request)
         .then((response) => {
-          if (response && response.status === 200) {
+          const contentType = (response?.headers?.get('content-type') || '').toLowerCase();
+          const isValidAssetResponse =
+            response &&
+            response.status === 200 &&
+            !(isHashedAsset && contentType.includes('text/html'));
+          if (isValidAssetResponse) {
             const copy = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
           }

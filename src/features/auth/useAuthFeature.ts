@@ -18,6 +18,7 @@ import {
   writeSampleAmulBillFlag,
 } from '../../data/sampleOverlay';
 import {
+  clearRegisteredUsersCache,
   createGuestDemoSession,
   createIndianSampleSession,
   deleteAccountFromServer,
@@ -30,6 +31,7 @@ import { todayISO } from '../../utils/calculations';
 import { createPinCredentials, verifyPinAgainstSettings } from '../../utils/security';
 import { translate, type TranslationKey } from '../../i18n';
 import {
+  clearAllReceiptRecords,
   deleteAppStateFromRepo,
   saveAppStateToRepo,
   saveReceiptRecord,
@@ -400,9 +402,20 @@ export function useAuthFeature({
   ]);
 
   const signOut = useCallback(() => {
-    const token = authSessionRef.current?.token;
+    const currentSess = authSessionRef.current;
+    const token = currentSess?.token;
     if (import.meta.env.MODE !== 'test') {
       void logoutFromServer(token);
+    }
+    // Scrub cached financial ledger & receipt vault on sign-out for real accounts (shared-device privacy)
+    if (currentSess && !currentSess.isDemo) {
+      const hhId = currentSess.householdId || 'default';
+      void deleteAppStateFromRepo(hhId).catch(() => {});
+      void clearAllReceiptRecords().catch(() => {});
+      if (import.meta.env.MODE !== 'test') {
+        clearRegisteredUsersCache();
+      }
+      dispatch({ type: 'CLEAR_ALL_DATA' });
     }
     try {
       if (
@@ -429,6 +442,7 @@ export function useAuthFeature({
     setRawActiveView('dashboard');
   }, [
     authSessionRef,
+    dispatch,
     setAttemptedRoutePath,
     setAuthSession,
     setLastSaveNotice,
@@ -444,9 +458,15 @@ export function useAuthFeature({
     if (!sess) return false;
     const hhId = sess.householdId || 'default';
     if (import.meta.env.MODE !== 'test' && !sess.isDemo) {
-      await deleteAccountFromServer(sess.token);
+      const serverDeleted = await deleteAccountFromServer(sess.token);
+      if (!serverDeleted) {
+        pushToast(tr('toast.syncOffline'));
+        return false;
+      }
     }
     await deleteAppStateFromRepo(hhId);
+    await clearAllReceiptRecords().catch(() => {});
+    clearRegisteredUsersCache();
     try {
       if (
         typeof window !== 'undefined' &&
@@ -466,7 +486,7 @@ export function useAuthFeature({
     setSyncStatus('local-only');
     setRawActiveView('dashboard');
     return true;
-  }, [authSessionRef, setAuthSession, setRawActiveView, setSyncStatus]);
+  }, [authSessionRef, pushToast, setAuthSession, setRawActiveView, setSyncStatus, tr]);
 
   const refreshSessionFromServer = useCallback(async () => {
     if (import.meta.env.MODE === 'test') return;

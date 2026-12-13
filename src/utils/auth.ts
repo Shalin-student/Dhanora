@@ -94,6 +94,16 @@ function saveRegisteredUsers(users: AuthUser[]): void {
   }
 }
 
+export function clearRegisteredUsersCache(): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(USERS_STORAGE_KEY);
+    }
+  } catch {
+    // ignore
+  }
+}
+
 export function loadAuthSession(): AuthSession | null {
   try {
     const raw =
@@ -113,7 +123,11 @@ export function persistAuthSession(session: AuthSession | null): void {
     if (!session) {
       localStorage.removeItem(SESSION_STORAGE_KEY);
     } else {
-      localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+      // Never persist reusable server bearer tokens in localStorage; browsers authenticate via HttpOnly hl_session cookie
+      const safeToPersist: AuthSession = session.isDemo
+        ? session
+        : { ...session, token: '' };
+      localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(safeToPersist));
     }
   } catch {
     // ignore
@@ -239,15 +253,14 @@ export async function signUpAccount(options: {
         monthlyAllowance: options.role === 'dependent' ? 250 : 1500,
       };
 
-  let householdId = cleanInvite
+  const householdId = cleanInvite
     ? DEMO_HOUSEHOLD_ID
     : `hh-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-  let resolvedRole: AccountRole = options.role;
-  let resolvedHouseholdName =
+  const resolvedRole: AccountRole = options.role;
+  const resolvedHouseholdName =
     options.householdName?.trim() || `${cleanName}'s Household`;
-  let serverToken: string | undefined;
-  let serverPlanTier: PlanTier = 'free';
-  let joinedExisting = Boolean(cleanInvite);
+  const serverPlanTier: PlanTier = 'free';
+  const joinedExisting = Boolean(cleanInvite);
 
   if (options.syncWithServer) {
     const serverRes = await tryServerAuth('/api/auth/signup', {
@@ -267,13 +280,24 @@ export async function signUpAccount(options: {
     if (serverRes?.error === 'INVITE_INVALID_OR_EXPIRED') {
       return { ok: false, errorKey: 'auth.errInvalidInvite' };
     }
+    if (serverRes?.error) {
+      return { ok: false, errorKey: 'auth.errInvalidFields' };
+    }
     if (serverRes?.session) {
-      householdId = serverRes.session.householdId || householdId;
-      resolvedRole = serverRes.session.role;
-      resolvedHouseholdName = serverRes.session.householdName || resolvedHouseholdName;
-      serverToken = serverRes.session.token;
-      serverPlanTier = serverRes.session.planTier ?? 'free';
-      joinedExisting = Boolean(cleanInvite);
+      const serverSession: AuthSession = {
+        ...serverRes.session,
+        householdId: serverRes.session.householdId || householdId,
+        householdName: serverRes.session.householdName || resolvedHouseholdName,
+        planTier: serverRes.session.planTier ?? 'free',
+        isDemo: false,
+      };
+      persistAuthSession(serverSession);
+      return {
+        ok: true,
+        session: serverSession,
+        newMember,
+        joinedExistingHousehold: Boolean(cleanInvite),
+      };
     }
   }
 
@@ -295,7 +319,7 @@ export async function signUpAccount(options: {
 
   saveRegisteredUsers([...users, user]);
   const session: AuthSession = {
-    token: serverToken || `sess-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    token: `sess-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     userId: user.id,
     householdId,
     householdName: resolvedHouseholdName,
@@ -348,7 +372,7 @@ export async function signInAccount(options: {
     return { ok: true, session };
   }
 
-  // 2. Prefer server authentication when SQLite backend is active so HttpOnly cookie & server household state stay authoritative
+  // 2. Prefer server authentication when backend is active so HttpOnly cookie & server household state stay authoritative
   if (options.syncWithServer) {
     const remote = await tryServerAuth('/api/auth/login', {
       email: cleanEmail,
@@ -358,8 +382,9 @@ export async function signInAccount(options: {
       persistAuthSession(remote.session);
       return { ok: true, session: remote.session };
     }
-    if (remote?.error === 'INVALID_CREDENTIALS') {
-      // Fall through only if a locally-created user wasn't pushed while offline
+    if (remote?.error) {
+      // Never fall through to local weak hashes when the server explicitly rejected the credentials or rate-limited
+      return { ok: false, errorKey: 'auth.errInvalidCreds' };
     }
   }
 

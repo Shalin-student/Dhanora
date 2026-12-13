@@ -517,6 +517,7 @@ export function createSyncDatabase(dbPath) {
   `);
   const getSessionJoinStmt = db.prepare(`
     SELECT s.user_id AS userId, s.household_id AS householdId, s.role, s.expires_at AS expiresAt,
+           u.household_id AS homeHouseholdId, u.role AS homeRole,
            u.name, u.email, u.member_id AS memberId, u.avatar,
            h.name AS householdName, h.plan_tier AS planTier, h.plan_status AS planStatus,
            h.billing_cycle AS billingCycle, h.trial_ends_at AS trialEndsAt, h.plan_expires_at AS planExpiresAt
@@ -769,9 +770,15 @@ export function createSyncDatabase(dbPath) {
     }
   }
 
+  const DUMMY_PBKDF2_HASH = hashUserPassword('dummy_timing_pad_value', 'dummy_salt_0000000000000000');
+
   function verifyUserLogin(email, password) {
     const row = getUserByEmailStmt.get(String(email).trim().toLowerCase());
-    if (!row || !row.passwordHash || !row.passwordSalt) return null;
+    if (!row || !row.passwordHash || !row.passwordSalt) {
+      // Equalize timing for unknown email enumeration resistance
+      verifyUserPassword(password, 'dummy_salt_0000000000000000', DUMMY_PBKDF2_HASH);
+      return null;
+    }
     const check = verifyUserPassword(password, row.passwordSalt, row.passwordHash);
     if (!check.valid) return null;
     if (check.needsUpgrade) {
@@ -967,19 +974,32 @@ export function createSyncDatabase(dbPath) {
     return id;
   }
 
-  function refundHouseholdPayment(householdId, invoiceId = null) {
+  function refundHouseholdPayment(householdId, invoiceId = null, options = {}) {
     if (!householdId) return { ok: false, error: 'NO_REFUNDABLE_PAYMENT' };
+    const {
+      maxWindowDays = 7,
+      skipWindowCheck = false,
+      targetStatus = 'refunded',
+      dryRun = false,
+    } = options || {};
+
     const target = invoiceId
       ? db
           .prepare(
-            `SELECT id, status FROM billing_invoices
+            `SELECT id, status, provider, provider_payment_id AS providerPaymentId,
+                    provider_order_id AS providerOrderId, amount_minor AS amountMinor,
+                    currency, created_at AS createdAt
+             FROM billing_invoices
              WHERE id = ? AND household_id = ? LIMIT 1`
           )
           .get(String(invoiceId), householdId)
       : db
           .prepare(
-            `SELECT id, status FROM billing_invoices
-             WHERE household_id = ? AND status IN ('paid', 'sandbox_paid')
+            `SELECT id, status, provider, provider_payment_id AS providerPaymentId,
+                    provider_order_id AS providerOrderId, amount_minor AS amountMinor,
+                    currency, created_at AS createdAt
+             FROM billing_invoices
+             WHERE household_id = ? AND status IN ('paid', 'sandbox_paid', 'refund_pending')
              ORDER BY created_at DESC LIMIT 1`
           )
           .get(householdId);
@@ -993,30 +1013,67 @@ export function createSyncDatabase(dbPath) {
         )
         .get(householdId);
       if (prevRefunded) {
-        const hh = updateHouseholdBilling(householdId, {
-          planTier: 'free',
-          planStatus: 'refunded',
-          planExpiresAt: null,
-        });
+        const hh = dryRun
+          ? getHousehold(householdId)
+          : updateHouseholdBilling(householdId, {
+              planTier: 'free',
+              planStatus: 'refunded',
+              planExpiresAt: null,
+            });
         return { ok: true, alreadyRefunded: true, refundedInvoiceId: prevRefunded.id, household: hh };
       }
       return { ok: false, error: 'NO_REFUNDABLE_PAYMENT' };
     }
 
     if (target.status === 'refunded') {
-      const hh = updateHouseholdBilling(householdId, {
-        planTier: 'free',
-        planStatus: 'refunded',
-        planExpiresAt: null,
-      });
+      const hh = dryRun
+        ? getHousehold(householdId)
+        : updateHouseholdBilling(householdId, {
+            planTier: 'free',
+            planStatus: 'refunded',
+            planExpiresAt: null,
+          });
       return { ok: true, alreadyRefunded: true, refundedInvoiceId: target.id, household: hh };
     }
 
-    if (target.status !== 'paid' && target.status !== 'sandbox_paid') {
+    if (target.status === 'refund_pending' && targetStatus !== 'refunded') {
+      return {
+        ok: true,
+        alreadyRefunded: true,
+        refundedInvoiceId: target.id,
+        household: getHousehold(householdId),
+        invoice: target,
+      };
+    }
+
+    if (
+      target.status !== 'paid' &&
+      target.status !== 'sandbox_paid' &&
+      !(target.status === 'refund_pending' && targetStatus === 'refunded')
+    ) {
       return { ok: false, error: 'PAYMENT_NOT_REFUNDABLE' };
     }
 
-    db.prepare(`UPDATE billing_invoices SET status = 'refunded' WHERE id = ? AND household_id = ?`).run(
+    if (!skipWindowCheck && target.createdAt) {
+      const createdMs = Date.parse(target.createdAt);
+      if (Number.isFinite(createdMs) && Date.now() - createdMs > maxWindowDays * 86400000) {
+        return { ok: false, error: 'REFUND_WINDOW_EXPIRED' };
+      }
+    }
+
+    if (dryRun) {
+      return {
+        ok: true,
+        alreadyRefunded: false,
+        refundedInvoiceId: target.id,
+        invoice: target,
+        household: getHousehold(householdId),
+      };
+    }
+
+    const nextStatus = targetStatus === 'refund_pending' ? 'refund_pending' : 'refunded';
+    db.prepare(`UPDATE billing_invoices SET status = ? WHERE id = ? AND household_id = ?`).run(
+      nextStatus,
       target.id,
       householdId
     );
@@ -1029,6 +1086,8 @@ export function createSyncDatabase(dbPath) {
       ok: true,
       alreadyRefunded: false,
       refundedInvoiceId: target.id,
+      status: nextStatus,
+      invoice: target,
       household,
     };
   }
@@ -1713,7 +1772,7 @@ export function createSyncDatabase(dbPath) {
   }) {
     const hhId = householdId || 'default';
     const now = nowIso();
-    const effectiveClientTs = clientUpdatedAt || now;
+    const effectiveClientTs = clientUpdatedAt || null;
     ensureHouseholdStmt.run(hhId, delta?.settings?.householdName || 'Household', now);
     ensureHouseholdNormalized(hhId);
 
@@ -1757,10 +1816,28 @@ export function createSyncDatabase(dbPath) {
             ? getExistingEntityStmt.get(hhId, col, itemId)
             : getExistingStmtMap[col].get(hhId, itemId);
 
-          if (role === 'dependent' && existing) {
-            const existingOwner = col === 'transactions' ? existing.member_id : existing.owner_id;
-            if (existingOwner && existingOwner !== scopedMemberId) {
-              throw Object.assign(new Error('DEPENDENT_SCOPE_FORBIDDEN'), { statusCode: 403 });
+          if (role === 'dependent') {
+            if (existing) {
+              const existingOwner = col === 'transactions' ? existing.member_id : existing.owner_id;
+              if (!existingOwner || existingOwner !== scopedMemberId) {
+                throw Object.assign(new Error('DEPENDENT_SCOPE_FORBIDDEN'), { statusCode: 403 });
+              }
+            }
+            if (col === 'transactions') {
+              const allowedAccounts = db
+                .prepare(
+                  `SELECT id FROM ledger_accounts WHERE household_id = ? AND deleted_at IS NULL AND (owner_id = ? OR type = 'cash')`
+                )
+                .all(hhId, scopedMemberId);
+              if (allowedAccounts.length > 0) {
+                const allowedSet = new Set(allowedAccounts.map((a) => String(a.id)));
+                if (item.accountId && !allowedSet.has(String(item.accountId))) {
+                  throw Object.assign(new Error('DEPENDENT_SCOPE_FORBIDDEN'), { statusCode: 403 });
+                }
+                if (item.toAccountId && !allowedSet.has(String(item.toAccountId))) {
+                  throw Object.assign(new Error('DEPENDENT_SCOPE_FORBIDDEN'), { statusCode: 403 });
+                }
+              }
             }
           }
 
@@ -2075,11 +2152,32 @@ export function createSyncDatabase(dbPath) {
     };
   }
 
-  function saveReceipt(receipt, householdId = 'default') {
+  function assertDependentTxOwnership(hhId, txId, memberId) {
+    if (!txId || !memberId) {
+      throw Object.assign(new Error('DEPENDENT_SCOPE_FORBIDDEN'), { statusCode: 403 });
+    }
+    const txRow = db
+      .prepare(
+        'SELECT member_id AS memberId FROM ledger_transactions WHERE household_id = ? AND id = ? AND deleted_at IS NULL'
+      )
+      .get(hhId, String(txId));
+    if (!txRow || String(txRow.memberId) !== String(memberId)) {
+      throw Object.assign(new Error('DEPENDENT_SCOPE_FORBIDDEN'), { statusCode: 403 });
+    }
+  }
+
+  function saveReceipt(receipt, householdId = 'default', scope = null) {
     const hhId = householdId || 'default';
     const existing = getReceiptAnyStmt.get(receipt.id);
     if (existing && existing.householdId !== hhId) {
       throw Object.assign(new Error('FORBIDDEN_RECEIPT_CROSS_TENANT'), { statusCode: 403 });
+    }
+    if (scope?.role === 'dependent') {
+      ensureHouseholdNormalized(hhId);
+      if (existing) {
+        assertDependentTxOwnership(hhId, existing.txId, scope.memberId);
+      }
+      assertDependentTxOwnership(hhId, receipt.txId, scope.memberId);
     }
     upsertReceiptStmt.run(
       receipt.id,
@@ -2093,17 +2191,46 @@ export function createSyncDatabase(dbPath) {
     );
   }
 
-  function getReceipt(id, householdId = 'default') {
-    if (!householdId) return getReceiptAnyStmt.get(id) ?? null;
-    return getReceiptScopedStmt.get(id, householdId) ?? null;
+  function getReceipt(id, householdId = 'default', scope = null) {
+    const rec = !householdId ? getReceiptAnyStmt.get(id) ?? null : getReceiptScopedStmt.get(id, householdId) ?? null;
+    if (!rec) return null;
+    if (scope?.role === 'dependent') {
+      const hhId = householdId || 'default';
+      ensureHouseholdNormalized(hhId);
+      assertDependentTxOwnership(hhId, rec.txId, scope.memberId);
+    }
+    return rec;
   }
 
-  function listReceiptsMeta(householdId = 'default') {
-    return listReceiptsMetaStmt.all(householdId || 'default');
+  function listReceiptsMeta(householdId = 'default', scope = null) {
+    const hhId = householdId || 'default';
+    if (scope?.role === 'dependent') {
+      ensureHouseholdNormalized(hhId);
+      return db
+        .prepare(
+          `SELECT r.id, r.tx_id AS txId, r.file_name AS fileName, r.mime_type AS mimeType,
+                  r.size_bytes AS sizeBytes, r.created_at AS createdAt
+           FROM receipts r
+           JOIN ledger_transactions lt
+             ON lt.household_id = r.household_id AND lt.id = r.tx_id AND lt.deleted_at IS NULL
+           WHERE r.household_id = ? AND lt.member_id = ?
+           ORDER BY r.created_at DESC`
+        )
+        .all(hhId, String(scope.memberId || '__none__'));
+    }
+    return listReceiptsMetaStmt.all(hhId);
   }
 
-  function deleteReceipt(id, householdId = 'default') {
-    deleteReceiptScopedStmt.run(id, householdId || 'default');
+  function deleteReceipt(id, householdId = 'default', scope = null) {
+    const hhId = householdId || 'default';
+    if (scope?.role === 'dependent') {
+      ensureHouseholdNormalized(hhId);
+      const existing = getReceiptScopedStmt.get(id, hhId);
+      if (existing) {
+        assertDependentTxOwnership(hhId, existing.txId, scope.memberId);
+      }
+    }
+    deleteReceiptScopedStmt.run(id, hhId);
   }
 
   function upsertGoogleUser({
@@ -2377,14 +2504,16 @@ export function createSyncDatabase(dbPath) {
     }
     const tokenHash = hashSessionToken(rawToken);
     const info = db
-      .prepare('UPDATE sessions SET household_id = ? WHERE token_hash = ? AND user_id = ?')
+      .prepare(
+        `UPDATE sessions SET household_id = ?, role = 'advisor' WHERE token_hash = ? AND user_id = ?`
+      )
       .run(targetHouseholdId, tokenHash, advisorUserId);
     if (!info?.changes) return { ok: false, error: 'SESSION_NOT_FOUND' };
     const updated = getSessionByToken(rawToken);
     return updated ? { ok: true, session: updated } : { ok: false, error: 'SESSION_NOT_FOUND' };
   }
 
-  function acceptInvite({ code, user, rawToken }) {
+  function acceptInvite({ code, user }) {
     const cleanCode = String(code || '').trim();
     if (!cleanCode) return { ok: false, error: 'INVALID_OR_EXPIRED_INVITE' };
     const inv = getInviteStmt.get(cleanCode);
@@ -2412,21 +2541,21 @@ export function createSyncDatabase(dbPath) {
         advisorName: user.name,
         grantedByUserId: inv.createdByUserId ?? null,
       });
-      if (rawToken) {
-        db.prepare('UPDATE sessions SET household_id = ? WHERE token_hash = ? AND user_id = ?').run(
-          inv.householdId,
-          hashSessionToken(rawToken),
-          user.userId
-        );
-      }
+      // Always mint a brand-new read-only 'advisor' session for the target household;
+      // never mutate the caller's existing home-household session (prevents admin privilege escalation).
+      const minted = createSession({
+        userId: user.userId,
+        householdId: inv.householdId,
+        role: 'advisor',
+      });
       db.exec('COMMIT');
-      const updatedSession = rawToken ? getSessionByToken(rawToken) : null;
+      const newSession = getSessionByToken(minted.token);
       return {
         ok: true,
         grant,
         householdId: inv.householdId,
         householdName: inv.householdName,
-        session: updatedSession,
+        session: newSession ? { ...newSession, token: minted.token } : null,
       };
     } catch (err) {
       try {

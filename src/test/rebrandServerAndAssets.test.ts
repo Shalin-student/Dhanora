@@ -72,7 +72,7 @@ describe('M2 Server Emails, Stripe Product Name & Public Assets', () => {
         billingCycle: 'yearly',
         currency: 'USD',
         baseUrl: 'https://hearthledger-7ar.pages.dev',
-        env: { STRIPE_SECRET_KEY: 'sk_test_123' },
+        env: { ALLOW_LIVE_CHARGES: 'true', STRIPE_SECRET_KEY: 'sk_test_123' },
       });
       const params = new URLSearchParams(capturedBody);
       expect(params.get('line_items[0][price_data][product_data][name]')).toContain(
@@ -109,7 +109,7 @@ describe('M2 Server Emails, Stripe Product Name & Public Assets', () => {
     expect(JSON.stringify(manifest)).not.toMatch(/HearthLedger/i);
 
     const sw = fs.readFileSync(workspaceUrl('public/sw.js'), 'utf8') as string;
-    expect(sw).toContain('dhanora-cache-v4');
+    expect(sw).toContain('dhanora-cache-v5');
     expect(sw).not.toMatch(/hearthledger/i);
 
     const requiredAssets = [

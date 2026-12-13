@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { ArrowLeft, ArrowRight, Compass, Lock, ShieldAlert } from 'lucide-react';
 import { BrandLogoButton } from './BrandMark';
 import { LanguageToggle } from './LanguageToggle';
@@ -28,6 +28,32 @@ export const RouteRecoveryView: React.FC<RouteRecoveryViewProps> = ({
   onBrandClick,
 }) => {
   const { t } = useI18n();
+
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof window === 'undefined') return;
+    let robotsMeta = document.querySelector('meta[name="robots"]') as HTMLMetaElement | null;
+    if (!robotsMeta) {
+      robotsMeta = document.createElement('meta');
+      robotsMeta.name = 'robots';
+      document.head.appendChild(robotsMeta);
+    }
+    const prevRobots = robotsMeta.content;
+    robotsMeta.content = 'noindex, nofollow';
+
+    let canonicalLink = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+    if (!canonicalLink) {
+      canonicalLink = document.createElement('link');
+      canonicalLink.rel = 'canonical';
+      document.head.appendChild(canonicalLink);
+    }
+    const prevCanonical = canonicalLink.href;
+    canonicalLink.href = `${window.location.origin}/`;
+
+    return () => {
+      if (robotsMeta && prevRobots) robotsMeta.content = prevRobots;
+      if (canonicalLink && prevCanonical) canonicalLink.href = prevCanonical;
+    };
+  }, [mode, attemptedPath]);
 
   const icon =
     mode === 'restricted' ? (

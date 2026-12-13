@@ -102,7 +102,7 @@ export const ReceiptsView: React.FC = () => {
           <h1 className="font-editorial text-2xl font-semibold tracking-tight text-[#003527] sm:text-[32px] sm:leading-[40px] dark:text-[#f2f5f3]">
             {t('rcpt.title')}
           </h1>
-          <p className="text-sm text-[#404944] dark:text-[#707974]">
+          <p className="text-sm text-[#404944] dark:text-[#a2ada7]">
             {t('rcpt.subtitlePrefix')}{' '}
             <span className="font-semibold">
               {storageEngine === 'indexeddb' ? t('rcpt.engineIdb') : t('rcpt.engineFallback')}
@@ -170,7 +170,7 @@ export const ReceiptsView: React.FC = () => {
         </div>
 
         <div className="relative w-full sm:w-72">
-          <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-[#707974]" />
+          <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-[#5a635e]" />
           <input
             type="text"
             value={search}
@@ -184,7 +184,7 @@ export const ReceiptsView: React.FC = () => {
       {/* Grid */}
       {visibleTxs.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[#cfc7b8] bg-white p-10 text-center dark:border-[#2a3b35] dark:bg-[#121c19]">
-          <FileImage className="mx-auto mb-2 h-8 w-8 text-[#707974]" />
+          <FileImage className="mx-auto mb-2 h-8 w-8 text-[#5a635e]" />
           <p className="text-sm font-semibold text-[#18201d] dark:text-[#f2f5f3]">
             {t('rcpt.emptyTitle')}
           </p>
@@ -221,7 +221,7 @@ export const ReceiptsView: React.FC = () => {
                       </span>
                     </button>
                   ) : (
-                    <div className="flex h-28 items-center justify-center bg-[#f2ede3] text-xs text-[#707974] dark:bg-[#1b2925]">
+                    <div className="flex h-28 items-center justify-center bg-[#f2ede3] text-xs text-[#5a635e] dark:bg-[#1b2925]">
                       {rec ? rec.fileName : t('rcpt.noReceiptAttached')}
                     </div>
                   )}
@@ -255,7 +255,7 @@ export const ReceiptsView: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => void removeReceiptFromTransaction(tx.id)}
-                            className="inline-flex items-center gap-1 rounded-lg p-1.5 text-xs text-[#707974] hover:text-[#ba1a1a]"
+                            className="inline-flex items-center gap-1 rounded-lg p-1.5 text-xs text-[#5a635e] hover:text-[#ba1a1a]"
                             aria-label={t('rcpt.removeReceipt', { merchant: tx.merchant })}
                           >
                             <Trash2 className="h-3.5 w-3.5" />

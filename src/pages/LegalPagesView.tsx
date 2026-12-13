@@ -116,7 +116,7 @@ export const LegalPagesView: React.FC<{
         <h1 className="font-display mt-4 text-[32px] leading-[1.15] font-extrabold tracking-[-0.025em] text-[#003527] sm:text-[46px] dark:text-white">
           {activeContent.title}
         </h1>
-        <p className="mt-3 text-xs font-semibold tracking-wide text-[#707974] sm:text-sm dark:text-[#bfc9c3]">
+        <p className="mt-3 text-xs font-semibold tracking-wide text-[#5a635e] sm:text-sm dark:text-[#bfc9c3]">
           {t('legal.lastUpdated')}
         </p>
       </section>

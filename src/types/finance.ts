@@ -183,6 +183,7 @@ export interface Transaction {
   recurringId?: string;
   refundOfTxId?: string;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface ReceiptRecord {

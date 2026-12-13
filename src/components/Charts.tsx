@@ -310,7 +310,7 @@ export const CashflowForecastChart: React.FC<{
             )}
           </div>
         ) : (
-          <span className="text-[11px] text-[#707974]">
+          <span className="text-[11px] text-[#5a635e]">
             {t('charts.hoverForecast')}
           </span>
         )}

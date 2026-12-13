@@ -116,7 +116,7 @@ export const ReportsView: React.FC = () => {
           <h1 className="font-editorial text-2xl font-semibold tracking-tight text-[#003527] sm:text-[32px] sm:leading-[40px] dark:text-[#f2f5f3]">
             {t('rep.title')}
           </h1>
-          <p className="text-sm text-[#404944] dark:text-[#707974]">
+          <p className="text-sm text-[#404944] dark:text-[#a2ada7]">
             {t('rep.subtitle', { month: formatMonth(selectedMonth) })}
           </p>
         </div>
@@ -217,7 +217,7 @@ export const ReportsView: React.FC = () => {
           </div>
 
           <div className="space-y-1.5">
-            <h3 className="text-xs font-bold uppercase text-[#707974]">
+            <h3 className="text-xs font-bold uppercase text-[#5a635e]">
               {t('rep.incomeSources')}
             </h3>
             {incCategories
@@ -248,7 +248,7 @@ export const ReportsView: React.FC = () => {
                 </button>
               ))}
 
-            <h3 className="pt-3 text-xs font-bold uppercase text-[#707974]">
+            <h3 className="pt-3 text-xs font-bold uppercase text-[#5a635e]">
               {t('rep.expenseCategories')}
             </h3>
             {expCategories

@@ -5,6 +5,7 @@ export {
   DEFAULT_PROMO_CODES,
   computePlanExpiryIso,
   createGatewayCheckout,
+  createGatewayRefund,
   getPlanPriceMinor,
   isLiveChargesAllowed,
   isLiveChargesExplicitlyApproved,

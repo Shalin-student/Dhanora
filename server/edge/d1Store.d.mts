@@ -36,11 +36,19 @@ export interface D1Store {
   recordInvoiceOutcome: (invoice: Record<string, unknown>) => Promise<string>;
   refundHouseholdPayment: (
     householdId: string,
-    invoiceId?: string | null
+    invoiceId?: string | null,
+    options?: {
+      maxWindowDays?: number;
+      skipWindowCheck?: boolean;
+      targetStatus?: string;
+      dryRun?: boolean;
+    }
   ) => Promise<{
     ok: boolean;
     alreadyRefunded?: boolean;
     refundedInvoiceId?: string;
+    status?: string;
+    invoice?: Record<string, unknown>;
     household?: HouseholdRecord | null;
     error?: string;
   }>;
@@ -114,10 +122,25 @@ export interface D1Store {
     role?: string,
     sessionMemberId?: string | null
   ) => Promise<TransactionSearchResult & { ok: true }>;
-  saveReceipt: (receipt: Record<string, unknown>, householdId?: string) => Promise<void>;
-  getReceipt: (id: string, householdId?: string) => Promise<Record<string, unknown> | null>;
-  listReceiptsMeta: (householdId?: string) => Promise<Array<Record<string, unknown>>>;
-  deleteReceipt: (id: string, householdId?: string) => Promise<void>;
+  saveReceipt: (
+    receipt: Record<string, unknown>,
+    householdId?: string,
+    scope?: { role?: string; memberId?: string | null } | null
+  ) => Promise<void>;
+  getReceipt: (
+    id: string,
+    householdId?: string,
+    scope?: { role?: string; memberId?: string | null } | null
+  ) => Promise<Record<string, unknown> | null>;
+  listReceiptsMeta: (
+    householdId?: string,
+    scope?: { role?: string; memberId?: string | null } | null
+  ) => Promise<Array<Record<string, unknown>>>;
+  deleteReceipt: (
+    id: string,
+    householdId?: string,
+    scope?: { role?: string; memberId?: string | null } | null
+  ) => Promise<void>;
   createUser: (input: {
     name: string;
     email: string;

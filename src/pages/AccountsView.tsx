@@ -185,7 +185,11 @@ export const AccountsView: React.FC = () => {
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {visibleAccounts.map((acc) => {
           const bal = netWorth.accountBalances[acc.id] ?? acc.initialBalance;
-          const clearedBal = computeClearedAccountBalance(acc, state.transactions);
+          const clearedBal = computeClearedAccountBalance(
+            acc,
+            state.transactions,
+            state.settings.exchangeRates
+          );
           const pendingDelta = Number((bal - clearedBal).toFixed(2));
           const owner = state.members.find((m) => m.id === acc.ownerId);
           const utilization =
@@ -340,7 +344,7 @@ export const AccountsView: React.FC = () => {
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-[#404944] dark:text-[#707974]">
+                    <p className="text-xs text-[#404944] dark:text-[#a2ada7]">
                       {accountTypeLabel(acc.type)} • {entityText(acc.institution)}
                     </p>
                   </div>
@@ -350,7 +354,7 @@ export const AccountsView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => startEditAccount(acc)}
-                      className="rounded p-1 text-[#707974] hover:bg-[#e8e1d5] hover:text-[#0F766E] dark:hover:bg-[#1b2925]"
+                      className="rounded p-1 text-[#5a635e] hover:bg-[#e8e1d5] hover:text-[#0F766E] dark:hover:bg-[#1b2925]"
                       aria-label={t('acc.editAria', { name: acc.name })}
                     >
                       <Edit3 className="h-3.5 w-3.5" />
@@ -358,7 +362,7 @@ export const AccountsView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => upsertAccount({ ...acc, isArchived: !acc.isArchived })}
-                      className="rounded p-1 text-[#707974] hover:bg-[#e8e1d5] hover:text-[#D97706] dark:hover:bg-[#1b2925]"
+                      className="rounded p-1 text-[#5a635e] hover:bg-[#e8e1d5] hover:text-[#D97706] dark:hover:bg-[#1b2925]"
                       aria-label={
                         acc.isArchived
                           ? t('acc.unarchiveAria', { name: acc.name })
@@ -374,7 +378,7 @@ export const AccountsView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => deleteAccount(acc.id)}
-                      className="rounded p-1 text-[#707974] hover:text-[#ba1a1a]"
+                      className="rounded p-1 text-[#5a635e] hover:text-[#ba1a1a]"
                       aria-label={t('acc.deleteAria', { name: acc.name })}
                     >
                       <Trash2 className="h-3.5 w-3.5" />

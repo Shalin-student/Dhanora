@@ -706,10 +706,13 @@ export function evaluateEntryConflict({
     };
   }
 
-  // Default strategy: deterministic LWW by ISO timestamp (with client tie-break when client timestamp >= server)
+  // Default strategy: deterministic LWW by ISO timestamp.
+  // Clamp client timestamps to +5s skew and default omitted timestamps to server_kept so peer edits are never silently clobbered.
   const serverTs = Date.parse(existingRow.updated_at ?? existingRow.updatedAt ?? '') || 0;
-  const clientTs = Date.parse(clientUpdatedAt ?? '') || 0;
-  const clientWins = clientTs > 0 ? clientTs >= serverTs : true;
+  const rawClientTs = Date.parse(clientUpdatedAt ?? '') || 0;
+  const maxAllowedClientTs = Date.now() + 5_000;
+  const clientTs = rawClientTs > 0 ? Math.min(rawClientTs, maxAllowedClientTs) : 0;
+  const clientWins = clientTs > 0 ? clientTs >= serverTs : false;
 
   return {
     applyClient: clientWins,
@@ -852,9 +855,21 @@ export function buildTransactionSearchQuery(householdId, rawParams = {}, role = 
     }
   }
   if (rawParams.q && String(rawParams.q).trim()) {
-    const pattern = `%${String(rawParams.q).trim().toLowerCase()}%`;
+    const encoder = new TextEncoder();
+    const rawTerm = String(rawParams.q).trim().toLowerCase();
+    // Truncate to <= 40 UTF-8 bytes so multi-byte Gujarati/Hindi LIKE patterns never exceed D1's 50-byte LIKE limit
+    let safeTerm = '';
+    let byteCount = 0;
+    for (const ch of rawTerm) {
+      const chBytes = encoder.encode(ch).length;
+      if (byteCount + chBytes > 40) break;
+      safeTerm += ch;
+      byteCount += chBytes;
+    }
+    const escapedTerm = safeTerm.replace(/[\\%_]/g, (m) => `\\${m}`);
+    const pattern = `%${escapedTerm}%`;
     where.push(
-      '(LOWER(merchant) LIKE ? OR LOWER(note) LIKE ? OR LOWER(tags_text) LIKE ? OR LOWER(category_id) LIKE ?)'
+      "(LOWER(merchant) LIKE ? ESCAPE '\\' OR LOWER(note) LIKE ? ESCAPE '\\' OR LOWER(tags_text) LIKE ? ESCAPE '\\' OR LOWER(category_id) LIKE ? ESCAPE '\\')"
     );
     binds.push(pattern, pattern, pattern, pattern);
   }

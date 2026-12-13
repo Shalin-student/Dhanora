@@ -237,7 +237,12 @@ export function computeCashflowForecast(
   let startingBalance = 0;
   for (const acc of state.accounts) {
     if (!includedAccountIds.has(acc.id)) continue;
-    const rawBal = computeAccountBalance(acc, state.transactions);
+    const rawBal = computeAccountBalance(
+      acc,
+      state.transactions,
+      false,
+      state.settings.exchangeRates
+    );
     startingBalance += convertCurrency(
       rawBal,
       acc.currency,

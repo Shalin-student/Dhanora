@@ -216,7 +216,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                     type="button"
                     aria-expanded={isExpanded}
                     onClick={() => setPlanningToolsOpen((prev) => !prev)}
-                    className="label-caps mb-1.5 flex w-full items-center justify-between rounded-md px-3 py-1 text-left text-[#707974] transition hover:bg-[#f2ede3]/70 hover:text-[#18201d] dark:text-[#8d9791] dark:hover:bg-[#1b2925] dark:hover:text-[#f2f5f3]"
+                    className="label-caps mb-1.5 flex w-full items-center justify-between rounded-md px-3 py-1 text-left text-[#5a635e] transition hover:bg-[#f2ede3]/70 hover:text-[#18201d] dark:text-[#8d9791] dark:hover:bg-[#1b2925] dark:hover:text-[#f2f5f3]"
                   >
                     <span>{t(group.groupKey)}</span>
                     <ChevronDown
@@ -225,7 +225,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                     />
                   </button>
                 ) : (
-                  <div className="label-caps mb-1.5 px-3 text-[#707974] dark:text-[#8d9791]">
+                  <div className="label-caps mb-1.5 px-3 text-[#5a635e] dark:text-[#8d9791]">
                     {t(group.groupKey)}
                   </div>
                 )}
@@ -719,12 +719,12 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
       {/* Sleek Mobile Bottom Quick-Nav */}
       <nav
-        aria-label="Mobile quick navigation"
+        aria-label={language === 'gu' ? 'મોબાઇલ ઝડપી નેવિગેશન' : 'Mobile quick navigation'}
         className="no-print fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-[#d7cfc2] bg-[#fdfbf7]/96 px-2 py-1.5 backdrop-blur-md lg:hidden dark:border-[#2a3b35] dark:bg-[#121c19]/96"
       >
         <button
           type="button"
-          aria-label="Bottom bar home"
+          aria-label={language === 'gu' ? 'હોમ (Bottom bar home)' : 'Bottom bar home'}
           onClick={() => setActiveView('dashboard')}
           className={`flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-lg px-2.5 py-1 text-[10px] font-semibold ${
             activeView === 'dashboard' ? 'text-[#064E3B] dark:text-[#b0f0d6]' : 'text-[#404944] dark:text-[#bfc9c3]'
@@ -735,7 +735,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         </button>
         <button
           type="button"
-          aria-label="Bottom bar ledger"
+          aria-label={language === 'gu' ? 'ખાતાવહી (Bottom bar ledger)' : 'Bottom bar ledger'}
           onClick={() => setActiveView('transactions')}
           className={`flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-lg px-2.5 py-1 text-[10px] font-semibold ${
             activeView === 'transactions' ? 'text-[#064E3B] dark:text-[#b0f0d6]' : 'text-[#404944] dark:text-[#bfc9c3]'
@@ -756,7 +756,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         )}
         <button
           type="button"
-          aria-label="Bottom bar targets"
+          aria-label={language === 'gu' ? 'લક્ષ્યો (Bottom bar targets)' : 'Bottom bar targets'}
           onClick={() => setActiveView('goals')}
           className={`flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-lg px-2.5 py-1 text-[10px] font-semibold ${
             activeView === 'goals' ? 'text-[#064E3B] dark:text-[#b0f0d6]' : 'text-[#404944] dark:text-[#bfc9c3]'
@@ -767,7 +767,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         </button>
         <button
           type="button"
-          aria-label="Bottom bar menu"
+          aria-label={language === 'gu' ? 'મેનુ (Bottom bar menu)' : 'Bottom bar menu'}
           onClick={() => setMobileMenuOpen(true)}
           className="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-lg px-2.5 py-1 text-[10px] font-semibold text-[#404944] dark:text-[#bfc9c3]"
         >

@@ -353,7 +353,7 @@ export const CalculatorsFireView: React.FC<{
                 onChange={(e) => setMonthlySpendRaw(e.target.value)}
                 className="font-numeric w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
               />
-              <span className="text-[10px] text-[#707974]">
+              <span className="text-[10px] text-[#5a635e]">
                 {formatIndianScaleHint(monthlySpendF.value, language)}
               </span>
             </label>
@@ -367,7 +367,7 @@ export const CalculatorsFireView: React.FC<{
                 onChange={(e) => setMonthlySaveRaw(e.target.value)}
                 className="font-numeric w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
               />
-              <span className="text-[10px] text-[#707974]">
+              <span className="text-[10px] text-[#5a635e]">
                 {formatIndianScaleHint(monthlySaveF.value, language)}
               </span>
             </label>
@@ -535,7 +535,7 @@ export const CalculatorsFireView: React.FC<{
                   onChange={(e) => setGrossIncomeRaw(e.target.value)}
                   className="font-numeric w-full rounded-xl border border-[#cfc7b8] px-3 py-2 text-xs dark:border-[#2a3b35] dark:bg-[#15211e]"
                 />
-                <span className="mt-0.5 block text-[10px] text-[#707974]">
+                <span className="mt-0.5 block text-[10px] text-[#5a635e]">
                   {formatIndianScaleHint(grossIncomeF.value, language)}
                 </span>
               </div>

@@ -12,6 +12,7 @@ export type VerifyGoogleStateResult =
       mode: 'signin' | 'signup';
       inviteCode: string;
       nextPlan: '' | 'plus' | 'advisor';
+      nonce: string;
       iat: number;
       exp: number;
     }
@@ -30,9 +31,12 @@ export interface GoogleProfile {
 
 export function buildGoogleState(input: BuildGoogleStateInput): Promise<string>;
 
+export function extractGoogleStateNonce(state: string): string;
+
 export function verifyGoogleState(input: {
   secret: string;
   state: string;
+  expectedNonce?: string;
 }): Promise<VerifyGoogleStateResult>;
 
 export function buildGoogleAuthorizeUrl(input: {

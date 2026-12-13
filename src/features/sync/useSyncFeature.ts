@@ -76,6 +76,8 @@ export function useSyncFeature({
   const serverSupportsDeltaRef = useRef<boolean>(false);
   const clientIdRef = useRef(`tab-${Math.random().toString(36).slice(2, 9)}`);
   const suppressNextPushRef = useRef(false);
+  const inFlightSyncRef = useRef<Promise<void> | null>(null);
+  const pendingResyncRef = useRef<{ forcePush: boolean; notifyOnOffline: boolean } | null>(null);
   const pendingAuditRef = useRef<{
     action: string;
     summary: string;
@@ -129,7 +131,7 @@ export function useSyncFeature({
     [dispatch, persistRevision]
   );
 
-  const syncNow = useCallback(
+  const runSyncCore = useCallback(
     async (forcePush = false, notifyOnOffline = false) => {
       if (stateRef.current.settings.syncEnabled === false) {
         setSyncStatus('local-only');
@@ -223,43 +225,106 @@ export function useSyncFeature({
           setSyncStatus('synced');
           return;
         }
-        if (delta.changeCount <= 250) {
-          const deltaPushed = await pushServerDelta(config, {
-            baseRevision: syncRevisionRef.current,
-            delta,
-            actor: {
-              memberId: actor.id,
-              memberName: actor.name,
-              memberAvatar: actor.avatar,
-            },
-            auditEntry: auditPayload,
-            clientId: clientIdRef.current,
-          });
-          if (deltaPushed?.ok) {
-            pendingAuditRef.current = null;
-            setSyncConflict(null);
-            let nextBaseline = stateRef.current;
-            const srvUpserts = deltaPushed.serverChanges?.upserts ?? {};
-            const srvDeletes = deltaPushed.serverChanges?.deletes ?? {};
-            if (
-              Object.keys(srvUpserts).length > 0 ||
-              Object.keys(srvDeletes).length > 0 ||
-              deltaPushed.conflicts.some((c) => c.resolution === 'server_kept')
-            ) {
-              nextBaseline = mergeDeltaIntoState(nextBaseline, deltaPushed.serverChanges);
-              suppressNextPushRef.current = true;
-              dispatch({ type: 'HYDRATE_STATE', payload: nextBaseline });
-            } else {
-              suppressNextPushRef.current = true;
-              dispatch({ type: 'REPLACE_AUDIT_LOG', entries: deltaPushed.activity });
+        const pushDeltaChunks = async (
+          fullDelta: ReturnType<typeof computeStateDelta>,
+          strategy: 'lww' | 'client-wins' = 'lww'
+        ) => {
+          // Paginate oversized deltas (>150 items) into safe D1 chunks instead of falling back to a full snapshot
+          const chunks: Array<Partial<ReturnType<typeof computeStateDelta>>> = [];
+          const MAX_ITEMS = 150;
+          if (fullDelta.changeCount <= MAX_ITEMS) {
+            chunks.push(fullDelta);
+          } else {
+            let curUpserts: Record<string, unknown[]> = {};
+            let curDeletes: Record<string, string[]> = {};
+            let count = 0;
+            const flush = () => {
+              if (count > 0) {
+                chunks.push({ upserts: curUpserts, deletes: curDeletes });
+                curUpserts = {};
+                curDeletes = {};
+                count = 0;
+              }
+            };
+            for (const [col, items] of Object.entries(fullDelta.upserts ?? {})) {
+              for (const item of items ?? []) {
+                if (!curUpserts[col]) curUpserts[col] = [];
+                curUpserts[col].push(item);
+                count += 1;
+                if (count >= MAX_ITEMS) flush();
+              }
             }
-            lastSyncedStateRef.current = nextBaseline;
-            persistRevision(deltaPushed.revision);
-            setLastSyncedAt(deltaPushed.updatedAt);
-            setSyncStatus('synced');
-            defaultQueryCache.invalidate('transactions:');
-            return;
+            for (const [col, ids] of Object.entries(fullDelta.deletes ?? {})) {
+              for (const id of ids ?? []) {
+                if (!curDeletes[col]) curDeletes[col] = [];
+                curDeletes[col].push(id);
+                count += 1;
+                if (count >= MAX_ITEMS) flush();
+              }
+            }
+            flush();
+            if (
+              fullDelta.settings !== undefined ||
+              fullDelta.emergencyInfo !== undefined ||
+              fullDelta.emergencyDeleted
+            ) {
+              const tail = chunks[chunks.length - 1] ?? { upserts: {}, deletes: {} };
+              if (chunks.length === 0) chunks.push(tail);
+              if (fullDelta.settings !== undefined) tail.settings = fullDelta.settings;
+              if (fullDelta.emergencyInfo !== undefined) tail.emergencyInfo = fullDelta.emergencyInfo;
+              if (fullDelta.emergencyDeleted) tail.emergencyDeleted = true;
+            }
           }
+
+          let latestResp = null;
+          let runningRev = syncRevisionRef.current;
+          const clientTs = new Date().toISOString();
+          for (let idx = 0; idx < chunks.length; idx += 1) {
+            const resp = await pushServerDelta(config, {
+              baseRevision: runningRev,
+              delta: chunks[idx],
+              strategy,
+              clientUpdatedAt: clientTs,
+              actor: {
+                memberId: actor.id,
+                memberName: actor.name,
+                memberAvatar: actor.avatar,
+              },
+              auditEntry: idx === chunks.length - 1 ? auditPayload : undefined,
+              clientId: clientIdRef.current,
+            });
+            if (!resp?.ok) return null;
+            runningRev = resp.revision;
+            latestResp = resp;
+          }
+          return latestResp;
+        };
+
+        const deltaPushed = await pushDeltaChunks(delta, 'lww');
+        if (deltaPushed?.ok) {
+          pendingAuditRef.current = null;
+          setSyncConflict(null);
+          let nextBaseline = stateRef.current;
+          const srvUpserts = deltaPushed.serverChanges?.upserts ?? {};
+          const srvDeletes = deltaPushed.serverChanges?.deletes ?? {};
+          if (
+            Object.keys(srvUpserts).length > 0 ||
+            Object.keys(srvDeletes).length > 0 ||
+            deltaPushed.conflicts.some((c) => c.resolution === 'server_kept')
+          ) {
+            nextBaseline = mergeDeltaIntoState(nextBaseline, deltaPushed.serverChanges);
+            suppressNextPushRef.current = true;
+            dispatch({ type: 'HYDRATE_STATE', payload: nextBaseline });
+          } else {
+            suppressNextPushRef.current = true;
+            dispatch({ type: 'REPLACE_AUDIT_LOG', entries: deltaPushed.activity });
+          }
+          lastSyncedStateRef.current = nextBaseline;
+          persistRevision(deltaPushed.revision);
+          setLastSyncedAt(deltaPushed.updatedAt);
+          setSyncStatus('synced');
+          defaultQueryCache.invalidate('transactions:');
+          return;
         }
       }
 
@@ -322,6 +387,38 @@ export function useSyncFeature({
     ]
   );
 
+  // Single-flight mutex: coalesce overlapping debounced/manual syncNow invocations so two PUTs never race
+  const syncNow = useCallback(
+    async (forcePush = false, notifyOnOffline = false) => {
+      if (inFlightSyncRef.current) {
+        const prev = pendingResyncRef.current;
+        pendingResyncRef.current = {
+          forcePush: Boolean(prev?.forcePush || forcePush),
+          notifyOnOffline: Boolean(prev?.notifyOnOffline || notifyOnOffline),
+        };
+        await inFlightSyncRef.current;
+        return;
+      }
+      const runLoop = async (initialForce: boolean, initialNotify: boolean) => {
+        let next: { forcePush: boolean; notifyOnOffline: boolean } | null = {
+          forcePush: initialForce,
+          notifyOnOffline: initialNotify,
+        };
+        while (next) {
+          await runSyncCore(next.forcePush, next.notifyOnOffline);
+          next = pendingResyncRef.current;
+          pendingResyncRef.current = null;
+        }
+      };
+      const promise = runLoop(forcePush, notifyOnOffline).finally(() => {
+        inFlightSyncRef.current = null;
+      });
+      inFlightSyncRef.current = promise;
+      await promise;
+    },
+    [runSyncCore]
+  );
+
   const resolveSyncConflict = useCallback(
     async (strategy: 'load-server' | 'keep-local') => {
       const conflict = syncConflictRef.current;
@@ -338,9 +435,41 @@ export function useSyncFeature({
         return;
       }
       setSyncConflict(null);
+      // Prefer non-destructive per-entity delta merge (keeping local edits without tombstoning untouched peer entries)
+      if (serverSupportsDeltaRef.current && lastSyncedStateRef.current) {
+        const localDelta = computeStateDelta(lastSyncedStateRef.current, stateRef.current);
+        if (localDelta.hasChanges && localDelta.changeCount <= 150) {
+          const config = getSyncConfig();
+          const actor = activeProfileRef.current;
+          const pushed = await pushServerDelta(config, {
+            baseRevision: conflict.serverRevision,
+            delta: localDelta,
+            strategy: 'client-wins',
+            clientUpdatedAt: new Date().toISOString(),
+            actor: {
+              memberId: actor.id,
+              memberName: actor.name,
+              memberAvatar: actor.avatar,
+            },
+            clientId: clientIdRef.current,
+          });
+          if (pushed?.ok) {
+            const merged = mergeDeltaIntoState(conflict.serverState, {
+              upserts: localDelta.upserts,
+              deletes: localDelta.deletes,
+              settings: localDelta.settings,
+              emergencyInfo: localDelta.emergencyInfo,
+              emergencyDeleted: localDelta.emergencyDeleted,
+            });
+            await applyRemoteSnapshot(merged, pushed.revision, pushed.activity, pushed.updatedAt);
+            pushToast(tr('toast.mergedConflict'));
+            return;
+          }
+        }
+      }
       await syncNow(true, true);
     },
-    [applyRemoteSnapshot, pushToast, syncNow, tr]
+    [activeProfileRef, applyRemoteSnapshot, getSyncConfig, pushToast, stateRef, syncNow, tr]
   );
 
   const downloadEmergencyBackup = useCallback(() => {

@@ -151,7 +151,7 @@ export const BillsView: React.FC = () => {
           <h1 className="font-editorial text-2xl font-semibold tracking-tight text-[#003527] sm:text-[32px] sm:leading-[40px] dark:text-[#f2f5f3]">
             {t('bills.title')}
           </h1>
-          <p className="text-sm text-[#404944] dark:text-[#707974]">
+          <p className="text-sm text-[#404944] dark:text-[#a2ada7]">
             {t('bills.subtitle')}
           </p>
         </div>
@@ -467,7 +467,7 @@ export const BillsView: React.FC = () => {
                             </span>
                           )}
                         </div>
-                        <div className="text-xs text-[#404944] dark:text-[#707974]">
+                        <div className="text-xs text-[#404944] dark:text-[#a2ada7]">
                           {t('bills.nextLine', {
                             date: rule.nextDueDate,
                             freq: freqLabel(rule.frequency),
@@ -500,7 +500,7 @@ export const BillsView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => startEditRule(rule)}
-                          className="rounded-lg p-1.5 text-[#707974] hover:bg-[#e8e1d5] hover:text-[#0F766E] dark:hover:bg-[#1b2925]"
+                          className="rounded-lg p-1.5 text-[#5a635e] hover:bg-[#e8e1d5] hover:text-[#0F766E] dark:hover:bg-[#1b2925]"
                           aria-label={t('bills.editAria', { title: rule.title })}
                         >
                           <Edit3 className="h-3.5 w-3.5" />
@@ -531,7 +531,7 @@ export const BillsView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => deleteRecurring(rule.id)}
-                          className="rounded-lg p-1.5 text-[#707974] hover:text-[#ba1a1a]"
+                          className="rounded-lg p-1.5 text-[#5a635e] hover:text-[#ba1a1a]"
                           aria-label={t('bills.deleteAria', { title: rule.title })}
                         >
                           <Trash2 className="h-3.5 w-3.5" />

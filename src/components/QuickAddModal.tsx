@@ -13,7 +13,7 @@ import { CURRENCY_META } from '../utils/currency';
 import { matchMerchantRule } from '../utils/automation';
 import { allocateMinorUnitsEvenly, fromMinorUnits, todayISO, toMinorUnits } from '../utils/calculations';
 import { formatBytes, processReceiptFile } from '../utils/image';
-import { formatIndianScaleHint, parseAmountShorthand } from '../utils/planners';
+import { formatIndianScaleHint, parseAmountShorthand } from '../utils/amount';
 import { filterAccountsForActor } from '../utils/permissions';
 import { parseIndianFinanceSms } from '../utils/smsParser';
 import { useI18n } from '../i18n/useI18n';
@@ -273,7 +273,8 @@ export const QuickAddModal: React.FC = () => {
   };
 
   const handleEqualMemberSplit = () => {
-    const num = parseFloat(amount) || 0;
+    const parsedNum = parseAmountShorthand(amount);
+    const num = Number.isFinite(parsedNum) ? parsedNum : 0;
     const activeMembers = state.members.filter((m) => m.role !== 'shared');
     if (activeMembers.length === 0 || num <= 0) return;
     const sharesMinor = allocateMinorUnitsEvenly(toMinorUnits(num), activeMembers.length);
@@ -342,13 +343,14 @@ export const QuickAddModal: React.FC = () => {
     }
 
     if (enableCategorySplit && categorySplits.length > 0) {
-      const splitTotal = categorySplits.reduce((s, sp) => s + sp.amount, 0);
-      if (Math.abs(splitTotal - numericAmount) > 0.05) {
+      const splitTotalMinor = categorySplits.reduce((s, sp) => s + toMinorUnits(sp.amount), 0);
+      const totalMinor = toMinorUnits(numericAmount);
+      if (splitTotalMinor !== totalMinor) {
         setShowMoreOptions(true);
         setError(
           t('qa.errSplitTotal', {
-            splitTotal: splitTotal.toFixed(2),
-            total: numericAmount.toFixed(2),
+            splitTotal: fromMinorUnits(splitTotalMinor).toFixed(2),
+            total: fromMinorUnits(totalMinor).toFixed(2),
           })
         );
         return;
@@ -897,12 +899,17 @@ export const QuickAddModal: React.FC = () => {
                         const next = !enableCategorySplit;
                         setEnableCategorySplit(next);
                         if (next && categorySplits.length === 0) {
-                          const total = parseFloat(amount) || 0;
+                          const parsedTotal = parseAmountShorthand(amount);
+                          const total = Number.isFinite(parsedTotal) && parsedTotal > 0 ? parsedTotal : 0;
+                          const [firstHalfMinor, secondHalfMinor] = allocateMinorUnitsEvenly(
+                            toMinorUnits(total),
+                            2
+                          );
                           setCategorySplits([
-                            { categoryId, amount: Number((total / 2).toFixed(2)), note: '' },
+                            { categoryId, amount: fromMinorUnits(firstHalfMinor ?? 0), note: '' },
                             {
                               categoryId: filteredCategories[1]?.id ?? categoryId,
-                              amount: Number((total / 2).toFixed(2)),
+                              amount: fromMinorUnits(secondHalfMinor ?? 0),
                               note: '',
                             },
                           ]);
@@ -990,7 +997,7 @@ export const QuickAddModal: React.FC = () => {
                             onClick={() =>
                               setCategorySplits((prev) => prev.filter((_, idx) => idx !== i))
                             }
-                            className="rounded p-1 text-[#707974] hover:text-[#ba1a1a]"
+                            className="rounded p-1 text-[#5a635e] hover:text-[#ba1a1a]"
                             aria-label={t('qa.removeSplitRow')}
                           >
                             <Trash2 className="h-3.5 w-3.5" />

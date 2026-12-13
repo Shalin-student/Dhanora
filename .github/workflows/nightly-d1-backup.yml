@@ -22,19 +22,23 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Export remote Cloudflare D1 database (when credentials configured)
+      - name: Export remote Cloudflare D1 database (fail-closed on schedule)
         id: d1_export
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           D1_DATABASE_NAME: ${{ vars.D1_PRODUCTION_DB_NAME || 'dhanora-production-db' }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           mkdir -p ./backup-artifacts
           if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
             npx --yes wrangler@3 d1 export "$D1_DATABASE_NAME" --remote --output=./backup-artifacts/d1-export.sql
             echo "has_d1_dump=true" >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT_NAME" = "schedule" ]; then
+            echo "::error::Cloudflare D1 backup credentials (CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID) are missing on scheduled nightly backup."
+            exit 1
           else
-            echo "Cloudflare D1 secrets not configured; running full multi-household self-test restore verification."
+            echo "Manual workflow_dispatch without Cloudflare D1 secrets; running multi-household self-test restore verification."
             echo "has_d1_dump=false" >> "$GITHUB_OUTPUT"
           fi
 
@@ -46,7 +50,21 @@ jobs:
             node scripts/backup_and_verify.mjs --self-test --out-dir ./backup-artifacts
           fi
 
-      - name: Upload verified backup & SHA-256 manifest (30-day retention)
+      - name: Encrypt production dump & scrub plaintext financial data before artifact upload
+        env:
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+        run: |
+          if [ "${{ steps.d1_export.outputs.has_d1_dump }}" = "true" ]; then
+            if [ -n "$BACKUP_ENCRYPTION_PASSPHRASE" ]; then
+              gzip -c ./backup-artifacts/d1-export.sql | openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:BACKUP_ENCRYPTION_PASSPHRASE -out ./backup-artifacts/d1-export.sql.gz.enc
+              echo "Encrypted production D1 dump to d1-export.sql.gz.enc"
+            else
+              echo "::warning::BACKUP_ENCRYPTION_PASSPHRASE not configured; skipping encrypted dump upload and retaining verification manifest only."
+            fi
+            rm -f ./backup-artifacts/*.sql ./backup-artifacts/*.sqlite ./backup-artifacts/*.db
+          fi
+
+      - name: Upload verified backup manifest / encrypted archive (30-day retention)
         uses: actions/upload-artifact@v4
         with:
           name: dhanora-verified-backup-${{ github.run_id }}

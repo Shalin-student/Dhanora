@@ -5,6 +5,7 @@ import { createSyncDatabase } from './db.mjs';
 import {
   computePlanExpiryIso,
   createGatewayCheckout,
+  createGatewayRefund,
   getPlanPriceMinor,
   isLiveChargesExplicitlyApproved,
   resolvePromoDiscount,
@@ -23,6 +24,7 @@ import {
   buildGoogleAuthorizeUrl,
   buildGoogleState,
   exchangeGoogleCode,
+  extractGoogleStateNonce,
   verifyGoogleState,
 } from './edge/oauthCore.mjs';
 import {
@@ -59,6 +61,7 @@ const MIME_TYPES = {
 };
 
 const SESSION_COOKIE_NAME = 'hl_session';
+const OAUTH_NONCE_COOKIE_NAME = 'hl_oauth_nonce';
 
 const PUBLIC_SITEMAP_PATHS = [
   '/',
@@ -156,6 +159,20 @@ function formatSessionCookie(req, token, maxAgeSeconds = 14 * 86400) {
   return parts.join('; ');
 }
 
+function formatOAuthNonceCookie(req, nonce, maxAgeSeconds = 600) {
+  const parts = [
+    `${OAUTH_NONCE_COOKIE_NAME}=${encodeURIComponent(nonce)}`,
+    'HttpOnly',
+    'SameSite=Lax',
+    'Path=/api/auth/google',
+    `Max-Age=${maxAgeSeconds}`,
+  ];
+  if (isHttpsRequest(req)) {
+    parts.push('Secure');
+  }
+  return parts.join('; ');
+}
+
 function resolveRequestOrigin(req, configuredBaseUrl) {
   if (configuredBaseUrl && String(configuredBaseUrl).trim()) {
     return String(configuredBaseUrl).trim().replace(/\/+$/, '');
@@ -168,7 +185,10 @@ function resolveRequestOrigin(req, configuredBaseUrl) {
 function getGoogleOAuthConfig(env) {
   const clientId = String(env.GOOGLE_CLIENT_ID || '').trim();
   const clientSecret = String(env.GOOGLE_CLIENT_SECRET || '').trim();
-  const stateSecret = String(env.SESSION_HMAC_SECRET || clientSecret || '').trim();
+  const isStrictProd = env?.NODE_ENV === 'production';
+  const stateSecret = isStrictProd
+    ? String(env.SESSION_HMAC_SECRET || '').trim()
+    : String(env.SESSION_HMAC_SECRET || clientSecret || '').trim();
   return {
     configured: Boolean(clientId && clientSecret && stateSecret),
     clientId,
@@ -204,10 +224,16 @@ export function createSyncServer(options = {}) {
   const sseChannels = new Map();
   // Map<rateKey, { count: number, resetAt: number }>
   const rateBuckets = new Map();
+  const telemetryDedup = new Map();
 
   function checkRateLimit(key, maxRequests = 60, windowMs = 60_000) {
     if (options.disableRateLimit) return true;
     const now = Date.now();
+    if (rateBuckets.size > 1000) {
+      for (const [k, b] of rateBuckets.entries()) {
+        if (b.resetAt <= now) rateBuckets.delete(k);
+      }
+    }
     const bucket = rateBuckets.get(key);
     if (!bucket || bucket.resetAt <= now) {
       rateBuckets.set(key, { count: 1, resetAt: now + windowMs });
@@ -215,6 +241,35 @@ export function createSyncServer(options = {}) {
     }
     bucket.count += 1;
     return bucket.count <= maxRequests;
+  }
+
+  function isAllowedTelemetryOrigin(req) {
+    const originHeader = req.headers.origin;
+    if (!originHeader) return true;
+    const reqOrigin = resolveRequestOrigin(req, configuredBaseUrl);
+    const rawHostOrigin = `${isHttpsRequest(req) ? 'https' : 'http'}://${req.headers.host || 'localhost'}`;
+    if (originHeader === reqOrigin || originHeader === rawHostOrigin) return true;
+    if (env.CORS_ALLOWED_ORIGINS) {
+      const allowed = String(env.CORS_ALLOWED_ORIGINS)
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (allowed.includes(originHeader)) return true;
+    }
+    return false;
+  }
+
+  function shouldForwardTelemetrySignature(signature, windowMs = 30_000) {
+    const now = Date.now();
+    if (telemetryDedup.size > 500) {
+      for (const [k, exp] of telemetryDedup.entries()) {
+        if (exp <= now) telemetryDedup.delete(k);
+      }
+    }
+    const existing = telemetryDedup.get(signature);
+    if (existing && existing > now) return false;
+    telemetryDedup.set(signature, now + windowMs);
+    return true;
   }
 
   function broadcastEvent(householdId, eventName, data) {
@@ -245,14 +300,20 @@ export function createSyncServer(options = {}) {
     if (!token) return null;
     const row = store.getSessionByToken(token);
     if (!row) return null;
-    return { ...row, token };
+    const isCrossHousehold = Boolean(row.homeHouseholdId && row.householdId !== row.homeHouseholdId);
+    return {
+      ...row,
+      role: isCrossHousehold ? 'advisor' : row.role,
+      isCrossHousehold,
+      token,
+    };
   }
 
   function resolveDataTenant(req) {
     const session = resolveSession(req);
     if (session) {
       if (
-        session.role === 'advisor' &&
+        (session.role === 'advisor' || session.isCrossHousehold) &&
         !store.hasActiveAdvisorGrant(session.householdId, session.userId)
       ) {
         return { ok: false, statusCode: 403, error: 'GRANT_REVOKED' };
@@ -261,7 +322,7 @@ export function createSyncServer(options = {}) {
         ok: true,
         session,
         householdId: session.householdId,
-        role: session.role,
+        role: session.isCrossHousehold ? 'advisor' : session.role,
       };
     }
 
@@ -350,9 +411,19 @@ export function createSyncServer(options = {}) {
 
     applySecurityHeaders(req, res);
 
-    // Tight CORS support (same-origin by default unless CORS_ALLOWED_ORIGINS specified)
-    const allowedCors = env.CORS_ALLOWED_ORIGINS || '*';
-    res.setHeader('Access-Control-Allow-Origin', allowedCors);
+    // Tight CORS support: never combine wildcard '*' with Access-Control-Allow-Credentials: true
+    const reqOriginHeader = req.headers.origin ? String(req.headers.origin).trim() : '';
+    const configuredOrigins = String(env.CORS_ALLOWED_ORIGINS || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => s && s !== '*');
+    const fallbackOrigin = resolveRequestOrigin(req, configuredBaseUrl);
+    const resolvedCorsOrigin =
+      reqOriginHeader && (configuredOrigins.includes(reqOriginHeader) || reqOriginHeader === fallbackOrigin)
+        ? reqOriginHeader
+        : configuredOrigins[0] || fallbackOrigin;
+    res.setHeader('Access-Control-Allow-Origin', resolvedCorsOrigin);
+    res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Credentials', 'true');
     res.setHeader(
       'Access-Control-Allow-Headers',
@@ -411,11 +482,24 @@ export function createSyncServer(options = {}) {
         const tier = notes.tier === 'advisor' ? 'advisor' : 'plus';
         const billingCycle = notes.billingCycle === 'monthly' ? 'monthly' : 'yearly';
         if (householdId && (event.event === 'payment.captured' || event.event === 'order.paid')) {
-          const expiresAt = computePlanExpiryIso(billingCycle);
+          const pendingOrder = payment?.order_id ? store.getPendingOrder(payment.order_id) : null;
+          const paidAmount = Number(payment?.amount || 0);
+          if (pendingOrder && pendingOrder.householdId !== householdId) {
+            sendJson(res, 403, { error: 'ORDER_HOUSEHOLD_MISMATCH' });
+            return;
+          }
+          if (pendingOrder && paidAmount > 0 && paidAmount < Number(pendingOrder.amountMinor || 0)) {
+            sendJson(res, 400, { error: 'ORDER_AMOUNT_MISMATCH' });
+            return;
+          }
+          const effectiveTier = pendingOrder ? pendingOrder.planTier : tier;
+          const effectiveCycle = pendingOrder ? pendingOrder.billingCycle : billingCycle;
+          const currentHh = store.getHousehold(householdId);
+          const expiresAt = computePlanExpiryIso(effectiveCycle, currentHh?.planExpiresAt);
           store.updateHouseholdBilling(householdId, {
-            planTier: tier,
+            planTier: effectiveTier,
             planStatus: 'active',
-            billingCycle,
+            billingCycle: effectiveCycle,
             planExpiresAt: expiresAt,
             billingProvider: 'razorpay',
           });
@@ -424,14 +508,14 @@ export function createSyncServer(options = {}) {
             provider: 'razorpay',
             providerPaymentId: payment?.id,
             providerOrderId: payment?.order_id,
-            planTier: tier,
-            billingCycle,
+            planTier: effectiveTier,
+            billingCycle: effectiveCycle,
             currency: payment?.currency || 'INR',
-            amountMinor: Number(payment?.amount || 0),
+            amountMinor: paidAmount,
             gstNumber: notes.gstNumber || null,
             status: 'paid',
           });
-          broadcastEvent(householdId, 'billing_updated', { planTier: tier });
+          broadcastEvent(householdId, 'billing_updated', { planTier: effectiveTier });
         } else if (householdId && event.event === 'payment.failed') {
           store.recordInvoiceOutcome({
             householdId,
@@ -446,7 +530,7 @@ export function createSyncServer(options = {}) {
             status: 'failed',
           });
         } else if (householdId && event.event === 'refund.processed') {
-          store.refundHouseholdPayment(householdId);
+          store.refundHouseholdPayment(householdId, null, { skipWindowCheck: true });
           broadcastEvent(householdId, 'billing_updated', { planTier: 'free' });
         }
         sendJson(res, 200, { ok: true });
@@ -472,7 +556,12 @@ export function createSyncServer(options = {}) {
         const billingCycle = obj.metadata?.billingCycle === 'monthly' ? 'monthly' : 'yearly';
 
         if (householdId && event.type === 'checkout.session.completed') {
-          const expiresAt = computePlanExpiryIso(billingCycle);
+          if (obj.payment_status && obj.payment_status !== 'paid') {
+            sendJson(res, 200, { ok: true, ignored: 'payment_not_settled' });
+            return;
+          }
+          const currentHh = store.getHousehold(householdId);
+          const expiresAt = computePlanExpiryIso(billingCycle, currentHh?.planExpiresAt);
           store.updateHouseholdBilling(householdId, {
             planTier: tier,
             planStatus: 'active',
@@ -499,7 +588,7 @@ export function createSyncServer(options = {}) {
           });
           broadcastEvent(householdId, 'billing_updated', { planTier: 'free' });
         } else if (householdId && event.type === 'charge.refunded') {
-          store.refundHouseholdPayment(householdId);
+          store.refundHouseholdPayment(householdId, null, { skipWindowCheck: true });
           broadcastEvent(householdId, 'billing_updated', { planTier: 'free' });
         } else if (householdId && event.type === 'payment_intent.payment_failed') {
           store.recordInvoiceOutcome({
@@ -571,6 +660,10 @@ export function createSyncServer(options = {}) {
         }
 
         if (req.method === 'POST' && pathname === '/api/telemetry/errors') {
+          if (!isAllowedTelemetryOrigin(req)) {
+            sendJson(res, 403, { error: 'INVALID_ORIGIN' });
+            return;
+          }
           if (!checkRateLimit(`telemetry:${clientIp}`, 25, 60_000)) {
             sendJson(res, 429, { error: 'RATE_LIMITED' });
             return;
@@ -584,6 +677,8 @@ export function createSyncServer(options = {}) {
             appVersion: body?.appVersion,
             userAgent: req.headers['user-agent'] || null,
           });
+          const sig = `${recorded.pagePath || ''}:${String(recorded.message || '').slice(0, 120)}`;
+          const shouldForward = shouldForwardTelemetrySignature(sig, 30_000);
           emitStructuredLog(
             {
               level: 'error',
@@ -598,7 +693,7 @@ export function createSyncServer(options = {}) {
             },
             env
           );
-          if (env.SENTRY_DSN) {
+          if (env.SENTRY_DSN && shouldForward) {
             void forwardToSentryEnvelope({
               dsn: env.SENTRY_DSN,
               environment: env.ENVIRONMENT || env.NODE_ENV || 'production',
@@ -614,7 +709,12 @@ export function createSyncServer(options = {}) {
               fetchImpl,
             });
           }
-          sendJson(res, 202, { ok: true, id: recorded.id, redacted: true });
+          sendJson(res, 202, {
+            ok: true,
+            id: recorded.id,
+            redacted: true,
+            deduplicated: !shouldForward,
+          });
           return;
         }
 
@@ -649,9 +749,14 @@ export function createSyncServer(options = {}) {
           const email = String(body?.email ?? '').trim().toLowerCase();
           const name = String(body?.name ?? '').trim();
           const password = String(body?.password ?? '');
-          const role = ['admin', 'partner', 'dependent', 'advisor'].includes(body?.role)
-            ? body.role
-            : 'admin';
+          const hasInvite = Boolean(body?.inviteCode && String(body.inviteCode).trim());
+          const role = hasInvite
+            ? ['admin', 'partner', 'dependent', 'advisor'].includes(body?.role)
+              ? body.role
+              : 'partner'
+            : body?.role === 'partner'
+              ? 'partner'
+              : 'admin';
           if (!name || !email.includes('@') || password.length < 6) {
             sendJson(res, 400, { error: 'INVALID_SIGNUP_FIELDS' });
             return;
@@ -691,6 +796,10 @@ export function createSyncServer(options = {}) {
           }
           const body = await readJsonBody(req, 64 * 1024);
           const email = String(body?.email ?? '').trim().toLowerCase();
+          if (email && !checkRateLimit(`login-email:${email}`, 15, 60_000)) {
+            sendJson(res, 429, { error: 'RATE_LIMITED' });
+            return;
+          }
           const password = String(body?.password ?? '');
           const verified = store.verifyUserLogin(email, password);
           if (!verified) {
@@ -762,13 +871,15 @@ export function createSyncServer(options = {}) {
             inviteCode,
             nextPlan,
           });
+          const oauthNonce = extractGoogleStateNonce(state);
           sendRedirect(
             res,
             buildGoogleAuthorizeUrl({
               clientId: oauth.clientId,
               redirectUri,
               state,
-            })
+            }),
+            { 'Set-Cookie': formatOAuthNonceCookie(req, oauthNonce, 600) }
           );
           return;
         }
@@ -779,28 +890,32 @@ export function createSyncServer(options = {}) {
             return;
           }
           const oauth = getGoogleOAuthConfig(env);
+          const clearNonceHeader = { 'Set-Cookie': formatOAuthNonceCookie(req, '', 0) };
           const errParam = url.searchParams.get('error');
           if (errParam) {
             const authErr = errParam === 'access_denied' ? 'google_cancelled' : 'google_oauth_failed';
-            sendRedirect(res, `/?authError=${authErr}`);
+            sendRedirect(res, `/?authError=${authErr}`, clearNonceHeader);
             return;
           }
           if (!oauth.configured) {
-            sendRedirect(res, '/?authError=google_not_configured');
+            sendRedirect(res, '/?authError=google_not_configured', clearNonceHeader);
             return;
           }
           const state = url.searchParams.get('state') || '';
           const code = url.searchParams.get('code') || '';
+          const cookies = parseCookies(req);
+          const expectedNonce = String(cookies[OAUTH_NONCE_COOKIE_NAME] || '');
           const stateCheck = await verifyGoogleState({
             secret: oauth.stateSecret,
             state,
+            expectedNonce,
           });
           if (!stateCheck.ok) {
-            sendRedirect(res, `/?authError=${encodeURIComponent(stateCheck.error)}`);
+            sendRedirect(res, `/?authError=${encodeURIComponent(stateCheck.error)}`, clearNonceHeader);
             return;
           }
           if (!code) {
-            sendRedirect(res, '/?authError=google_token_exchange_failed');
+            sendRedirect(res, '/?authError=google_token_exchange_failed', clearNonceHeader);
             return;
           }
           try {
@@ -831,11 +946,14 @@ export function createSyncServer(options = {}) {
             if (userRes.isNewUser) qs.set('oauthNew', '1');
             if (stateCheck.nextPlan) qs.set('postAuthPlan', stateCheck.nextPlan);
             sendRedirect(res, `/?${qs.toString()}`, {
-              'Set-Cookie': formatSessionCookie(req, token),
+              'Set-Cookie': [
+                formatSessionCookie(req, token),
+                formatOAuthNonceCookie(req, '', 0),
+              ],
             });
           } catch (err) {
             const authErr = String(err?.code || 'google_oauth_failed');
-            sendRedirect(res, `/?authError=${encodeURIComponent(authErr)}`);
+            sendRedirect(res, `/?authError=${encodeURIComponent(authErr)}`, clearNonceHeader);
           }
           return;
         }
@@ -1010,7 +1128,10 @@ export function createSyncServer(options = {}) {
             });
             return;
           }
-          sendJson(res, 200, accepted);
+          const extraHeaders = accepted.session?.token
+            ? { 'Set-Cookie': formatSessionCookie(req, accepted.session.token) }
+            : {};
+          sendJson(res, 200, accepted, extraHeaders);
           return;
         }
 
@@ -1213,6 +1334,16 @@ export function createSyncServer(options = {}) {
             sendJson(res, 403, { error: 'BILLING_RESTRICTED' });
             return;
           }
+          if (session.role === 'advisor' || session.isCrossHousehold) {
+            if (!store.hasActiveAdvisorGrant(session.householdId, session.userId)) {
+              sendJson(res, 403, { error: 'GRANT_REVOKED' });
+              return;
+            }
+            if (req.method !== 'GET') {
+              sendJson(res, 403, { error: 'ADVISOR_READ_ONLY' });
+              return;
+            }
+          }
 
           if (req.method === 'GET' && pathname === '/api/billing/invoices') {
             sendJson(res, 200, {
@@ -1278,6 +1409,17 @@ export function createSyncServer(options = {}) {
               baseUrl: origin,
               env,
             });
+            if (checkout.orderId) {
+              store.savePendingOrder({
+                orderId: checkout.orderId,
+                householdId: session.householdId,
+                provider: checkout.provider,
+                planTier: checkout.tier,
+                billingCycle: checkout.billingCycle,
+                currency: checkout.currency,
+                amountMinor: checkout.amountMinor,
+              });
+            }
             sendJson(res, 200, { ok: true, checkout });
             return;
           }
@@ -1287,15 +1429,33 @@ export function createSyncServer(options = {}) {
             const orderId = String(body?.razorpay_order_id ?? '');
             const paymentId = String(body?.razorpay_payment_id ?? '');
             const signature = String(body?.razorpay_signature ?? '');
-            const tier = body?.tier === 'advisor' ? 'advisor' : 'plus';
-            const billingCycle = body?.billingCycle === 'monthly' ? 'monthly' : 'yearly';
             const secret = env.RAZORPAY_KEY_SECRET || '';
             if (!verifyRazorpayPaymentSignature({ orderId, paymentId, signature, secret })) {
               sendJson(res, 401, { error: 'INVALID_PAYMENT_SIGNATURE' });
               return;
             }
+            const pendingOrder = store.getPendingOrder(orderId);
+            if (pendingOrder && pendingOrder.householdId !== session.householdId) {
+              sendJson(res, 403, { error: 'ORDER_HOUSEHOLD_MISMATCH' });
+              return;
+            }
+            if (!pendingOrder && env.NODE_ENV !== 'test' && env.ALLOW_TEST_BILLING !== 'true') {
+              sendJson(res, 404, { error: 'ORDER_NOT_FOUND' });
+              return;
+            }
+            const tier = pendingOrder
+              ? pendingOrder.planTier
+              : body?.tier === 'advisor'
+                ? 'advisor'
+                : 'plus';
+            const billingCycle = pendingOrder
+              ? pendingOrder.billingCycle
+              : body?.billingCycle === 'monthly'
+                ? 'monthly'
+                : 'yearly';
             const price = getPlanPriceMinor(tier, 'INR', billingCycle);
-            const expiresAt = computePlanExpiryIso(billingCycle);
+            const currentHh = store.getHousehold(session.householdId);
+            const expiresAt = computePlanExpiryIso(billingCycle, currentHh?.planExpiresAt);
             const updated = store.updateHouseholdBilling(session.householdId, {
               planTier: tier,
               planStatus: 'active',
@@ -1311,7 +1471,7 @@ export function createSyncServer(options = {}) {
               planTier: tier,
               billingCycle,
               currency: 'INR',
-              amountMinor: price?.amountMinor ?? 100,
+              amountMinor: pendingOrder?.amountMinor ?? price?.amountMinor ?? 100,
               gstNumber: body?.gstNumber ? String(body.gstNumber).trim() : null,
               status: 'paid',
             });
@@ -1417,9 +1577,57 @@ export function createSyncServer(options = {}) {
               return;
             }
             const body = await readJsonBody(req, 16 * 1024);
+            const requestedInvoiceId = body?.invoiceId ? String(body.invoiceId) : null;
+            const preview = store.refundHouseholdPayment(session.householdId, requestedInvoiceId, {
+              maxWindowDays: 7,
+              dryRun: true,
+            });
+            if (!preview.ok) {
+              sendJson(res, 400, { error: preview.error || 'NO_REFUNDABLE_PAYMENT' });
+              return;
+            }
+            if (preview.alreadyRefunded) {
+              sendJson(res, 200, {
+                ok: true,
+                alreadyRefunded: true,
+                refundedInvoiceId: preview.refundedInvoiceId,
+                household: preview.household,
+              });
+              return;
+            }
+
+            let targetStatus = 'refunded';
+            let gatewayRefundId = null;
+            const inv = preview.invoice;
+            if (
+              inv &&
+              inv.status === 'paid' &&
+              isLiveChargesExplicitlyApproved(env) &&
+              (inv.provider === 'razorpay' || inv.provider === 'stripe')
+            ) {
+              const gwRes = await createGatewayRefund({
+                provider: inv.provider,
+                paymentId: inv.providerPaymentId,
+                amountMinor: inv.amountMinor,
+                invoiceId: inv.id,
+                env,
+                fetchImpl,
+              });
+              if (!gwRes.ok) {
+                sendJson(res, 502, {
+                  error: 'GATEWAY_REFUND_FAILED',
+                  detail: gwRes.error,
+                });
+                return;
+              }
+              gatewayRefundId = gwRes.refundId;
+              targetStatus = 'refund_pending';
+            }
+
             const resRefund = store.refundHouseholdPayment(
               session.householdId,
-              body?.invoiceId ? String(body.invoiceId) : null
+              inv?.id ?? requestedInvoiceId,
+              { maxWindowDays: 7, targetStatus }
             );
             if (!resRefund.ok) {
               sendJson(res, 400, { error: resRefund.error || 'NO_REFUNDABLE_PAYMENT' });
@@ -1430,6 +1638,8 @@ export function createSyncServer(options = {}) {
               ok: true,
               alreadyRefunded: Boolean(resRefund.alreadyRefunded),
               refundedInvoiceId: resRefund.refundedInvoiceId,
+              status: resRefund.status || targetStatus,
+              ...(gatewayRefundId ? { gatewayRefundId } : {}),
               household: resRefund.household,
             });
             return;
@@ -1603,7 +1813,8 @@ export function createSyncServer(options = {}) {
         }
 
         if (req.method === 'GET' && pathname === '/api/receipts') {
-          sendJson(res, 200, { receipts: store.listReceiptsMeta(householdId) });
+          const receiptScope = session ? { role, memberId: session.memberId } : null;
+          sendJson(res, 200, { receipts: store.listReceiptsMeta(householdId, receiptScope) });
           return;
         }
 
@@ -1613,9 +1824,10 @@ export function createSyncServer(options = {}) {
             sendJson(res, 400, { error: 'MISSING_RECEIPT_ID' });
             return;
           }
+          const receiptScope = session ? { role, memberId: session.memberId } : null;
 
           if (req.method === 'GET') {
-            const rec = store.getReceipt(id, householdId);
+            const rec = store.getReceipt(id, householdId, receiptScope);
             if (!rec) {
               sendJson(res, 404, { error: 'NOT_FOUND' });
               return;
@@ -1644,7 +1856,8 @@ export function createSyncServer(options = {}) {
                 dataUrl: body.dataUrl,
                 createdAt: body.createdAt,
               },
-              householdId
+              householdId,
+              receiptScope
             );
             sendJson(res, 200, { ok: true, id });
             return;
@@ -1655,7 +1868,7 @@ export function createSyncServer(options = {}) {
               sendJson(res, 403, { error: 'ADVISOR_READ_ONLY' });
               return;
             }
-            store.deleteReceipt(id, householdId);
+            store.deleteReceipt(id, householdId, receiptScope);
             sendJson(res, 200, { ok: true, id });
             return;
           }
@@ -1680,7 +1893,15 @@ export function createSyncServer(options = {}) {
             fetchImpl,
           });
         }
-        sendJson(res, status, { error: err?.message || 'INTERNAL_SERVER_ERROR', requestId });
+        const isSafeCode =
+          Boolean(err?.statusCode) &&
+          typeof err?.message === 'string' &&
+          /^[A-Z0-9_]+$/.test(err.message);
+        sendJson(res, status, {
+          error:
+            status >= 500 && !isSafeCode ? 'INTERNAL_SERVER_ERROR' : err?.message || 'REQUEST_ERROR',
+          requestId,
+        });
       }
       return;
     }

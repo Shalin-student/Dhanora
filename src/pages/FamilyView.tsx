@@ -339,7 +339,7 @@ export const FamilyView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => startEditMember(member)}
-                      className="rounded p-1 text-[#707974] hover:bg-[#f2ede3] hover:text-[#064E3B] dark:hover:bg-[#1b2925]"
+                      className="rounded p-1 text-[#5a635e] hover:bg-[#f2ede3] hover:text-[#064E3B] dark:hover:bg-[#1b2925]"
                       aria-label={t('fam.editAria', { name: member.name })}
                     >
                       <Edit3 className="h-4 w-4" />
@@ -348,7 +348,7 @@ export const FamilyView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => deleteMember(member.id)}
-                        className="rounded p-1 text-[#707974] hover:text-[#ba1a1a]"
+                        className="rounded p-1 text-[#5a635e] hover:text-[#ba1a1a]"
                         aria-label={t('fam.removeAria', { name: member.name })}
                       >
                         <Trash2 className="h-4 w-4" />
@@ -656,7 +656,7 @@ export const FamilyView: React.FC = () => {
               {t('fam.inviteHeading')}
             </h2>
           </div>
-          <p className="mb-3 text-xs text-[#404944] dark:text-[#707974]">{t('fam.inviteDesc')}</p>
+          <p className="mb-3 text-xs text-[#404944] dark:text-[#a2ada7]">{t('fam.inviteDesc')}</p>
 
           <form
             onSubmit={(e) => void handleGenerateInvite(e)}
@@ -740,11 +740,11 @@ export const FamilyView: React.FC = () => {
                     <div>
                       <div className="font-semibold text-[#18201d] dark:text-white">
                         {grant.advisorName}{' '}
-                        <span className="text-[11px] font-normal text-[#707974]">
+                        <span className="text-[11px] font-normal text-[#5a635e]">
                           ({grant.advisorEmail})
                         </span>
                       </div>
-                      <div className="text-[11px] text-[#707974]">
+                      <div className="text-[11px] text-[#5a635e]">
                         {grant.status === 'active'
                           ? language === 'gu'
                             ? 'સક્રિય વાંચન-માત્ર ઍક્સેસ'
@@ -809,7 +809,7 @@ export const FamilyView: React.FC = () => {
                     <span className="text-[#404944] dark:text-[#bfc9c3]">{entry.summary}</span>
                   </div>
                 </div>
-                <span className="shrink-0 text-[11px] text-[#707974]">
+                <span className="shrink-0 text-[11px] text-[#5a635e]">
                   {new Date(entry.createdAt).toLocaleTimeString([], {
                     hour: '2-digit',
                     minute: '2-digit',

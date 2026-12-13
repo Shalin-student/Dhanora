@@ -1,41 +1,6 @@
-import type { Account, AppLanguage, InsurancePolicy, SavingsGoal, Transaction } from '../types/finance';
+import type { Account, InsurancePolicy, SavingsGoal, Transaction } from '../types/finance';
 import { convertCurrency } from './currency';
-
-/**
- * Parses Indian shorthand monetary strings like "25L", "1.5Cr", "50k", "₹2,50,000"
- * into numeric amounts. Returns NaN if invalid.
- */
-export function parseAmountShorthand(raw: string): number {
-  const cleaned = raw.trim().replace(/[₹$,\s]/g, '').toLowerCase();
-  if (!cleaned) return Number.NaN;
-  const match = /^(-?\d+(?:\.\d+)?)(cr|crore|l|lac|lakh|k)?$/.exec(cleaned);
-  if (!match) return Number.NaN;
-  const num = parseFloat(match[1]);
-  const unit = match[2];
-  if (!Number.isFinite(num)) return Number.NaN;
-  if (unit === 'cr' || unit === 'crore') return Number((num * 10000000).toFixed(2));
-  if (unit === 'l' || unit === 'lac' || unit === 'lakh') return Number((num * 100000).toFixed(2));
-  if (unit === 'k') return Number((num * 1000).toFixed(2));
-  return num;
-}
-
-export function formatIndianScaleHint(amount: number, language: AppLanguage = 'en'): string {
-  if (!Number.isFinite(amount) || amount <= 0) return '';
-  const abs = Math.abs(amount);
-  if (abs >= 10000000) {
-    const v = (abs / 10000000).toFixed(2);
-    return language === 'gu' ? `${v} કરોડ` : `${v} Crore`;
-  }
-  if (abs >= 100000) {
-    const v = (abs / 100000).toFixed(2);
-    return language === 'gu' ? `${v} લાખ` : `${v} Lakh`;
-  }
-  if (abs >= 1000) {
-    const v = (abs / 1000).toFixed(1);
-    return language === 'gu' ? `${v} હજાર` : `${v} Thousand`;
-  }
-  return '';
-}
+export { formatIndianScaleHint, normalizeIndicDigits, parseAmountShorthand } from './amount';
 
 export interface TaxRegimeInput {
   annualGrossIncome: number;

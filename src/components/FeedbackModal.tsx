@@ -74,8 +74,8 @@ export const FeedbackModal: React.FC<{
           <button
             type="button"
             onClick={handleClose}
-            aria-label="Close feedback dialog"
-            className="rounded-lg p-1 text-[#707974] hover:bg-[#f2ede3] hover:text-[#18201d] dark:hover:bg-[#1b2925]"
+            aria-label={t('a11y.closeModal')}
+            className="rounded-lg p-1 text-[#5a635e] hover:bg-[#f2ede3] hover:text-[#18201d] dark:hover:bg-[#1b2925]"
           >
             <X className="h-4 w-4" />
           </button>

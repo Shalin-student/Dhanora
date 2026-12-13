@@ -34,7 +34,7 @@ jobs:
             const fs = require("node:fs");
             const data = JSON.parse(fs.readFileSync("/tmp/health.json", "utf8"));
             if (!data.ok) throw new Error("Health ok=false");
-            if (Number(data.schemaVersion || 0) < 4) throw new Error("Unexpected schemaVersion");
+            if (Number(data.schemaVersion || 0) < 5) throw new Error("Unexpected schemaVersion (expected >= 5)");
           '
 
       - name: Open operational incident alert issue on failure

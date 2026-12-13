@@ -14,9 +14,7 @@ export const PLAN_CATALOG = {
 };
 
 export function isLiveChargesAllowed(env = {}) {
-  const raw = String(env?.ALLOW_LIVE_CHARGES ?? '').trim().toLowerCase();
-  if (raw === 'false' || raw === '0' || raw === 'no') return false;
-  return true;
+  return isLiveChargesExplicitlyApproved(env);
 }
 
 export function isLiveChargesExplicitlyApproved(env = {}) {
@@ -162,9 +160,83 @@ export async function verifyStripeWebhookSignatureWeb({
   return signatures.some((sig) => safeHexEqual(expected, sig));
 }
 
-export function computePlanExpiryIso(billingCycle, fromDate = new Date()) {
+export function computePlanExpiryIso(billingCycle, currentExpiresAtOrDate = null) {
   const days = billingCycle === 'monthly' ? 31 : 366;
-  return new Date(fromDate.getTime() + days * 86400000).toISOString().slice(0, 10);
+  let anchorMs = Date.now();
+  if (currentExpiresAtOrDate instanceof Date) {
+    anchorMs = currentExpiresAtOrDate.getTime();
+  } else if (typeof currentExpiresAtOrDate === 'string' && currentExpiresAtOrDate.trim()) {
+    const parsed = Date.parse(currentExpiresAtOrDate);
+    if (Number.isFinite(parsed) && parsed > anchorMs) {
+      anchorMs = parsed;
+    }
+  }
+  return new Date(anchorMs + days * 86400000).toISOString().slice(0, 10);
+}
+
+export async function createGatewayRefund({
+  provider,
+  paymentId,
+  amountMinor,
+  invoiceId,
+  env = {},
+  fetchImpl = globalThis.fetch,
+}) {
+  if (!paymentId) {
+    return { ok: false, error: 'MISSING_PROVIDER_PAYMENT_ID' };
+  }
+  if (provider === 'razorpay' && env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET) {
+    const auth = toBase64(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`);
+    const res = await fetchImpl(
+      `https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}/refund`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Basic ${auth}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          ...(Number(amountMinor) > 0 ? { amount: Number(amountMinor) } : {}),
+          notes: { invoiceId: String(invoiceId || '') },
+        }),
+      }
+    );
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: data?.error?.description || 'RAZORPAY_REFUND_FAILED',
+      };
+    }
+    return { ok: true, refundId: data?.id || null };
+  }
+
+  if (provider === 'stripe' && env.STRIPE_SECRET_KEY) {
+    const form = new URLSearchParams();
+    form.set('payment_intent', String(paymentId));
+    if (Number(amountMinor) > 0) {
+      form.set('amount', String(Number(amountMinor)));
+    }
+    const res = await fetchImpl('https://api.stripe.com/v1/refunds', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`,
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'Idempotency-Key': `refund_${String(invoiceId || paymentId)}`,
+      },
+      body: form.toString(),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: data?.error?.message || 'STRIPE_REFUND_FAILED',
+      };
+    }
+    return { ok: true, refundId: data?.id || null };
+  }
+
+  return { ok: false, error: 'GATEWAY_REFUND_NOT_CONFIGURED' };
 }
 
 function toBase64(text) {
@@ -206,7 +278,10 @@ export async function createGatewayCheckout({
   const allowSandbox =
     env.ALLOW_TEST_BILLING === 'true' ||
     (env.NODE_ENV !== 'production' && env.ALLOW_TEST_BILLING !== 'false');
-  const liveChargesAllowed = isLiveChargesAllowed(env);
+  const liveChargesAllowed = isLiveChargesExplicitlyApproved(env);
+  const hasGatewayKeys =
+    (pricing.currency === 'INR' && Boolean(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET)) ||
+    (pricing.currency === 'USD' && Boolean(env.STRIPE_SECRET_KEY));
 
   // INR -> Razorpay Order API
   if (liveChargesAllowed && pricing.currency === 'INR' && env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET) {
@@ -301,7 +376,7 @@ export async function createGatewayCheckout({
     };
   }
 
-  if (!liveChargesAllowed && !allowSandbox) {
+  if (hasGatewayKeys && !liveChargesAllowed && !allowSandbox) {
     throw Object.assign(new Error('LIVE_CHARGES_DISABLED'), { statusCode: 403 });
   }
 

@@ -39,6 +39,22 @@ export function convertCurrency(
   return Number((inUsd * toRate).toFixed(2));
 }
 
+const numberFormatCache = new Map<string, Intl.NumberFormat>();
+
+function getCachedNumberFormat(
+  locale: string,
+  optionsKey: string,
+  options: Intl.NumberFormatOptions
+): Intl.NumberFormat {
+  const key = `${locale}|${optionsKey}`;
+  let formatter = numberFormatCache.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, options);
+    numberFormatCache.set(key, formatter);
+  }
+  return formatter;
+}
+
 export function formatMoney(
   amount: number,
   currency: CurrencyCode = 'USD',
@@ -54,7 +70,7 @@ export function formatMoney(
   const locale = currency === 'INR' ? 'en-IN' : 'en-US';
 
   if (compact && abs >= 1000) {
-    const formatted = new Intl.NumberFormat(locale, {
+    const formatted = getCachedNumberFormat(locale, 'compact-1', {
       notation: 'compact',
       maximumFractionDigits: 1,
     }).format(abs);
@@ -63,7 +79,7 @@ export function formatMoney(
 
   const hasFraction = Math.abs(abs - Math.round(abs)) > 0.001;
   const fractionDigits = meta.decimals === 0 ? (hasFraction ? 2 : 0) : 2;
-  const formatted = new Intl.NumberFormat(locale, {
+  const formatted = getCachedNumberFormat(locale, `std-${fractionDigits}`, {
     minimumFractionDigits: fractionDigits,
     maximumFractionDigits: fractionDigits,
   }).format(abs);

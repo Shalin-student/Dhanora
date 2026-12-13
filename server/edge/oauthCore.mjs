@@ -82,7 +82,18 @@ export async function buildGoogleState({
   return `${payloadB64}.${sigB64}`;
 }
 
-export async function verifyGoogleState({ secret, state }) {
+export function extractGoogleStateNonce(state) {
+  if (typeof state !== 'string' || !state.includes('.')) return '';
+  try {
+    const [payloadB64] = state.split('.');
+    const payload = JSON.parse(textDecoder.decode(base64UrlToBytes(payloadB64)));
+    return typeof payload?.nonce === 'string' ? payload.nonce : '';
+  } catch {
+    return '';
+  }
+}
+
+export async function verifyGoogleState({ secret, state, expectedNonce = undefined }) {
   if (typeof secret !== 'string' || !secret.trim()) {
     return { ok: false, error: 'google_invalid_state' };
   }
@@ -143,11 +154,19 @@ export async function verifyGoogleState({ secret, state }) {
     return { ok: false, error: 'google_invalid_state' };
   }
 
+  if (expectedNonce !== undefined) {
+    const actualNonce = typeof payload.nonce === 'string' ? payload.nonce : '';
+    if (!expectedNonce || !actualNonce || actualNonce !== String(expectedNonce)) {
+      return { ok: false, error: 'google_invalid_state' };
+    }
+  }
+
   return {
     ok: true,
     mode: sanitizeMode(payload.mode),
     inviteCode: sanitizeInviteCode(payload.inviteCode),
     nextPlan: sanitizePlan(payload.nextPlan),
+    nonce: typeof payload.nonce === 'string' ? payload.nonce : '',
     iat: payload.iat,
     exp: payload.exp,
   };

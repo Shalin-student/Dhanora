@@ -184,7 +184,7 @@ export const GoalsDebtsView: React.FC = () => {
         <h1 className="font-editorial text-2xl font-semibold tracking-tight text-[#003527] sm:text-[32px] sm:leading-[40px] dark:text-[#f2f5f3]">
           {roleCapabilities.isDependent ? t('goals.depTitle') : t('goals.adminTitle')}
         </h1>
-        <p className="text-sm text-[#404944] dark:text-[#707974]">
+        <p className="text-sm text-[#404944] dark:text-[#a2ada7]">
           {roleCapabilities.isDependent ? t('goals.depSubtitle') : t('goals.adminSubtitle')}
         </p>
       </div>
@@ -298,7 +298,7 @@ export const GoalsDebtsView: React.FC = () => {
                         <h3 className="text-sm font-bold text-[#18201d] dark:text-white">
                           {entityText(goal.name)}
                         </h3>
-                        <p className="text-xs text-[#404944] dark:text-[#707974]">
+                        <p className="text-xs text-[#404944] dark:text-[#a2ada7]">
                           {t('goals.targetLine', {
                             date: goal.targetDate,
                             cat: goalCatLabel(goal.category),
@@ -311,7 +311,7 @@ export const GoalsDebtsView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => startEditGoal(goal)}
-                          className="rounded p-1 text-[#707974] hover:bg-[#e8e1d5] hover:text-[#0F766E] dark:hover:bg-[#1b2925]"
+                          className="rounded p-1 text-[#5a635e] hover:bg-[#e8e1d5] hover:text-[#0F766E] dark:hover:bg-[#1b2925]"
                           aria-label={t('goals.editGoalAria', { name: goal.name })}
                         >
                           <Edit3 className="h-3.5 w-3.5" />
@@ -319,7 +319,7 @@ export const GoalsDebtsView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => deleteGoal(goal.id)}
-                          className="rounded p-1 text-[#707974] hover:text-[#ba1a1a]"
+                          className="rounded p-1 text-[#5a635e] hover:text-[#ba1a1a]"
                           aria-label={t('goals.deleteGoalAria', { name: goal.name })}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -517,7 +517,7 @@ export const GoalsDebtsView: React.FC = () => {
                   <h3 className="text-base font-bold text-[#18201d] dark:text-white">
                     {t('goals.simTitle')}
                   </h3>
-                  <p className="text-xs text-[#404944] dark:text-[#707974]">
+                  <p className="text-xs text-[#404944] dark:text-[#a2ada7]">
                     {t('goals.simDesc')}
                   </p>
                 </div>
@@ -597,7 +597,7 @@ export const GoalsDebtsView: React.FC = () => {
                       <div className="mt-1.5 text-xs text-[#404944]">{t('goals.minSchedule')}</div>
                     )}
                     {card.sim.payoffOrder.length > 0 && (
-                      <div className="mt-2 truncate text-[11px] text-[#404944] dark:text-[#707974]">
+                      <div className="mt-2 truncate text-[11px] text-[#404944] dark:text-[#a2ada7]">
                         {t('goals.orderLabel')}{' '}
                         {card.sim.payoffOrder
                           .map((p) => `${entityText(p.name)} (${t('goals.monthShort')} ${p.payoffMonth})`)
@@ -708,7 +708,7 @@ export const GoalsDebtsView: React.FC = () => {
                       <h3 className="text-sm font-bold text-[#18201d] dark:text-white">
                         {entityText(debt.name)}
                       </h3>
-                      <p className="text-xs text-[#404944] dark:text-[#707974]">
+                      <p className="text-xs text-[#404944] dark:text-[#a2ada7]">
                         {t('goals.aprMinLine', {
                           lender: entityText(debt.lender),
                           apr: debt.interestRateApr,
@@ -720,7 +720,7 @@ export const GoalsDebtsView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => startEditDebt(debt)}
-                        className="rounded p-1 text-[#707974] hover:bg-[#e8e1d5] hover:text-[#0F766E] dark:hover:bg-[#1b2925]"
+                        className="rounded p-1 text-[#5a635e] hover:bg-[#e8e1d5] hover:text-[#0F766E] dark:hover:bg-[#1b2925]"
                         aria-label={t('goals.editDebtAria', { name: debt.name })}
                       >
                         <Edit3 className="h-3.5 w-3.5" />
@@ -728,7 +728,7 @@ export const GoalsDebtsView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => deleteDebt(debt.id)}
-                        className="rounded p-1 text-[#707974] hover:text-[#ba1a1a]"
+                        className="rounded p-1 text-[#5a635e] hover:text-[#ba1a1a]"
                         aria-label={t('goals.deleteDebtAria', { name: debt.name })}
                       >
                         <Trash2 className="h-3.5 w-3.5" />

@@ -145,18 +145,20 @@ export function financeReducer(state: AppState, action: FinanceAction): AppState
         state.settings.baseCurrency,
         state.settings.exchangeRates
       );
+      const updatedAt = action.payload.updatedAt ?? action.payload.createdAt ?? new Date().toISOString();
       return {
         ...state,
-        transactions: [{ ...action.payload, baseAmount }, ...state.transactions],
+        transactions: [{ ...action.payload, baseAmount, updatedAt }, ...state.transactions],
       };
     }
 
-    case 'UPDATE_TRANSACTION':
+    case 'UPDATE_TRANSACTION': {
+      const nowIso = new Date().toISOString();
       return {
         ...state,
         transactions: state.transactions.map((tx) => {
           if (tx.id !== action.id) return tx;
-          const merged: Transaction = { ...tx, ...action.patch };
+          const merged: Transaction = { ...tx, ...action.patch, updatedAt: nowIso };
           merged.baseAmount = convertCurrency(
             merged.amount,
             merged.currency,
@@ -166,6 +168,7 @@ export function financeReducer(state: AppState, action: FinanceAction): AppState
           return merged;
         }),
       };
+    }
 
     case 'DELETE_TRANSACTIONS': {
       const idSet = new Set(action.ids);
@@ -177,10 +180,11 @@ export function financeReducer(state: AppState, action: FinanceAction): AppState
 
     case 'MARK_TRANSACTIONS_STATUS': {
       const idSet = new Set(action.ids);
+      const nowIso = new Date().toISOString();
       return {
         ...state,
         transactions: state.transactions.map((tx) =>
-          idSet.has(tx.id) ? { ...tx, status: action.status } : tx
+          idSet.has(tx.id) ? { ...tx, status: action.status, updatedAt: nowIso } : tx
         ),
       };
     }
@@ -221,19 +225,22 @@ export function financeReducer(state: AppState, action: FinanceAction): AppState
         ),
       };
 
-    case 'SETTLE_MEMBER_SPLIT':
+    case 'SETTLE_MEMBER_SPLIT': {
+      const nowIso = new Date().toISOString();
       return {
         ...state,
         transactions: state.transactions.map((tx) => {
           if (tx.id !== action.txId || !tx.memberSplits) return tx;
           return {
             ...tx,
+            updatedAt: nowIso,
             memberSplits: tx.memberSplits.map((sp) =>
               sp.memberId === action.memberId ? { ...sp, settled: !sp.settled } : sp
             ),
           };
         }),
       };
+    }
 
     case 'SETTLE_MEMBER_PAIR_IOUS': {
       const updated = state.transactions.map((tx) => {

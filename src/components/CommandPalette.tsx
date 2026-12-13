@@ -250,13 +250,13 @@ export const CommandPalette: React.FC = () => {
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleInputKeyDown}
             placeholder={t('palette.placeholder')}
-            className="flex-1 border-none bg-transparent text-sm text-[#18201d] placeholder:text-[#707974] focus:shadow-none focus:outline-none dark:text-white"
+            className="flex-1 border-none bg-transparent text-sm text-[#18201d] placeholder:text-[#5a635e] focus:shadow-none focus:outline-none dark:text-white"
             aria-label={t('palette.searchLabel')}
           />
           <button
             type="button"
             onClick={closeCommandPalette}
-            className="rounded-lg p-1 text-[#707974] hover:bg-[#f2ede3] hover:text-[#18201d] dark:hover:bg-[#1b2925]"
+            className="rounded-lg p-1 text-[#5a635e] hover:bg-[#f2ede3] hover:text-[#18201d] dark:hover:bg-[#1b2925]"
             aria-label={t('palette.closeLabel')}
           >
             <X className="h-4 w-4" />

@@ -140,7 +140,7 @@ export const SettingsView: React.FC = () => {
         <h1 className="font-editorial text-2xl font-semibold tracking-tight text-[#003527] sm:text-[32px] sm:leading-[40px] dark:text-[#f2f5f3]">
           {t('set.title')}
         </h1>
-        <p className="text-sm text-[#404944] dark:text-[#707974]">
+        <p className="text-sm text-[#404944] dark:text-[#a2ada7]">
           {t('set.subtitle')}
         </p>
       </div>
@@ -505,7 +505,7 @@ export const SettingsView: React.FC = () => {
                 <div className="text-xs font-bold text-[#93000a] dark:text-rose-400">
                   {t('set.dangerDeleteHeading')}
                 </div>
-                <p className="mt-0.5 text-[11px] text-[#404944] dark:text-[#707974]">
+                <p className="mt-0.5 text-[11px] text-[#404944] dark:text-[#a2ada7]">
                   {t('set.dangerDeleteDesc')}
                 </p>
                 <button

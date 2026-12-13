@@ -124,18 +124,34 @@ export function mergeDependentStateUpdate(existingState, incomingState, memberId
   const scopedMemberId = memberId ? String(memberId) : null;
   if (!scopedMemberId) return existingState;
 
+  const allowedAccountIds = new Set(
+    (Array.isArray(existingState.accounts) ? existingState.accounts : [])
+      .filter((acc) => acc && (acc.ownerId === scopedMemberId || acc.type === 'cash'))
+      .map((acc) => String(acc.id))
+  );
+
   const existingTx = Array.isArray(existingState.transactions) ? existingState.transactions : [];
   const incomingTx = Array.isArray(incomingState?.transactions) ? incomingState.transactions : [];
   const preservedParentTx = existingTx.filter((tx) => tx && tx.memberId !== scopedMemberId);
   const dependentOwnedTx = incomingTx
-    .filter((tx) => tx && tx.memberId === scopedMemberId)
+    .filter((tx) => {
+      if (!tx || tx.memberId !== scopedMemberId) return false;
+      if (allowedAccountIds.size > 0) {
+        if (tx.accountId && !allowedAccountIds.has(String(tx.accountId))) return false;
+        if (tx.toAccountId && !allowedAccountIds.has(String(tx.toAccountId))) return false;
+      }
+      return true;
+    })
     .map((tx) => ({ ...tx, memberId: scopedMemberId }));
 
   const existingGoals = Array.isArray(existingState.goals) ? existingState.goals : [];
   const incomingGoals = Array.isArray(incomingState?.goals) ? incomingState.goals : [];
   const preservedParentGoals = existingGoals.filter((g) => g && g.ownerId !== scopedMemberId);
+  const existingNonOwnedGoalIds = new Set(preservedParentGoals.map((g) => String(g.id)));
   const dependentOwnedGoals = incomingGoals
-    .filter((g) => g && g.ownerId === scopedMemberId)
+    .filter(
+      (g) => g && g.ownerId === scopedMemberId && !existingNonOwnedGoalIds.has(String(g.id))
+    )
     .map((g) => ({ ...g, ownerId: scopedMemberId }));
 
   return {

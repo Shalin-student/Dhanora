@@ -849,7 +849,7 @@ export const PricingView: React.FC<{
               <button
                 type="button"
                 onClick={() => setSandboxModal(null)}
-                className="rounded-lg p-1 text-[#707974] hover:text-[#18201d]"
+                className="rounded-lg p-1 text-[#5a635e] hover:text-[#18201d]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -894,7 +894,7 @@ export const PricingView: React.FC<{
               </button>
             </div>
             <div className="mt-3 border-t border-[#e6dfd2] pt-3 dark:border-[#24342f]">
-              <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wide text-[#707974]">
+              <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wide text-[#5a635e]">
                 {language === 'gu'
                   ? 'પરીક્ષણ મોડ અન્ય પરિણામો'
                   : 'Test-mode gateway outcomes'}

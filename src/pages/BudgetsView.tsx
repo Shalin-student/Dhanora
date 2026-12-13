@@ -375,7 +375,7 @@ export const BudgetsView: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => deleteCategory(category.id)}
-                            className="rounded p-1 text-[#707974] hover:text-[#ba1a1a]"
+                            className="rounded p-1 text-[#5a635e] hover:text-[#ba1a1a]"
                             aria-label={t('bgt.deleteAria', { name: category.name })}
                           >
                             <Trash2 className="h-3.5 w-3.5" />

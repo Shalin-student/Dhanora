@@ -108,7 +108,7 @@ export const AutomationView: React.FC = () => {
           <h1 className="font-editorial text-2xl font-semibold tracking-tight text-[#003527] sm:text-[32px] sm:leading-[40px] dark:text-[#f2f5f3]">
             {t('auto.title')}
           </h1>
-          <p className="text-sm text-[#404944] dark:text-[#707974]">
+          <p className="text-sm text-[#404944] dark:text-[#a2ada7]">
             {t('auto.subtitle', { month: formatMonth(selectedMonth) })}
           </p>
         </div>
@@ -388,7 +388,7 @@ export const AutomationView: React.FC = () => {
                           <span className="text-sm font-bold text-[#18201d] dark:text-white">
                             &ldquo;{rule.pattern}&rdquo;
                           </span>
-                          <span className="text-[#707974]">→</span>
+                          <span className="text-[#5a635e]">→</span>
                           <span className="font-semibold text-[#0F766E] dark:text-[#6ac0b6]">
                             {cat?.icon} {catName(cat)}
                           </span>
@@ -412,7 +412,7 @@ export const AutomationView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => startEditRule(rule)}
-                          className="rounded-lg p-1.5 text-[#707974] hover:bg-[#e8e1d5] hover:text-[#0F766E] dark:hover:bg-[#1b2925]"
+                          className="rounded-lg p-1.5 text-[#5a635e] hover:bg-[#e8e1d5] hover:text-[#0F766E] dark:hover:bg-[#1b2925]"
                           aria-label={t('auto.editRuleAria', { pattern: rule.pattern })}
                         >
                           <Edit3 className="h-3.5 w-3.5" />
@@ -435,7 +435,7 @@ export const AutomationView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => deleteRule(rule.id)}
-                          className="rounded-lg p-1.5 text-[#707974] hover:text-[#ba1a1a]"
+                          className="rounded-lg p-1.5 text-[#5a635e] hover:text-[#ba1a1a]"
                           aria-label={t('auto.deleteRuleAria', { pattern: rule.pattern })}
                         >
                           <Trash2 className="h-3.5 w-3.5" />

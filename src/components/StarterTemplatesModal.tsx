@@ -280,7 +280,7 @@ export const StarterTemplatesModal: React.FC<{
                           ? 'font-bold text-[#003527]'
                           : isDone
                           ? 'text-[#0F766E]'
-                          : 'text-[#707974]'
+                          : 'text-[#5a635e]'
                       }
                     >
                       {label}

@@ -137,11 +137,19 @@ export interface SyncDatabase {
   recordInvoiceOutcome: (invoice: Record<string, unknown>) => string;
   refundHouseholdPayment: (
     householdId: string,
-    invoiceId?: string | null
+    invoiceId?: string | null,
+    options?: {
+      maxWindowDays?: number;
+      skipWindowCheck?: boolean;
+      targetStatus?: string;
+      dryRun?: boolean;
+    }
   ) => {
     ok: boolean;
     alreadyRefunded?: boolean;
     refundedInvoiceId?: string;
+    status?: string;
+    invoice?: Record<string, unknown>;
     household?: HouseholdRecord | null;
     error?: string;
   };
@@ -214,10 +222,25 @@ export interface SyncDatabase {
     role?: string,
     sessionMemberId?: string | null
   ) => TransactionSearchResult & { ok: true };
-  saveReceipt: (receipt: Record<string, unknown>, householdId?: string) => void;
-  getReceipt: (id: string, householdId?: string) => Record<string, unknown> | null;
-  listReceiptsMeta: (householdId?: string) => Array<Record<string, unknown>>;
-  deleteReceipt: (id: string, householdId?: string) => void;
+  saveReceipt: (
+    receipt: Record<string, unknown>,
+    householdId?: string,
+    scope?: { role?: string; memberId?: string | null } | null
+  ) => void;
+  getReceipt: (
+    id: string,
+    householdId?: string,
+    scope?: { role?: string; memberId?: string | null } | null
+  ) => Record<string, unknown> | null;
+  listReceiptsMeta: (
+    householdId?: string,
+    scope?: { role?: string; memberId?: string | null } | null
+  ) => Array<Record<string, unknown>>;
+  deleteReceipt: (
+    id: string,
+    householdId?: string,
+    scope?: { role?: string; memberId?: string | null } | null
+  ) => void;
   createUser: (input: {
     name: string;
     email: string;

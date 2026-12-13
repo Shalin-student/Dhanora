@@ -688,7 +688,7 @@ export const AuthPages: React.FC<{
                     )}
                   </div>
                   <div className="relative">
-                    <Lock className="pointer-events-none absolute top-3.5 left-3 h-3.5 w-3.5 text-[#707974]" />
+                    <Lock className="pointer-events-none absolute top-3.5 left-3 h-3.5 w-3.5 text-[#5a635e]" />
                     <input
                       ref={pwInputRef}
                       id="auth-password-input"
@@ -708,7 +708,7 @@ export const AuthPages: React.FC<{
                     <button
                       type="button"
                       onClick={() => setShowPw((v) => !v)}
-                      className="absolute top-0 right-0 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-r-xl text-[#707974] hover:text-[#18201d]"
+                      className="absolute top-0 right-0 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-r-xl text-[#5a635e] hover:text-[#18201d]"
                       aria-label={t('auth.togglePwAria')}
                     >
                       {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

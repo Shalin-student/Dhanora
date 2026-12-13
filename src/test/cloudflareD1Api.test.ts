@@ -276,6 +276,7 @@ describe('Cloudflare Pages Functions + D1 Backend Integration', () => {
     }) as typeof fetch;
 
     const envKeys = {
+      ALLOW_LIVE_CHARGES: 'true',
       RAZORPAY_KEY_ID: 'rzp_live_demo_key',
       RAZORPAY_KEY_SECRET: 'rzp_live_secret_xyz',
       RAZORPAY_WEBHOOK_SECRET: 'rzp_wh_secret_999',
@@ -405,6 +406,7 @@ describe('Cloudflare Pages Functions + D1 Backend Integration', () => {
     }) as typeof fetch;
 
     const envVars = {
+      ALLOW_LIVE_CHARGES: 'true',
       RESEND_API_KEY: 're_test_key_123',
       RAZORPAY_KEY_ID: 'rzp_live_demo',
       RAZORPAY_KEY_SECRET: 'rzp_secret_demo',

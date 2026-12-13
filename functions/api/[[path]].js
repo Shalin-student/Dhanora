@@ -1,6 +1,7 @@
 import {
   computePlanExpiryIso,
   createGatewayCheckout,
+  createGatewayRefund,
   getPlanPriceMinor,
   isLiveChargesExplicitlyApproved,
   resolvePromoDiscount,
@@ -22,6 +23,7 @@ import {
   buildGoogleAuthorizeUrl,
   buildGoogleState,
   exchangeGoogleCode,
+  extractGoogleStateNonce,
   verifyGoogleState,
 } from '../../server/edge/oauthCore.mjs';
 import {
@@ -43,7 +45,9 @@ import {
 } from '../../server/edge/stateGuard.mjs';
 
 const SESSION_COOKIE_NAME = 'hl_session';
+const OAUTH_NONCE_COOKIE_NAME = 'hl_oauth_nonce';
 const rateBuckets = new Map();
+const telemetryDedup = new Map();
 const edgeMetrics = createMetricsCollector('d1');
 
 function checkRateLimit(key, maxRequests = 60, windowMs = 60_000, disabled = false) {
@@ -103,6 +107,49 @@ function formatSessionCookie(request, token, maxAgeSeconds = 14 * 86400) {
   return parts.join('; ');
 }
 
+function formatOAuthNonceCookie(request, nonce, maxAgeSeconds = 600) {
+  const parts = [
+    `${OAUTH_NONCE_COOKIE_NAME}=${encodeURIComponent(nonce)}`,
+    'HttpOnly',
+    'SameSite=Lax',
+    'Path=/api/auth/google',
+    `Max-Age=${maxAgeSeconds}`,
+  ];
+  if (isHttpsRequest(request)) {
+    parts.push('Secure');
+  }
+  return parts.join('; ');
+}
+
+function isAllowedTelemetryOrigin(request, env) {
+  const originHeader = request.headers.get('origin');
+  if (!originHeader) return true;
+  const reqOrigin = new URL(request.url).origin;
+  const appOrigin = resolveRequestOrigin(request, env);
+  if (originHeader === reqOrigin || originHeader === appOrigin) return true;
+  if (env.CORS_ALLOWED_ORIGINS) {
+    const allowed = String(env.CORS_ALLOWED_ORIGINS)
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (allowed.includes(originHeader)) return true;
+  }
+  return false;
+}
+
+function shouldForwardTelemetrySignature(signature, windowMs = 30_000) {
+  const now = Date.now();
+  if (telemetryDedup.size > 500) {
+    for (const [k, exp] of telemetryDedup.entries()) {
+      if (exp <= now) telemetryDedup.delete(k);
+    }
+  }
+  const existing = telemetryDedup.get(signature);
+  if (existing && existing > now) return false;
+  telemetryDedup.set(signature, now + windowMs);
+  return true;
+}
+
 function resolveRequestOrigin(request, env) {
   if (env.APP_BASE_URL && String(env.APP_BASE_URL).trim()) {
     return String(env.APP_BASE_URL).trim().replace(/\/+$/, '');
@@ -113,7 +160,10 @@ function resolveRequestOrigin(request, env) {
 function getGoogleOAuthConfig(env) {
   const clientId = String(env.GOOGLE_CLIENT_ID || '').trim();
   const clientSecret = String(env.GOOGLE_CLIENT_SECRET || '').trim();
-  const stateSecret = String(env.SESSION_HMAC_SECRET || clientSecret || '').trim();
+  const isStrictProd = env?.NODE_ENV === 'production';
+  const stateSecret = isStrictProd
+    ? String(env.SESSION_HMAC_SECRET || '').trim()
+    : String(env.SESSION_HMAC_SECRET || clientSecret || '').trim();
   return {
     configured: Boolean(clientId && clientSecret && stateSecret),
     clientId,
@@ -148,7 +198,14 @@ function buildSecurityHeaders(request, env, extra = {}) {
     'Access-Control-Allow-Methods': 'GET, PUT, POST, DELETE, OPTIONS',
   });
   for (const [k, v] of Object.entries(extra)) {
-    if (v !== undefined) headers.set(k, v);
+    if (v === undefined) continue;
+    if (Array.isArray(v)) {
+      for (const item of v) {
+        if (item !== undefined) headers.append(k, item);
+      }
+    } else {
+      headers.set(k, v);
+    }
   }
   return headers;
 }
@@ -278,14 +335,20 @@ async function handleEdgeRequest(context, requestId) {
     if (!token) return null;
     const row = await store.getSessionByToken(token);
     if (!row) return null;
-    return { ...row, token };
+    const isCrossHousehold = Boolean(row.homeHouseholdId && row.householdId !== row.homeHouseholdId);
+    return {
+      ...row,
+      role: isCrossHousehold ? 'advisor' : row.role,
+      isCrossHousehold,
+      token,
+    };
   }
 
   async function resolveDataTenant() {
     const session = await resolveSession();
     if (session) {
       if (
-        session.role === 'advisor' &&
+        (session.role === 'advisor' || session.isCrossHousehold) &&
         !(await store.hasActiveAdvisorGrant(session.householdId, session.userId))
       ) {
         return { ok: false, statusCode: 403, error: 'GRANT_REVOKED' };
@@ -294,7 +357,7 @@ async function handleEdgeRequest(context, requestId) {
         ok: true,
         session,
         householdId: session.householdId,
-        role: session.role,
+        role: session.isCrossHousehold ? 'advisor' : session.role,
       };
     }
     if (requireAuthForSync) {
@@ -326,11 +389,22 @@ async function handleEdgeRequest(context, requestId) {
       const tier = notes.tier === 'advisor' ? 'advisor' : 'plus';
       const billingCycle = notes.billingCycle === 'monthly' ? 'monthly' : 'yearly';
       if (householdId && (event.event === 'payment.captured' || event.event === 'order.paid')) {
-        const expiresAt = computePlanExpiryIso(billingCycle);
+        const pendingOrder = payment?.order_id ? await store.getPendingOrder(payment.order_id) : null;
+        const paidAmount = Number(payment?.amount || 0);
+        if (pendingOrder && pendingOrder.householdId !== householdId) {
+          return jsonResponse(request, env, 403, { error: 'ORDER_HOUSEHOLD_MISMATCH' });
+        }
+        if (pendingOrder && paidAmount > 0 && paidAmount < Number(pendingOrder.amountMinor || 0)) {
+          return jsonResponse(request, env, 400, { error: 'ORDER_AMOUNT_MISMATCH' });
+        }
+        const effectiveTier = pendingOrder ? pendingOrder.planTier : tier;
+        const effectiveCycle = pendingOrder ? pendingOrder.billingCycle : billingCycle;
+        const currentHh = await store.getHousehold(householdId);
+        const expiresAt = computePlanExpiryIso(effectiveCycle, currentHh?.planExpiresAt);
         await store.updateHouseholdBilling(householdId, {
-          planTier: tier,
+          planTier: effectiveTier,
           planStatus: 'active',
-          billingCycle,
+          billingCycle: effectiveCycle,
           planExpiresAt: expiresAt,
           billingProvider: 'razorpay',
         });
@@ -339,10 +413,10 @@ async function handleEdgeRequest(context, requestId) {
           provider: 'razorpay',
           providerPaymentId: payment?.id,
           providerOrderId: payment?.order_id,
-          planTier: tier,
-          billingCycle,
+          planTier: effectiveTier,
+          billingCycle: effectiveCycle,
           currency: payment?.currency || 'INR',
-          amountMinor: Number(payment?.amount || 0),
+          amountMinor: paidAmount,
           gstNumber: notes.gstNumber || null,
           status: 'paid',
         });
@@ -360,7 +434,7 @@ async function handleEdgeRequest(context, requestId) {
           status: 'failed',
         });
       } else if (householdId && event.event === 'refund.processed') {
-        await store.refundHouseholdPayment(householdId);
+        await store.refundHouseholdPayment(householdId, null, { skipWindowCheck: true });
       }
       return jsonResponse(request, env, 200, { ok: true });
     }
@@ -384,7 +458,11 @@ async function handleEdgeRequest(context, requestId) {
       const billingCycle = obj.metadata?.billingCycle === 'monthly' ? 'monthly' : 'yearly';
 
       if (householdId && event.type === 'checkout.session.completed') {
-        const expiresAt = computePlanExpiryIso(billingCycle);
+        if (obj.payment_status && obj.payment_status !== 'paid') {
+          return jsonResponse(request, env, 200, { ok: true, ignored: 'payment_not_settled' });
+        }
+        const currentHh = await store.getHousehold(householdId);
+        const expiresAt = computePlanExpiryIso(billingCycle, currentHh?.planExpiresAt);
         await store.updateHouseholdBilling(householdId, {
           planTier: tier,
           planStatus: 'active',
@@ -409,7 +487,7 @@ async function handleEdgeRequest(context, requestId) {
           planStatus: 'canceled',
         });
       } else if (householdId && event.type === 'charge.refunded') {
-        await store.refundHouseholdPayment(householdId);
+        await store.refundHouseholdPayment(householdId, null, { skipWindowCheck: true });
       } else if (householdId && event.type === 'payment_intent.payment_failed') {
         await store.recordInvoiceOutcome({
           householdId,
@@ -472,6 +550,9 @@ async function handleEdgeRequest(context, requestId) {
     }
 
     if (method === 'POST' && pathname === '/api/telemetry/errors') {
+      if (!isAllowedTelemetryOrigin(request, env)) {
+        return jsonResponse(request, env, 403, { error: 'INVALID_ORIGIN' });
+      }
       if (!checkRateLimit(`telemetry:${clientIp}`, 25, 60_000, disableRateLimit)) {
         return jsonResponse(request, env, 429, { error: 'RATE_LIMITED' });
       }
@@ -484,6 +565,8 @@ async function handleEdgeRequest(context, requestId) {
         appVersion: body?.appVersion,
         userAgent: request.headers.get('user-agent'),
       });
+      const sig = `${recorded.pagePath || ''}:${String(recorded.message || '').slice(0, 120)}`;
+      const shouldForward = shouldForwardTelemetrySignature(sig, 30_000);
       emitStructuredLog(
         {
           level: 'error',
@@ -498,7 +581,7 @@ async function handleEdgeRequest(context, requestId) {
         },
         env
       );
-      if (env.SENTRY_DSN) {
+      if (env.SENTRY_DSN && shouldForward) {
         await scheduleBg(
           forwardToSentryEnvelope({
             dsn: env.SENTRY_DSN,
@@ -515,7 +598,12 @@ async function handleEdgeRequest(context, requestId) {
           })
         );
       }
-      return jsonResponse(request, env, 202, { ok: true, id: recorded.id, redacted: true });
+      return jsonResponse(request, env, 202, {
+        ok: true,
+        id: recorded.id,
+        redacted: true,
+        deduplicated: !shouldForward,
+      });
     }
 
     // 3. Public Invite Lookup
@@ -546,9 +634,14 @@ async function handleEdgeRequest(context, requestId) {
       const email = String(body?.email ?? '').trim().toLowerCase();
       const name = String(body?.name ?? '').trim();
       const password = String(body?.password ?? '');
-      const role = ['admin', 'partner', 'dependent', 'advisor'].includes(body?.role)
-        ? body.role
-        : 'admin';
+      const hasInvite = Boolean(body?.inviteCode && String(body.inviteCode).trim());
+      const role = hasInvite
+        ? ['admin', 'partner', 'dependent', 'advisor'].includes(body?.role)
+          ? body.role
+          : 'partner'
+        : body?.role === 'partner'
+          ? 'partner'
+          : 'admin';
       if (!name || !email.includes('@') || password.length < 6) {
         return jsonResponse(request, env, 400, { error: 'INVALID_SIGNUP_FIELDS' });
       }
@@ -584,6 +677,9 @@ async function handleEdgeRequest(context, requestId) {
       }
       const body = await readJsonBody(request, 64 * 1024);
       const email = String(body?.email ?? '').trim().toLowerCase();
+      if (email && !checkRateLimit(`login-email:${email}`, 15, 60_000, disableRateLimit)) {
+        return jsonResponse(request, env, 429, { error: 'RATE_LIMITED' });
+      }
       const password = String(body?.password ?? '');
       const verified = await store.verifyUserLogin(email, password);
       if (!verified) {
@@ -650,6 +746,7 @@ async function handleEdgeRequest(context, requestId) {
         inviteCode,
         nextPlan,
       });
+      const oauthNonce = extractGoogleStateNonce(state);
       return redirectResponse(
         request,
         env,
@@ -657,7 +754,8 @@ async function handleEdgeRequest(context, requestId) {
           clientId: oauth.clientId,
           redirectUri,
           state,
-        })
+        }),
+        { 'Set-Cookie': formatOAuthNonceCookie(request, oauthNonce, 600) }
       );
     }
 
@@ -667,29 +765,39 @@ async function handleEdgeRequest(context, requestId) {
       }
       const origin = resolveRequestOrigin(request, env);
       const oauth = getGoogleOAuthConfig(env);
+      const clearNonceHeader = { 'Set-Cookie': formatOAuthNonceCookie(request, '', 0) };
       const errParam = url.searchParams.get('error');
       if (errParam) {
         const authErr = errParam === 'access_denied' ? 'google_cancelled' : 'google_oauth_failed';
-        return redirectResponse(request, env, `${origin}/?authError=${authErr}`);
+        return redirectResponse(request, env, `${origin}/?authError=${authErr}`, clearNonceHeader);
       }
       if (!oauth.configured) {
-        return redirectResponse(request, env, `${origin}/?authError=google_not_configured`);
+        return redirectResponse(request, env, `${origin}/?authError=google_not_configured`, clearNonceHeader);
       }
       const state = url.searchParams.get('state') || '';
       const code = url.searchParams.get('code') || '';
+      const cookies = parseCookies(request);
+      const expectedNonce = String(cookies[OAUTH_NONCE_COOKIE_NAME] || '');
       const stateCheck = await verifyGoogleState({
         secret: oauth.stateSecret,
         state,
+        expectedNonce,
       });
       if (!stateCheck.ok) {
         return redirectResponse(
           request,
           env,
-          `${origin}/?authError=${encodeURIComponent(stateCheck.error)}`
+          `${origin}/?authError=${encodeURIComponent(stateCheck.error)}`,
+          clearNonceHeader
         );
       }
       if (!code) {
-        return redirectResponse(request, env, `${origin}/?authError=google_token_exchange_failed`);
+        return redirectResponse(
+          request,
+          env,
+          `${origin}/?authError=google_token_exchange_failed`,
+          clearNonceHeader
+        );
       }
       try {
         const redirectUri =
@@ -717,14 +825,18 @@ async function handleEdgeRequest(context, requestId) {
         if (userRes.isNewUser) qs.set('oauthNew', '1');
         if (stateCheck.nextPlan) qs.set('postAuthPlan', stateCheck.nextPlan);
         return redirectResponse(request, env, `${origin}/?${qs.toString()}`, {
-          'Set-Cookie': formatSessionCookie(request, token),
+          'Set-Cookie': [
+            formatSessionCookie(request, token),
+            formatOAuthNonceCookie(request, '', 0),
+          ],
         });
       } catch (err) {
         const authErr = String(err?.code || 'google_oauth_failed');
         return redirectResponse(
           request,
           env,
-          `${origin}/?authError=${encodeURIComponent(authErr)}`
+          `${origin}/?authError=${encodeURIComponent(authErr)}`,
+          clearNonceHeader
         );
       }
     }
@@ -893,7 +1005,10 @@ async function handleEdgeRequest(context, requestId) {
           error: accepted.error || 'INVALID_OR_EXPIRED_INVITE',
         });
       }
-      return jsonResponse(request, env, 200, accepted);
+      const extraHeaders = accepted.session?.token
+        ? { 'Set-Cookie': formatSessionCookie(request, accepted.session.token) }
+        : {};
+      return jsonResponse(request, env, 200, accepted, extraHeaders);
     }
 
     // 5a. Advisor Multi-Client Switching & Household Grant Revocation
@@ -1065,6 +1180,14 @@ async function handleEdgeRequest(context, requestId) {
       if (session.role === 'dependent') {
         return jsonResponse(request, env, 403, { error: 'BILLING_RESTRICTED' });
       }
+      if (session.role === 'advisor' || session.isCrossHousehold) {
+        if (!(await store.hasActiveAdvisorGrant(session.householdId, session.userId))) {
+          return jsonResponse(request, env, 403, { error: 'GRANT_REVOKED' });
+        }
+        if (method !== 'GET') {
+          return jsonResponse(request, env, 403, { error: 'ADVISOR_READ_ONLY' });
+        }
+      }
 
       if (method === 'GET' && pathname === '/api/billing/invoices') {
         return jsonResponse(request, env, 200, {
@@ -1172,7 +1295,8 @@ async function handleEdgeRequest(context, requestId) {
             ? 'monthly'
             : 'yearly';
         const price = getPlanPriceMinor(tier, 'INR', billingCycle);
-        const expiresAt = computePlanExpiryIso(billingCycle);
+        const currentHh = await store.getHousehold(session.householdId);
+        const expiresAt = computePlanExpiryIso(billingCycle, currentHh?.planExpiresAt);
         const updated = await store.updateHouseholdBilling(session.householdId, {
           planTier: tier,
           planStatus: 'active',
@@ -1302,9 +1426,54 @@ async function handleEdgeRequest(context, requestId) {
           return jsonResponse(request, env, 403, { error: 'ADMIN_ONLY' });
         }
         const body = await readJsonBody(request, 16 * 1024);
+        const requestedInvoiceId = body?.invoiceId ? String(body.invoiceId) : null;
+        const preview = await store.refundHouseholdPayment(
+          session.householdId,
+          requestedInvoiceId,
+          { maxWindowDays: 7, dryRun: true }
+        );
+        if (!preview.ok) {
+          return jsonResponse(request, env, 400, { error: preview.error || 'NO_REFUNDABLE_PAYMENT' });
+        }
+        if (preview.alreadyRefunded) {
+          return jsonResponse(request, env, 200, {
+            ok: true,
+            alreadyRefunded: true,
+            refundedInvoiceId: preview.refundedInvoiceId,
+            household: preview.household,
+          });
+        }
+
+        let targetStatus = 'refunded';
+        let gatewayRefundId = null;
+        const inv = preview.invoice;
+        if (
+          inv &&
+          inv.status === 'paid' &&
+          isLiveChargesExplicitlyApproved(env) &&
+          (inv.provider === 'razorpay' || inv.provider === 'stripe')
+        ) {
+          const gwRes = await createGatewayRefund({
+            provider: inv.provider,
+            paymentId: inv.providerPaymentId,
+            amountMinor: inv.amountMinor,
+            invoiceId: inv.id,
+            env,
+          });
+          if (!gwRes.ok) {
+            return jsonResponse(request, env, 502, {
+              error: 'GATEWAY_REFUND_FAILED',
+              detail: gwRes.error,
+            });
+          }
+          gatewayRefundId = gwRes.refundId;
+          targetStatus = 'refund_pending';
+        }
+
         const resRefund = await store.refundHouseholdPayment(
           session.householdId,
-          body?.invoiceId ? String(body.invoiceId) : null
+          inv?.id ?? requestedInvoiceId,
+          { maxWindowDays: 7, targetStatus }
         );
         if (!resRefund.ok) {
           return jsonResponse(request, env, 400, { error: resRefund.error || 'NO_REFUNDABLE_PAYMENT' });
@@ -1313,6 +1482,8 @@ async function handleEdgeRequest(context, requestId) {
           ok: true,
           alreadyRefunded: Boolean(resRefund.alreadyRefunded),
           refundedInvoiceId: resRefund.refundedInvoiceId,
+          status: resRefund.status || targetStatus,
+          ...(gatewayRefundId ? { gatewayRefundId } : {}),
           household: resRefund.household,
         });
       }
@@ -1445,8 +1616,9 @@ async function handleEdgeRequest(context, requestId) {
     }
 
     if (method === 'GET' && pathname === '/api/receipts') {
+      const receiptScope = session ? { role, memberId: session.memberId } : null;
       return jsonResponse(request, env, 200, {
-        receipts: await store.listReceiptsMeta(householdId),
+        receipts: await store.listReceiptsMeta(householdId, receiptScope),
       });
     }
 
@@ -1455,8 +1627,9 @@ async function handleEdgeRequest(context, requestId) {
       if (!id) {
         return jsonResponse(request, env, 400, { error: 'MISSING_RECEIPT_ID' });
       }
+      const receiptScope = session ? { role, memberId: session.memberId } : null;
       if (method === 'GET') {
-        const rec = await store.getReceipt(id, householdId);
+        const rec = await store.getReceipt(id, householdId, receiptScope);
         if (!rec) {
           return jsonResponse(request, env, 404, { error: 'NOT_FOUND' });
         }
@@ -1480,7 +1653,8 @@ async function handleEdgeRequest(context, requestId) {
             dataUrl: body.dataUrl,
             createdAt: body.createdAt,
           },
-          householdId
+          householdId,
+          receiptScope
         );
         return jsonResponse(request, env, 200, { ok: true, id });
       }
@@ -1488,7 +1662,7 @@ async function handleEdgeRequest(context, requestId) {
         if (session && role === 'advisor') {
           return jsonResponse(request, env, 403, { error: 'ADVISOR_READ_ONLY' });
         }
-        await store.deleteReceipt(id, householdId);
+        await store.deleteReceipt(id, householdId, receiptScope);
         return jsonResponse(request, env, 200, { ok: true, id });
       }
     }
@@ -1513,8 +1687,12 @@ async function handleEdgeRequest(context, requestId) {
         })
       );
     }
+    const isSafeCode =
+      Boolean(err?.statusCode) &&
+      typeof err?.message === 'string' &&
+      /^[A-Z0-9_]+$/.test(err.message);
     return jsonResponse(request, env, status, {
-      error: err?.message || 'INTERNAL_SERVER_ERROR',
+      error: status >= 500 && !isSafeCode ? 'INTERNAL_SERVER_ERROR' : err?.message || 'REQUEST_ERROR',
       requestId,
     });
   }

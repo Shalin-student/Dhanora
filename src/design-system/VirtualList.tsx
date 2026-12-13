@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 export interface VirtualListProps<T> {
   items: readonly T[];
@@ -28,10 +28,30 @@ export function VirtualList<T>({
   emptyState,
 }: VirtualListProps<T>) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const rafIdRef = useRef<number | null>(null);
+  const latestScrollTopRef = useRef<number>(0);
   const [scrollTop, setScrollTop] = useState(0);
 
+  useEffect(() => {
+    return () => {
+      if (rafIdRef.current !== null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(rafIdRef.current);
+      }
+    };
+  }, []);
+
   const onScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
-    setScrollTop(e.currentTarget.scrollTop);
+    const nextTop = e.currentTarget.scrollTop;
+    latestScrollTopRef.current = nextTop;
+    if (import.meta.env.MODE === 'test' || typeof requestAnimationFrame !== 'function') {
+      setScrollTop(nextTop);
+      return;
+    }
+    if (rafIdRef.current !== null) return;
+    rafIdRef.current = requestAnimationFrame(() => {
+      rafIdRef.current = null;
+      setScrollTop(latestScrollTopRef.current);
+    });
   }, []);
 
   const safeRowHeight = Math.max(24, itemHeight);

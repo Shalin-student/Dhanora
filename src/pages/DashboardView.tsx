@@ -812,7 +812,7 @@ export const DashboardView: React.FC = () => {
               >
                 <CheckCircle2
                   className={`h-4 w-4 shrink-0 ${
-                    item.done ? 'text-[#10B981]' : 'text-[#bfc9c3] dark:text-[#707974]'
+                    item.done ? 'text-[#10B981]' : 'text-[#bfc9c3] dark:text-[#a2ada7]'
                   }`}
                 />
                 <span className={item.done ? 'line-through opacity-75' : ''}>{item.label}</span>

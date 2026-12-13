@@ -598,6 +598,7 @@ export function createD1Store(db) {
     const row = await db
       .prepare(
         `SELECT s.user_id AS userId, s.household_id AS householdId, s.role, s.expires_at AS expiresAt,
+                u.household_id AS homeHouseholdId, u.role AS homeRole,
                 u.name, u.email, u.member_id AS memberId, u.avatar,
                 h.name AS householdName, h.plan_tier AS planTier, h.plan_status AS planStatus,
                 h.billing_cycle AS billingCycle, h.trial_ends_at AS trialEndsAt, h.plan_expires_at AS planExpiresAt
@@ -747,29 +748,6 @@ export function createD1Store(db) {
       );
     }
 
-    if (effectiveRole === 'advisor') {
-      statements.push(
-        db
-          .prepare(
-            `INSERT INTO advisor_grants (
-              id, household_id, advisor_user_id, advisor_email, advisor_name, granted_by_user_id,
-              status, granted_at, revoked_at, revoked_by_user_id
-            ) VALUES (?, ?, ?, ?, ?, ?, 'active', ?, NULL, NULL)
-            ON CONFLICT(household_id, advisor_user_id) DO UPDATE SET
-              status = 'active', granted_at = excluded.granted_at, revoked_at = NULL, revoked_by_user_id = NULL`
-          )
-          .bind(
-            `adv-${Date.now()}-${randomHex(3)}`,
-            targetHouseholdId,
-            userId,
-            cleanEmail,
-            cleanName,
-            grantedByUserId ?? userId,
-            now
-          )
-      );
-    }
-
     try {
       await db.batch(statements);
     } catch (err) {
@@ -824,7 +802,15 @@ export function createD1Store(db) {
       )
       .bind(String(email).trim().toLowerCase())
       .first();
-    if (!row || !row.passwordHash || !row.passwordSalt) return null;
+    if (!row || !row.passwordHash || !row.passwordSalt) {
+      // Timing-safe dummy verification to equalize response latency for unknown / OAuth-only accounts
+      await verifyPasswordAdaptive(
+        String(password || 'dummy-password'),
+        '0123456789abcdef0123456789abcdef',
+        'pbkdf2$100000$0000000000000000000000000000000000000000000000000000000000000000'
+      ).catch(() => {});
+      return null;
+    }
 
     const check = await verifyPasswordAdaptive(password, row.passwordSalt, row.passwordHash);
     if (!check.valid) return null;
@@ -1074,17 +1060,32 @@ export function createD1Store(db) {
     return id;
   }
 
-  async function refundHouseholdPayment(householdId, invoiceId = null) {
+  async function refundHouseholdPayment(householdId, invoiceId = null, options = {}) {
     if (!householdId) return { ok: false, error: 'NO_REFUNDABLE_PAYMENT' };
+    const {
+      maxWindowDays = 7,
+      skipWindowCheck = false,
+      targetStatus = 'refunded',
+      dryRun = false,
+    } = options || {};
+
     const target = invoiceId
       ? await db
-          .prepare('SELECT id, status FROM billing_invoices WHERE id = ? AND household_id = ? LIMIT 1')
+          .prepare(
+            `SELECT id, status, provider, provider_payment_id AS providerPaymentId,
+                    provider_order_id AS providerOrderId, amount_minor AS amountMinor,
+                    currency, created_at AS createdAt
+             FROM billing_invoices WHERE id = ? AND household_id = ? LIMIT 1`
+          )
           .bind(String(invoiceId), householdId)
           .first()
       : await db
           .prepare(
-            `SELECT id, status FROM billing_invoices
-             WHERE household_id = ? AND status IN ('paid', 'sandbox_paid')
+            `SELECT id, status, provider, provider_payment_id AS providerPaymentId,
+                    provider_order_id AS providerOrderId, amount_minor AS amountMinor,
+                    currency, created_at AS createdAt
+             FROM billing_invoices
+             WHERE household_id = ? AND status IN ('paid', 'sandbox_paid', 'refund_pending')
              ORDER BY created_at DESC LIMIT 1`
           )
           .bind(householdId)
@@ -1100,32 +1101,68 @@ export function createD1Store(db) {
         .bind(householdId)
         .first();
       if (prevRefunded) {
-        const hh = await updateHouseholdBilling(householdId, {
-          planTier: 'free',
-          planStatus: 'refunded',
-          planExpiresAt: null,
-        });
+        const hh = dryRun
+          ? await getHousehold(householdId)
+          : await updateHouseholdBilling(householdId, {
+              planTier: 'free',
+              planStatus: 'refunded',
+              planExpiresAt: null,
+            });
         return { ok: true, alreadyRefunded: true, refundedInvoiceId: prevRefunded.id, household: hh };
       }
       return { ok: false, error: 'NO_REFUNDABLE_PAYMENT' };
     }
 
     if (target.status === 'refunded') {
-      const hh = await updateHouseholdBilling(householdId, {
-        planTier: 'free',
-        planStatus: 'refunded',
-        planExpiresAt: null,
-      });
+      const hh = dryRun
+        ? await getHousehold(householdId)
+        : await updateHouseholdBilling(householdId, {
+            planTier: 'free',
+            planStatus: 'refunded',
+            planExpiresAt: null,
+          });
       return { ok: true, alreadyRefunded: true, refundedInvoiceId: target.id, household: hh };
     }
 
-    if (target.status !== 'paid' && target.status !== 'sandbox_paid') {
+    if (target.status === 'refund_pending' && targetStatus !== 'refunded') {
+      return {
+        ok: true,
+        alreadyRefunded: true,
+        refundedInvoiceId: target.id,
+        household: await getHousehold(householdId),
+        invoice: target,
+      };
+    }
+
+    if (
+      target.status !== 'paid' &&
+      target.status !== 'sandbox_paid' &&
+      !(target.status === 'refund_pending' && targetStatus === 'refunded')
+    ) {
       return { ok: false, error: 'PAYMENT_NOT_REFUNDABLE' };
     }
 
+    if (!skipWindowCheck && target.createdAt) {
+      const createdMs = Date.parse(target.createdAt);
+      if (Number.isFinite(createdMs) && Date.now() - createdMs > maxWindowDays * 86400000) {
+        return { ok: false, error: 'REFUND_WINDOW_EXPIRED' };
+      }
+    }
+
+    if (dryRun) {
+      return {
+        ok: true,
+        alreadyRefunded: false,
+        refundedInvoiceId: target.id,
+        invoice: target,
+        household: await getHousehold(householdId),
+      };
+    }
+
+    const nextStatus = targetStatus === 'refund_pending' ? 'refund_pending' : 'refunded';
     await db
-      .prepare(`UPDATE billing_invoices SET status = 'refunded' WHERE id = ? AND household_id = ?`)
-      .bind(target.id, householdId)
+      .prepare(`UPDATE billing_invoices SET status = ? WHERE id = ? AND household_id = ?`)
+      .bind(nextStatus, target.id, householdId)
       .run();
     const household = await updateHouseholdBilling(householdId, {
       planTier: 'free',
@@ -1136,6 +1173,8 @@ export function createD1Store(db) {
       ok: true,
       alreadyRefunded: false,
       refundedInvoiceId: target.id,
+      status: nextStatus,
+      invoice: target,
       household,
     };
   }
@@ -1969,7 +2008,7 @@ export function createD1Store(db) {
   }) {
     const hhId = householdId || 'default';
     const now = nowIso();
-    const effectiveClientTs = clientUpdatedAt || now;
+    const effectiveClientTs = clientUpdatedAt || null;
 
     await db
       .prepare(
@@ -1980,277 +2019,365 @@ export function createD1Store(db) {
       .bind(hhId, delta?.settings?.householdName || 'Household', now)
       .run();
 
-    const currentMeta = await ensureHouseholdNormalized(hhId);
-    const currentRevision = currentMeta ? Number(currentMeta.revision) : 0;
-    const nextRevision = currentRevision + 1;
     const baseRev = Math.max(0, Number(baseRevision || 0));
     const upserts = delta?.upserts ?? {};
     const deletes = delta?.deletes ?? {};
-    const conflicts = [];
-    const writeStatements = [];
-    let appliedCount = 0;
 
-    const serverChanges =
-      baseRev > 0 && currentRevision > baseRev
-        ? await queryChangesBetweenD1(hhId, baseRev, currentRevision)
-        : {
-            sinceRevision: baseRev,
-            revision: currentRevision,
-            updatedAt: currentMeta?.updatedAt ?? null,
-            upserts: {},
-            deletes: {},
-          };
-
-    const getExisting = async (col, itemId, isEntityKind) => {
-      if (isEntityKind) {
-        return await db
-          .prepare('SELECT * FROM ledger_entities WHERE household_id = ? AND entity_kind = ? AND id = ?')
-          .bind(hhId, col, itemId)
-          .first();
-      }
-      const tableMap = {
-        accounts: ['ledger_accounts', 'id'],
-        categories: ['ledger_categories', 'id'],
-        budgets: ['ledger_budgets', 'category_id'],
-        goals: ['ledger_goals', 'id'],
-        transactions: ['ledger_transactions', 'id'],
-      };
-      const [tbl, pk] = tableMap[col];
-      return await db
-        .prepare(`SELECT * FROM ${tbl} WHERE household_id = ? AND ${pk} = ?`)
-        .bind(hhId, itemId)
-        .first();
+    const tableMap = {
+      accounts: ['ledger_accounts', 'id'],
+      categories: ['ledger_categories', 'id'],
+      budgets: ['ledger_budgets', 'category_id'],
+      goals: ['ledger_goals', 'id'],
+      transactions: ['ledger_transactions', 'id'],
     };
 
-    const processCol = async (col, isEntityKind = false) => {
-      const colUpserts = Array.isArray(upserts[col]) ? upserts[col] : [];
-      const colDeletes = Array.isArray(deletes[col]) ? deletes[col] : [];
-
-      for (let i = 0; i < colUpserts.length; i += 1) {
-        const item = colUpserts[i];
-        const itemId = String(col === 'budgets' ? item.categoryId ?? item.id : item.id);
-        const existing = await getExisting(col, itemId, isEntityKind);
-
-        if (role === 'dependent' && existing) {
-          const existingOwner = col === 'transactions' ? existing.member_id : existing.owner_id;
-          if (existingOwner && existingOwner !== scopedMemberId) {
-            throw Object.assign(new Error('DEPENDENT_SCOPE_FORBIDDEN'), { statusCode: 403 });
+    const prefetchExistingMap = async (col, ids, isEntityKind) => {
+      const map = new Map();
+      const uniqueIds = Array.from(new Set(ids.filter(Boolean)));
+      if (uniqueIds.length === 0) return map;
+      const chunkSize = 80;
+      for (let i = 0; i < uniqueIds.length; i += chunkSize) {
+        const slice = uniqueIds.slice(i, i + chunkSize);
+        const placeholders = slice.map(() => '?').join(', ');
+        if (isEntityKind) {
+          const res = await db
+            .prepare(
+              `SELECT * FROM ledger_entities WHERE household_id = ? AND entity_kind = ? AND id IN (${placeholders})`
+            )
+            .bind(hhId, col, ...slice)
+            .all();
+          for (const row of res.results ?? []) {
+            map.set(String(row.id), row);
+          }
+        } else {
+          const [tbl, pk] = tableMap[col];
+          const res = await db
+            .prepare(`SELECT * FROM ${tbl} WHERE household_id = ? AND ${pk} IN (${placeholders})`)
+            .bind(hhId, ...slice)
+            .all();
+          for (const row of res.results ?? []) {
+            map.set(String(row[pk]), row);
           }
         }
+      }
+      return map;
+    };
 
-        const decision = evaluateEntryConflict({
-          collection: col,
-          id: itemId,
-          existingRow: existing,
-          incomingItem: item,
-          isDelete: false,
-          baseRevision: baseRev,
-          strategy,
-          clientUpdatedAt: item.updatedAt ?? effectiveClientTs,
-          force,
-        });
-        if (decision.conflict) conflicts.push(decision.conflict);
-        if (!decision.applyClient) continue;
+    const allowedDependentAccountIds =
+      role === 'dependent' && Array.isArray(upserts.transactions) && upserts.transactions.length > 0
+        ? new Set(
+            (
+              (
+                await db
+                  .prepare(
+                    'SELECT id, owner_id AS ownerId, type FROM ledger_accounts WHERE household_id = ? AND deleted_at IS NULL'
+                  )
+                  .bind(hhId)
+                  .all()
+              ).results ?? []
+            )
+              .filter((a) => String(a.ownerId) === String(scopedMemberId) || a.type === 'cash')
+              .map((a) => String(a.id))
+          )
+        : null;
 
-        const sortIdx = existing ? Number(existing.sort_index ?? i) : currentRevision * 1000 + i;
-        if (col === 'accounts') {
-          writeStatements.push(
-            buildAccountUpsertStmt(hhId, mapAccountToRow(item, sortIdx, nextRevision, now), nextRevision, now)
-          );
-        } else if (col === 'categories') {
-          writeStatements.push(
-            buildCategoryUpsertStmt(hhId, mapCategoryToRow(item, sortIdx, nextRevision, now), nextRevision, now)
-          );
-          if (item.budgetLimit !== undefined || item.monthlyBudget !== undefined) {
+    if (allowedDependentAccountIds && Array.isArray(upserts.accounts)) {
+      for (const acc of upserts.accounts) {
+        if (String(acc.ownerId) === String(scopedMemberId) || acc.type === 'cash') {
+          allowedDependentAccountIds.add(String(acc.id));
+        }
+      }
+    }
+
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const currentMeta = await ensureHouseholdNormalized(hhId);
+      const currentRevision = currentMeta ? Number(currentMeta.revision) : 0;
+      const nextRevision = currentRevision + 1;
+      const conflicts = [];
+      const writeStatements = [];
+      let appliedCount = 0;
+
+      const serverChanges =
+        baseRev > 0 && currentRevision > baseRev
+          ? await queryChangesBetweenD1(hhId, baseRev, currentRevision)
+          : {
+              sinceRevision: baseRev,
+              revision: currentRevision,
+              updatedAt: currentMeta?.updatedAt ?? null,
+              upserts: {},
+              deletes: {},
+            };
+
+      const processCol = async (col, isEntityKind = false) => {
+        const colUpserts = Array.isArray(upserts[col]) ? upserts[col] : [];
+        const colDeletes = Array.isArray(deletes[col]) ? deletes[col] : [];
+        if (colUpserts.length === 0 && colDeletes.length === 0) return;
+
+        const neededIds = [
+          ...colUpserts.map((item) => String(col === 'budgets' ? item.categoryId ?? item.id : item.id)),
+          ...colDeletes.map((rawDelId) => String(rawDelId)),
+        ];
+        const existingMap = await prefetchExistingMap(col, neededIds, isEntityKind);
+
+        for (let i = 0; i < colUpserts.length; i += 1) {
+          const item = colUpserts[i];
+          const itemId = String(col === 'budgets' ? item.categoryId ?? item.id : item.id);
+          const existing = existingMap.get(itemId) ?? null;
+
+          if (role === 'dependent') {
+            if (existing) {
+              const existingOwner = col === 'transactions' ? existing.member_id : existing.owner_id;
+              if (col === 'goals') {
+                if (!existingOwner || existingOwner !== scopedMemberId) {
+                  throw Object.assign(new Error('DEPENDENT_SCOPE_FORBIDDEN'), { statusCode: 403 });
+                }
+              } else if (existingOwner && existingOwner !== scopedMemberId) {
+                throw Object.assign(new Error('DEPENDENT_SCOPE_FORBIDDEN'), { statusCode: 403 });
+              }
+            }
+            if (col === 'transactions' && allowedDependentAccountIds) {
+              if (item.accountId && !allowedDependentAccountIds.has(String(item.accountId))) {
+                throw Object.assign(new Error('DEPENDENT_SCOPE_FORBIDDEN'), { statusCode: 403 });
+              }
+              if (item.toAccountId && !allowedDependentAccountIds.has(String(item.toAccountId))) {
+                throw Object.assign(new Error('DEPENDENT_SCOPE_FORBIDDEN'), { statusCode: 403 });
+              }
+            }
+          }
+
+          const decision = evaluateEntryConflict({
+            collection: col,
+            id: itemId,
+            existingRow: existing,
+            incomingItem: item,
+            isDelete: false,
+            baseRevision: baseRev,
+            strategy,
+            clientUpdatedAt: item.updatedAt ?? effectiveClientTs,
+            force,
+          });
+          if (decision.conflict) conflicts.push(decision.conflict);
+          if (!decision.applyClient) continue;
+
+          const sortIdx = existing ? Number(existing.sort_index ?? i) : currentRevision * 1000 + i;
+          if (col === 'accounts') {
+            writeStatements.push(
+              buildAccountUpsertStmt(hhId, mapAccountToRow(item, sortIdx, nextRevision, now), nextRevision, now)
+            );
+          } else if (col === 'categories') {
+            writeStatements.push(
+              buildCategoryUpsertStmt(hhId, mapCategoryToRow(item, sortIdx, nextRevision, now), nextRevision, now)
+            );
+            if (item.budgetLimit !== undefined || item.monthlyBudget !== undefined) {
+              writeStatements.push(
+                buildBudgetUpsertStmt(hhId, mapBudgetToRow(item, nextRevision, now), nextRevision, now)
+              );
+            }
+          } else if (col === 'budgets') {
             writeStatements.push(
               buildBudgetUpsertStmt(hhId, mapBudgetToRow(item, nextRevision, now), nextRevision, now)
             );
+          } else if (col === 'goals') {
+            writeStatements.push(
+              buildGoalUpsertStmt(hhId, mapGoalToRow(item, sortIdx, nextRevision, now), nextRevision, now)
+            );
+          } else if (col === 'transactions') {
+            writeStatements.push(
+              buildTxUpsertStmt(hhId, mapTransactionToRow(item, sortIdx, nextRevision, now), nextRevision, now)
+            );
+          } else if (isEntityKind) {
+            writeStatements.push(
+              buildEntityUpsertStmt(hhId, mapEntityToRow(col, item, sortIdx, nextRevision, now), nextRevision, now)
+            );
           }
-        } else if (col === 'budgets') {
-          writeStatements.push(
-            buildBudgetUpsertStmt(hhId, mapBudgetToRow(item, nextRevision, now), nextRevision, now)
-          );
-        } else if (col === 'goals') {
-          writeStatements.push(
-            buildGoalUpsertStmt(hhId, mapGoalToRow(item, sortIdx, nextRevision, now), nextRevision, now)
-          );
-        } else if (col === 'transactions') {
-          writeStatements.push(
-            buildTxUpsertStmt(hhId, mapTransactionToRow(item, sortIdx, nextRevision, now), nextRevision, now)
-          );
-        } else if (isEntityKind) {
-          writeStatements.push(
-            buildEntityUpsertStmt(hhId, mapEntityToRow(col, item, sortIdx, nextRevision, now), nextRevision, now)
-          );
+          appliedCount += 1;
         }
-        appliedCount += 1;
-      }
 
-      for (const rawDelId of colDeletes) {
-        const itemId = String(rawDelId);
-        const existing = await getExisting(col, itemId, isEntityKind);
-        if (!existing || existing.deleted_at) continue;
+        for (const rawDelId of colDeletes) {
+          const itemId = String(rawDelId);
+          const existing = existingMap.get(itemId) ?? null;
+          if (!existing || existing.deleted_at) continue;
 
-        if (role === 'dependent') {
-          const existingOwner = col === 'transactions' ? existing.member_id : existing.owner_id;
-          if (existingOwner !== scopedMemberId) {
-            throw Object.assign(new Error('DEPENDENT_SCOPE_FORBIDDEN'), { statusCode: 403 });
+          if (role === 'dependent') {
+            const existingOwner = col === 'transactions' ? existing.member_id : existing.owner_id;
+            if (!existingOwner || existingOwner !== scopedMemberId) {
+              throw Object.assign(new Error('DEPENDENT_SCOPE_FORBIDDEN'), { statusCode: 403 });
+            }
           }
+
+          const decision = evaluateEntryConflict({
+            collection: col,
+            id: itemId,
+            existingRow: existing,
+            incomingItem: null,
+            isDelete: true,
+            baseRevision: baseRev,
+            strategy,
+            clientUpdatedAt: effectiveClientTs,
+            force,
+          });
+          if (decision.conflict) conflicts.push(decision.conflict);
+          if (!decision.applyClient) continue;
+
+          if (isEntityKind) {
+            writeStatements.push(
+              db
+                .prepare(
+                  'UPDATE ledger_entities SET deleted_at = ?, revision = ?, updated_at = ? WHERE household_id = ? AND entity_kind = ? AND id = ?'
+                )
+                .bind(now, nextRevision, now, hhId, col, itemId)
+            );
+          } else {
+            const [tbl, pk] = tableMap[col];
+            writeStatements.push(
+              db
+                .prepare(
+                  `UPDATE ${tbl} SET deleted_at = ?, revision = ?, updated_at = ? WHERE household_id = ? AND ${pk} = ?`
+                )
+                .bind(now, nextRevision, now, hhId, itemId)
+            );
+          }
+          appliedCount += 1;
         }
-
-        const decision = evaluateEntryConflict({
-          collection: col,
-          id: itemId,
-          existingRow: existing,
-          incomingItem: null,
-          isDelete: true,
-          baseRevision: baseRev,
-          strategy,
-          clientUpdatedAt: effectiveClientTs,
-          force,
-        });
-        if (decision.conflict) conflicts.push(decision.conflict);
-        if (!decision.applyClient) continue;
-
-        if (isEntityKind) {
-          writeStatements.push(
-            db
-              .prepare(
-                'UPDATE ledger_entities SET deleted_at = ?, revision = ?, updated_at = ? WHERE household_id = ? AND entity_kind = ? AND id = ?'
-              )
-              .bind(now, nextRevision, now, hhId, col, itemId)
-          );
-        } else {
-          const tableMap = {
-            accounts: ['ledger_accounts', 'id'],
-            categories: ['ledger_categories', 'id'],
-            budgets: ['ledger_budgets', 'category_id'],
-            goals: ['ledger_goals', 'id'],
-            transactions: ['ledger_transactions', 'id'],
-          };
-          const [tbl, pk] = tableMap[col];
-          writeStatements.push(
-            db
-              .prepare(
-                `UPDATE ${tbl} SET deleted_at = ?, revision = ?, updated_at = ? WHERE household_id = ? AND ${pk} = ?`
-              )
-              .bind(now, nextRevision, now, hhId, itemId)
-          );
-        }
-        appliedCount += 1;
-      }
-    };
-
-    await processCol('accounts', false);
-    await processCol('categories', false);
-    await processCol('budgets', false);
-    await processCol('goals', false);
-    await processCol('transactions', false);
-    for (const kind of ENTITY_KINDS) {
-      await processCol(kind, true);
-    }
-
-    const hh = await getHousehold(hhId);
-    let nextSettingsJson =
-      currentMeta?.settingsJson ??
-      JSON.stringify({ householdName: hh?.name || 'Household', baseCurrency: 'INR' });
-    if (delta.settings && typeof delta.settings === 'object') {
-      const mergedSettings = {
-        ...(currentMeta?.settingsJson ? JSON.parse(currentMeta.settingsJson) : {}),
-        ...delta.settings,
       };
-      if (hh) {
-        mergedSettings.planTier = hh.planTier;
-        mergedSettings.trialEndsAt = hh.trialEndsAt ?? undefined;
+
+      await processCol('accounts', false);
+      await processCol('categories', false);
+      await processCol('budgets', false);
+      await processCol('goals', false);
+      await processCol('transactions', false);
+      for (const kind of ENTITY_KINDS) {
+        await processCol(kind, true);
       }
-      nextSettingsJson = JSON.stringify(mergedSettings);
-      appliedCount += 1;
+
+      const hh = await getHousehold(hhId);
+      let nextSettingsJson =
+        currentMeta?.settingsJson ??
+        JSON.stringify({ householdName: hh?.name || 'Household', baseCurrency: 'INR' });
+      if (delta.settings && typeof delta.settings === 'object') {
+        const mergedSettings = {
+          ...(currentMeta?.settingsJson ? JSON.parse(currentMeta.settingsJson) : {}),
+          ...delta.settings,
+        };
+        if (hh) {
+          mergedSettings.planTier = hh.planTier;
+          mergedSettings.trialEndsAt = hh.trialEndsAt ?? undefined;
+        }
+        nextSettingsJson = JSON.stringify(mergedSettings);
+        appliedCount += 1;
+      }
+
+      let nextEmergencyJson = currentMeta?.emergencyJson ?? null;
+      if (delta.emergencyDeleted) {
+        nextEmergencyJson = null;
+        appliedCount += 1;
+      } else if (delta.emergencyInfo !== undefined) {
+        nextEmergencyJson = delta.emergencyInfo ? JSON.stringify(delta.emergencyInfo) : null;
+        appliedCount += 1;
+      }
+
+      const effectiveRevision = appliedCount > 0 ? nextRevision : currentRevision;
+      if (appliedCount > 0 || !currentMeta) {
+        // Atomic Compare-And-Swap on household_meta.revision prevents concurrent D1 pushes from claiming the same revision
+        const claimRes = !currentMeta
+          ? await db
+              .prepare(
+                `INSERT INTO household_meta (
+                   household_id, version, revision, settings_json, emergency_json, extra_json,
+                   updated_at, updated_by_member_id, updated_by_name
+                 )
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 ON CONFLICT(household_id) DO NOTHING`
+              )
+              .bind(
+                hhId,
+                3,
+                effectiveRevision,
+                nextSettingsJson,
+                nextEmergencyJson,
+                JSON.stringify({ aliasFlags: {}, passthrough: {} }),
+                now,
+                actor?.memberId ?? null,
+                actor?.memberName ?? null
+              )
+              .run()
+          : await db
+              .prepare(
+                `UPDATE household_meta SET
+                   version = ?,
+                   revision = ?,
+                   settings_json = ?,
+                   emergency_json = ?,
+                   extra_json = ?,
+                   updated_at = ?,
+                   updated_by_member_id = ?,
+                   updated_by_name = ?
+                 WHERE household_id = ? AND revision = ?`
+              )
+              .bind(
+                currentMeta.version ?? 3,
+                effectiveRevision,
+                nextSettingsJson,
+                nextEmergencyJson,
+                currentMeta.extraJson ?? JSON.stringify({ aliasFlags: {}, passthrough: {} }),
+                now,
+                actor?.memberId ?? currentMeta.updatedByMemberId ?? null,
+                actor?.memberName ?? currentMeta.updatedByName ?? null,
+                hhId,
+                currentRevision
+              )
+              .run();
+
+        if (!claimRes?.meta?.changes) {
+          if (attempt === 0) continue;
+          throw Object.assign(new Error('DELTA_REVISION_RACE'), { statusCode: 409 });
+        }
+      }
+
+      if (appliedCount > 0 && auditEntry && auditEntry.summary) {
+        const entryId = `act-${Date.now()}-${randomHex(3)}`;
+        writeStatements.push(
+          db
+            .prepare(
+              `INSERT INTO activity_log (id, household_id, member_id, member_name, member_avatar, action, summary, entity_type, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+            )
+            .bind(
+              entryId,
+              hhId,
+              actor?.memberId ?? 'm-shared',
+              actor?.memberName ?? 'Household',
+              actor?.memberAvatar ?? '🏡',
+              auditEntry.action ?? 'delta_sync',
+              auditEntry.summary,
+              auditEntry.entityType ?? 'sync',
+              now
+            ),
+          db
+            .prepare(
+              `DELETE FROM activity_log
+               WHERE household_id = ? AND id NOT IN (
+                 SELECT id FROM activity_log WHERE household_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 250
+               )`
+            )
+            .bind(hhId, hhId)
+        );
+      }
+
+      await runBatchChunked(db, writeStatements, 200);
+      serverChanges.revision = effectiveRevision;
+      return {
+        ok: true,
+        revision: effectiveRevision,
+        updatedAt: appliedCount > 0 ? now : currentMeta?.updatedAt ?? now,
+        appliedCount,
+        conflicts,
+        serverChanges,
+        activity: await listActivity(hhId),
+      };
     }
 
-    let nextEmergencyJson = currentMeta?.emergencyJson ?? null;
-    if (delta.emergencyDeleted) {
-      nextEmergencyJson = null;
-      appliedCount += 1;
-    } else if (delta.emergencyInfo !== undefined) {
-      nextEmergencyJson = delta.emergencyInfo ? JSON.stringify(delta.emergencyInfo) : null;
-      appliedCount += 1;
-    }
-
-    const effectiveRevision = appliedCount > 0 ? nextRevision : currentRevision;
-    if (appliedCount > 0 || !currentMeta) {
-      writeStatements.push(
-        db
-          .prepare(
-            `INSERT INTO household_meta (
-               household_id, version, revision, settings_json, emergency_json, extra_json,
-               updated_at, updated_by_member_id, updated_by_name
-             )
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-             ON CONFLICT(household_id) DO UPDATE SET
-               version = excluded.version,
-               revision = excluded.revision,
-               settings_json = excluded.settings_json,
-               emergency_json = excluded.emergency_json,
-               extra_json = excluded.extra_json,
-               updated_at = excluded.updated_at,
-               updated_by_member_id = excluded.updated_by_member_id,
-               updated_by_name = excluded.updated_by_name`
-          )
-          .bind(
-            hhId,
-            currentMeta?.version ?? 3,
-            effectiveRevision,
-            nextSettingsJson,
-            nextEmergencyJson,
-            currentMeta?.extraJson ?? JSON.stringify({ aliasFlags: {}, passthrough: {} }),
-            now,
-            actor?.memberId ?? currentMeta?.updatedByMemberId ?? null,
-            actor?.memberName ?? currentMeta?.updatedByName ?? null
-          )
-      );
-    }
-
-    if (appliedCount > 0 && auditEntry && auditEntry.summary) {
-      const entryId = `act-${Date.now()}-${randomHex(3)}`;
-      writeStatements.push(
-        db
-          .prepare(
-            `INSERT INTO activity_log (id, household_id, member_id, member_name, member_avatar, action, summary, entity_type, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-          )
-          .bind(
-            entryId,
-            hhId,
-            actor?.memberId ?? 'm-shared',
-            actor?.memberName ?? 'Household',
-            actor?.memberAvatar ?? '🏡',
-            auditEntry.action ?? 'delta_sync',
-            auditEntry.summary,
-            auditEntry.entityType ?? 'sync',
-            now
-          ),
-        db
-          .prepare(
-            `DELETE FROM activity_log
-             WHERE household_id = ? AND id NOT IN (
-               SELECT id FROM activity_log WHERE household_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 250
-             )`
-          )
-          .bind(hhId, hhId)
-      );
-    }
-
-    await runBatchChunked(db, writeStatements, 200);
-    serverChanges.revision = effectiveRevision;
-    return {
-      ok: true,
-      revision: effectiveRevision,
-      updatedAt: appliedCount > 0 ? now : currentMeta?.updatedAt ?? now,
-      appliedCount,
-      conflicts,
-      serverChanges,
-      activity: await listActivity(hhId),
-    };
+    throw Object.assign(new Error('DELTA_REVISION_RACE'), { statusCode: 409 });
   }
 
   async function searchTransactions(
@@ -2292,14 +2419,36 @@ export function createD1Store(db) {
     };
   }
 
-  async function saveReceipt(receipt, householdId = 'default') {
+  async function assertDependentTxOwnershipD1(hhId, txId, memberId) {
+    if (!txId || !memberId) {
+      throw Object.assign(new Error('DEPENDENT_SCOPE_FORBIDDEN'), { statusCode: 403 });
+    }
+    const txRow = await db
+      .prepare(
+        'SELECT member_id AS memberId FROM ledger_transactions WHERE household_id = ? AND id = ? AND deleted_at IS NULL'
+      )
+      .bind(hhId, String(txId))
+      .first();
+    if (!txRow || String(txRow.memberId) !== String(memberId)) {
+      throw Object.assign(new Error('DEPENDENT_SCOPE_FORBIDDEN'), { statusCode: 403 });
+    }
+  }
+
+  async function saveReceipt(receipt, householdId = 'default', scope = null) {
     const hhId = householdId || 'default';
     const existing = await db
-      .prepare('SELECT household_id AS householdId FROM receipts WHERE id = ?')
+      .prepare('SELECT household_id AS householdId, tx_id AS txId FROM receipts WHERE id = ?')
       .bind(receipt.id)
       .first();
     if (existing && existing.householdId !== hhId) {
       throw Object.assign(new Error('FORBIDDEN_RECEIPT_CROSS_TENANT'), { statusCode: 403 });
+    }
+    if (scope?.role === 'dependent') {
+      await ensureHouseholdNormalized(hhId);
+      if (existing) {
+        await assertDependentTxOwnershipD1(hhId, existing.txId, scope.memberId);
+      }
+      await assertDependentTxOwnershipD1(hhId, receipt.txId, scope.memberId);
     }
     await db
       .prepare(
@@ -2327,9 +2476,9 @@ export function createD1Store(db) {
       .run();
   }
 
-  async function getReceipt(id, householdId = 'default') {
+  async function getReceipt(id, householdId = 'default', scope = null) {
     const hhId = householdId || 'default';
-    return (
+    const rec =
       (await db
         .prepare(
           `SELECT id, household_id AS householdId, tx_id AS txId, file_name AS fileName,
@@ -2337,26 +2486,59 @@ export function createD1Store(db) {
            FROM receipts WHERE id = ? AND household_id = ?`
         )
         .bind(id, hhId)
-        .first()) ?? null
-    );
+        .first()) ?? null;
+    if (!rec) return null;
+    if (scope?.role === 'dependent') {
+      await ensureHouseholdNormalized(hhId);
+      await assertDependentTxOwnershipD1(hhId, rec.txId, scope.memberId);
+    }
+    return rec;
   }
 
-  async function listReceiptsMeta(householdId = 'default') {
+  async function listReceiptsMeta(householdId = 'default', scope = null) {
+    const hhId = householdId || 'default';
+    if (scope?.role === 'dependent') {
+      await ensureHouseholdNormalized(hhId);
+      const res = await db
+        .prepare(
+          `SELECT r.id, r.tx_id AS txId, r.file_name AS fileName, r.mime_type AS mimeType,
+                  r.size_bytes AS sizeBytes, r.created_at AS createdAt
+           FROM receipts r
+           JOIN ledger_transactions lt
+             ON lt.household_id = r.household_id AND lt.id = r.tx_id AND lt.deleted_at IS NULL
+           WHERE r.household_id = ? AND lt.member_id = ?
+           ORDER BY r.created_at DESC`
+        )
+        .bind(hhId, String(scope.memberId || '__none__'))
+        .all();
+      return res.results ?? [];
+    }
     const res = await db
       .prepare(
         `SELECT id, tx_id AS txId, file_name AS fileName, mime_type AS mimeType,
                 size_bytes AS sizeBytes, created_at AS createdAt
          FROM receipts WHERE household_id = ? ORDER BY created_at DESC`
       )
-      .bind(householdId || 'default')
+      .bind(hhId)
       .all();
     return res.results ?? [];
   }
 
-  async function deleteReceipt(id, householdId = 'default') {
+  async function deleteReceipt(id, householdId = 'default', scope = null) {
+    const hhId = householdId || 'default';
+    if (scope?.role === 'dependent') {
+      await ensureHouseholdNormalized(hhId);
+      const existing = await db
+        .prepare('SELECT tx_id AS txId FROM receipts WHERE id = ? AND household_id = ?')
+        .bind(id, hhId)
+        .first();
+      if (existing) {
+        await assertDependentTxOwnershipD1(hhId, existing.txId, scope.memberId);
+      }
+    }
     await db
       .prepare('DELETE FROM receipts WHERE id = ? AND household_id = ?')
-      .bind(id, householdId || 'default')
+      .bind(id, hhId)
       .run();
   }
 
@@ -2665,7 +2847,9 @@ export function createD1Store(db) {
     }
     const tokenHash = await sha256Hex(rawToken);
     const upd = await db
-      .prepare('UPDATE sessions SET household_id = ? WHERE token_hash = ? AND user_id = ?')
+      .prepare(
+        `UPDATE sessions SET household_id = ?, role = 'advisor' WHERE token_hash = ? AND user_id = ?`
+      )
       .bind(targetHouseholdId, tokenHash, advisorUserId)
       .run();
     if (!upd?.meta?.changes) return { ok: false, error: 'SESSION_NOT_FOUND' };
@@ -2673,7 +2857,7 @@ export function createD1Store(db) {
     return updated ? { ok: true, session: updated } : { ok: false, error: 'SESSION_NOT_FOUND' };
   }
 
-  async function acceptInvite({ code, user, rawToken }) {
+  async function acceptInvite({ code, user }) {
     const cleanCode = String(code || '').trim();
     if (!cleanCode) return { ok: false, error: 'INVALID_OR_EXPIRED_INVITE' };
     const inv = await getInviteByCode(cleanCode);
@@ -2697,20 +2881,20 @@ export function createD1Store(db) {
       advisorName: user.name,
       grantedByUserId: inv.createdByUserId ?? null,
     });
-    if (rawToken) {
-      const tokenHash = await sha256Hex(rawToken);
-      await db
-        .prepare('UPDATE sessions SET household_id = ? WHERE token_hash = ? AND user_id = ?')
-        .bind(inv.householdId, tokenHash, user.userId)
-        .run();
-    }
-    const updatedSession = rawToken ? await getSessionByToken(rawToken) : null;
+    // Always mint a brand-new read-only 'advisor' session for the target household;
+    // never mutate the caller's existing home-household session (prevents admin privilege escalation).
+    const minted = await createSession({
+      userId: user.userId,
+      householdId: inv.householdId,
+      role: 'advisor',
+    });
+    const newSession = await getSessionByToken(minted.token);
     return {
       ok: true,
       grant,
       householdId: inv.householdId,
       householdName: inv.householdName,
-      session: updatedSession,
+      session: newSession ? { ...newSession, token: minted.token } : null,
     };
   }
 

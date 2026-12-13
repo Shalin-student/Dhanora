@@ -885,10 +885,15 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     if (!authSession) return;
     if (!isHydratedRef.current && hasIndexedDb()) return;
     const hhId = authSession.householdId || (authSession.isDemo ? DEMO_HOUSEHOLD_ID : 'default');
+    let saveTimer: number | undefined;
     if (suppressNextRepoSaveRef.current) {
       suppressNextRepoSaveRef.current = false;
-    } else {
+    } else if (import.meta.env.MODE === 'test') {
       void saveAppStateToRepo(state, hhId).catch(() => {});
+    } else {
+      saveTimer = window.setTimeout(() => {
+        void saveAppStateToRepo(stateRef.current, hhId).catch(() => {});
+      }, 250);
     }
 
     if (sync.suppressNextPushRef.current) {
@@ -915,7 +920,10 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       void sync.syncNow(false);
     }, 500);
 
-    return () => window.clearTimeout(timer);
+    return () => {
+      if (saveTimer !== undefined) window.clearTimeout(saveTimer);
+      window.clearTimeout(timer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authSession, state]);
 
@@ -937,6 +945,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const pathname = window.location.pathname || '/';
       const isPrivateRoute =
         Boolean(authSession) ||
+        router.routeState !== 'ok' ||
         pathname.startsWith('/app') ||
         pathname === '/signin' ||
         pathname === '/signup';
@@ -954,7 +963,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         canonicalLink.rel = 'canonical';
         document.head.appendChild(canonicalLink);
       }
-      const cleanPath = pathname.startsWith('/app') ? '/' : pathname;
+      const cleanPath =
+        pathname.startsWith('/app') || router.routeState !== 'ok' ? '/' : pathname;
       canonicalLink.href = `${window.location.origin}${cleanPath}`;
     }
 
@@ -965,7 +975,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     } catch {
       // ignore
     }
-  }, [state.settings.theme, state.settings.language, authSession, router.activeView]);
+  }, [state.settings.theme, state.settings.language, authSession, router.activeView, router.routeState]);
 
   const value: FinanceContextValue = {
     state,
