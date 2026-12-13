@@ -53,13 +53,18 @@ jobs:
       - name: Encrypt production dump & scrub plaintext financial data before artifact upload
         env:
           BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           if [ "${{ steps.d1_export.outputs.has_d1_dump }}" = "true" ]; then
             if [ -n "$BACKUP_ENCRYPTION_PASSPHRASE" ]; then
               gzip -c ./backup-artifacts/d1-export.sql | openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:BACKUP_ENCRYPTION_PASSPHRASE -out ./backup-artifacts/d1-export.sql.gz.enc
               echo "Encrypted production D1 dump to d1-export.sql.gz.enc"
+            elif [ "$EVENT_NAME" = "schedule" ]; then
+              rm -f ./backup-artifacts/*.sql ./backup-artifacts/*.sqlite ./backup-artifacts/*.db
+              echo "::error::BACKUP_ENCRYPTION_PASSPHRASE is missing on scheduled nightly backup; refusing to pass without storing an encrypted backup."
+              exit 1
             else
-              echo "::warning::BACKUP_ENCRYPTION_PASSPHRASE not configured; skipping encrypted dump upload and retaining verification manifest only."
+              echo "::warning::BACKUP_ENCRYPTION_PASSPHRASE not configured on manual dispatch; skipping encrypted dump upload and retaining verification manifest only."
             fi
             rm -f ./backup-artifacts/*.sql ./backup-artifacts/*.sqlite ./backup-artifacts/*.db
           fi

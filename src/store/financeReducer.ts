@@ -189,13 +189,19 @@ export function financeReducer(state: AppState, action: FinanceAction): AppState
       };
     }
 
-    case 'IMPORT_TRANSACTIONS':
+    case 'IMPORT_TRANSACTIONS': {
+      const stamp = new Date().toISOString();
       return {
         ...state,
-        transactions: [...action.payload, ...state.transactions],
+        transactions: [
+          ...action.payload.map((tx) => ({ ...tx, updatedAt: tx.updatedAt ?? stamp })),
+          ...state.transactions,
+        ],
       };
+    }
 
-    case 'ATTACH_RECEIPT_META':
+    case 'ATTACH_RECEIPT_META': {
+      const stamp = new Date().toISOString();
       return {
         ...state,
         transactions: state.transactions.map((tx) =>
@@ -205,12 +211,15 @@ export function financeReducer(state: AppState, action: FinanceAction): AppState
                 receiptId: action.receiptId,
                 receiptName: action.receiptName,
                 receiptSizeBytes: action.receiptSizeBytes,
+                updatedAt: stamp,
               }
             : tx
         ),
       };
+    }
 
-    case 'REMOVE_RECEIPT_META':
+    case 'REMOVE_RECEIPT_META': {
+      const stamp = new Date().toISOString();
       return {
         ...state,
         transactions: state.transactions.map((tx) =>
@@ -220,10 +229,12 @@ export function financeReducer(state: AppState, action: FinanceAction): AppState
                 receiptId: undefined,
                 receiptName: undefined,
                 receiptSizeBytes: undefined,
+                updatedAt: stamp,
               }
             : tx
         ),
       };
+    }
 
     case 'SETTLE_MEMBER_SPLIT': {
       const nowIso = new Date().toISOString();
@@ -243,6 +254,7 @@ export function financeReducer(state: AppState, action: FinanceAction): AppState
     }
 
     case 'SETTLE_MEMBER_PAIR_IOUS': {
+      const stamp = new Date().toISOString();
       const updated = state.transactions.map((tx) => {
         if (tx.type !== 'expense' || !tx.memberSplits) return tx;
         const isPairPayer =
@@ -252,6 +264,7 @@ export function financeReducer(state: AppState, action: FinanceAction): AppState
           tx.memberId === action.fromMemberId ? action.toMemberId : action.fromMemberId;
         return {
           ...tx,
+          updatedAt: stamp,
           memberSplits: tx.memberSplits.map((sp) =>
             sp.memberId === otherId ? { ...sp, settled: true } : sp
           ),
@@ -259,27 +272,53 @@ export function financeReducer(state: AppState, action: FinanceAction): AppState
       });
       return {
         ...state,
-        transactions: action.settlementTx ? [action.settlementTx, ...updated] : updated,
+        transactions: action.settlementTx
+          ? [{ ...action.settlementTx, updatedAt: stamp }, ...updated]
+          : updated,
       };
     }
 
     case 'UPSERT_MEMBER':
-      return { ...state, members: upsertById(state.members, action.payload) };
+      return {
+        ...state,
+        members: upsertById(state.members, {
+          ...action.payload,
+          updatedAt: new Date().toISOString(),
+        }),
+      };
     case 'DELETE_MEMBER':
       return { ...state, members: deleteById(state.members, action.id) };
 
     case 'UPSERT_ACCOUNT':
-      return { ...state, accounts: upsertById(state.accounts, action.payload) };
+      return {
+        ...state,
+        accounts: upsertById(state.accounts, {
+          ...action.payload,
+          updatedAt: new Date().toISOString(),
+        }),
+      };
     case 'DELETE_ACCOUNT':
       return { ...state, accounts: deleteById(state.accounts, action.id) };
 
     case 'UPSERT_CATEGORY':
-      return { ...state, categories: upsertById(state.categories, action.payload) };
+      return {
+        ...state,
+        categories: upsertById(state.categories, {
+          ...action.payload,
+          updatedAt: new Date().toISOString(),
+        }),
+      };
     case 'DELETE_CATEGORY':
       return { ...state, categories: deleteById(state.categories, action.id) };
 
     case 'UPSERT_RECURRING':
-      return { ...state, recurring: upsertById(state.recurring, action.payload) };
+      return {
+        ...state,
+        recurring: upsertById(state.recurring, {
+          ...action.payload,
+          updatedAt: new Date().toISOString(),
+        }),
+      };
     case 'DELETE_RECURRING':
       return { ...state, recurring: deleteById(state.recurring, action.id) };
 
@@ -309,6 +348,7 @@ export function financeReducer(state: AppState, action: FinanceAction): AppState
         status: 'cleared',
         recurringId: rule.id,
         createdAt: action.createdAt,
+        updatedAt: action.createdAt,
       };
       return {
         ...state,
@@ -319,6 +359,7 @@ export function financeReducer(state: AppState, action: FinanceAction): AppState
                 ...r,
                 lastPostedDate: r.nextDueDate,
                 nextDueDate: advanceDateByFrequency(r.nextDueDate, r.frequency),
+                updatedAt: action.createdAt,
               }
             : r
         ),
@@ -326,7 +367,10 @@ export function financeReducer(state: AppState, action: FinanceAction): AppState
     }
 
     case 'UPSERT_GOAL':
-      return { ...state, goals: upsertById(state.goals, action.payload) };
+      return {
+        ...state,
+        goals: upsertById(state.goals, { ...action.payload, updatedAt: new Date().toISOString() }),
+      };
     case 'DELETE_GOAL':
       return { ...state, goals: deleteById(state.goals, action.id) };
 
@@ -352,20 +396,28 @@ export function financeReducer(state: AppState, action: FinanceAction): AppState
         note: `Contribution toward ${goal.name}`,
         status: 'cleared',
         createdAt: action.createdAt,
+        updatedAt: action.createdAt,
       };
       return {
         ...state,
         transactions: [newTx, ...state.transactions],
         goals: state.goals.map((g) =>
           g.id === action.goalId
-            ? { ...g, currentAmount: Number((g.currentAmount + action.amount).toFixed(2)) }
+            ? {
+                ...g,
+                currentAmount: Number((g.currentAmount + action.amount).toFixed(2)),
+                updatedAt: action.createdAt,
+              }
             : g
         ),
       };
     }
 
     case 'UPSERT_DEBT':
-      return { ...state, debts: upsertById(state.debts, action.payload) };
+      return {
+        ...state,
+        debts: upsertById(state.debts, { ...action.payload, updatedAt: new Date().toISOString() }),
+      };
     case 'DELETE_DEBT':
       return { ...state, debts: deleteById(state.debts, action.id) };
 
@@ -387,6 +439,7 @@ export function financeReducer(state: AppState, action: FinanceAction): AppState
         note: `Payment to ${debt.lender}`,
         status: 'cleared',
         createdAt: action.createdAt,
+        updatedAt: action.createdAt,
       };
       return {
         ...state,
@@ -396,6 +449,7 @@ export function financeReducer(state: AppState, action: FinanceAction): AppState
             ? {
                 ...d,
                 currentBalance: Math.max(0, Number((d.currentBalance - action.amount).toFixed(2))),
+                updatedAt: action.createdAt,
               }
             : d
         ),
@@ -444,14 +498,23 @@ export function financeReducer(state: AppState, action: FinanceAction): AppState
     }
 
     case 'UPSERT_RULE':
-      return { ...state, rules: upsertById(state.rules ?? [], action.payload) };
+      return {
+        ...state,
+        rules: upsertById(state.rules ?? [], {
+          ...action.payload,
+          updatedAt: new Date().toISOString(),
+        }),
+      };
     case 'DELETE_RULE':
       return { ...state, rules: deleteById(state.rules ?? [], action.id) };
 
     case 'UPSERT_INVESTMENT':
       return {
         ...state,
-        investments: upsertById(state.investments ?? [], action.payload),
+        investments: upsertById(state.investments ?? [], {
+          ...action.payload,
+          updatedAt: new Date().toISOString(),
+        }),
       };
     case 'DELETE_INVESTMENT':
       return {
@@ -460,7 +523,13 @@ export function financeReducer(state: AppState, action: FinanceAction): AppState
       };
 
     case 'UPSERT_SIP':
-      return { ...state, sips: upsertById(state.sips ?? [], action.payload) };
+      return {
+        ...state,
+        sips: upsertById(state.sips ?? [], {
+          ...action.payload,
+          updatedAt: new Date().toISOString(),
+        }),
+      };
     case 'DELETE_SIP':
       return { ...state, sips: deleteById(state.sips ?? [], action.id) };
 
@@ -492,6 +561,7 @@ export function financeReducer(state: AppState, action: FinanceAction): AppState
         note: `Systematic Investment Plan installment`,
         status: 'cleared',
         createdAt: action.createdAt,
+        updatedAt: action.createdAt,
       };
       const nextInvestments = (state.investments ?? []).map((inv) => {
         if (inv.id !== sip.holdingId || inv.currentPricePerUnit <= 0) return inv;
@@ -504,6 +574,7 @@ export function financeReducer(state: AppState, action: FinanceAction): AppState
           ...inv,
           units: nextUnits,
           avgCostPerUnit: nextAvgCost,
+          updatedAt: action.createdAt,
         };
       });
       return {
@@ -511,17 +582,28 @@ export function financeReducer(state: AppState, action: FinanceAction): AppState
         transactions: [sipTx, ...state.transactions],
         investments: nextInvestments,
         sips: (state.sips ?? []).map((s) =>
-          s.id === action.sipId ? { ...s, lastInvestedDate: action.date || todayISO() } : s
+          s.id === action.sipId
+            ? { ...s, lastInvestedDate: action.date || todayISO(), updatedAt: action.createdAt }
+            : s
         ),
       };
     }
 
     case 'UPSERT_POLICY':
-      return { ...state, policies: upsertById(state.policies ?? [], action.payload) };
+      return {
+        ...state,
+        policies: upsertById(state.policies ?? [], {
+          ...action.payload,
+          updatedAt: new Date().toISOString(),
+        }),
+      };
     case 'DELETE_POLICY':
       return { ...state, policies: deleteById(state.policies ?? [], action.id) };
     case 'UPDATE_EMERGENCY_INFO':
-      return { ...state, emergencyInfo: action.payload };
+      return {
+        ...state,
+        emergencyInfo: { ...action.payload, updatedAt: new Date().toISOString() },
+      };
 
     case 'APPLY_RULES_TO_EXISTING': {
       const { transactions } = applyRulesToTransactions(state.transactions, state.rules ?? []);

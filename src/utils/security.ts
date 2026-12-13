@@ -95,6 +95,80 @@ function sha256Fallback(message: string): string {
   return bytesToHex(out);
 }
 
+export const OFFLINE_PBKDF2_ITERATIONS = 210_000;
+
+function timingSafeHexEqual(a: string, b: string): boolean {
+  if (!a || !b || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+/**
+ * Derives a hardened PBKDF2-HMAC-SHA256 password hash (210,000 iterations by default)
+ * using WebCrypto SubtleCrypto for client/offline credentials.
+ */
+export async function hashPasswordPbkdf2(
+  password: string,
+  salt: string,
+  iterations = OFFLINE_PBKDF2_ITERATIONS
+): Promise<string> {
+  if (
+    typeof globalThis.crypto?.subtle?.importKey === 'function' &&
+    typeof globalThis.crypto?.subtle?.deriveBits === 'function'
+  ) {
+    const enc = new TextEncoder();
+    const baseKey = await globalThis.crypto.subtle.importKey(
+      'raw',
+      enc.encode(password),
+      { name: 'PBKDF2' },
+      false,
+      ['deriveBits']
+    );
+    const derived = await globalThis.crypto.subtle.deriveBits(
+      {
+        name: 'PBKDF2',
+        salt: enc.encode(salt),
+        iterations,
+        hash: 'SHA-256',
+      },
+      baseKey,
+      256
+    );
+    return `pbkdf2$${iterations}$${bytesToHex(new Uint8Array(derived))}`;
+  }
+  // Fallback only when SubtleCrypto is unavailable in non-HTTPS contexts
+  return `sha256$${sha256Fallback(`${salt}:${password}`)}`;
+}
+
+export async function verifyPasswordHash(
+  password: string,
+  salt: string,
+  storedHash: string
+): Promise<{ valid: boolean; needsUpgrade: boolean }> {
+  if (!storedHash || !salt) return { valid: false, needsUpgrade: false };
+  if (storedHash.startsWith('pbkdf2$')) {
+    const parts = storedHash.split('$');
+    const iter = Number(parts[1]);
+    const expectedHex = parts[2] || '';
+    if (!Number.isFinite(iter) || iter < 10_000 || !expectedHex) {
+      return { valid: false, needsUpgrade: false };
+    }
+    const derived = await hashPasswordPbkdf2(password, salt, iter);
+    const actualHex = derived.split('$')[2] || '';
+    return {
+      valid: timingSafeHexEqual(actualHex, expectedHex),
+      needsUpgrade: iter < OFFLINE_PBKDF2_ITERATIONS,
+    };
+  }
+  const legacyExpected = storedHash.startsWith('sha256$') ? storedHash.slice(7) : storedHash;
+  const legacyActual = await hashPin(password, salt);
+  const valid = timingSafeHexEqual(legacyActual, legacyExpected);
+  return { valid, needsUpgrade: valid };
+}
+
 export async function hashPin(pin: string, salt: string): Promise<string> {
   const payload = `${salt}:${pin}`;
   if (typeof globalThis.crypto?.subtle?.digest === 'function') {

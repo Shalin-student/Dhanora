@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 export { onRequest } from '../../functions/api/[[path]].js';
+export { onRequest as pagesMiddleware } from '../../functions/_middleware.js';
 export { computeHmacHexWeb } from '../../server/edge/billingCore.mjs';
 
 export function createLegacyPreOAuthSqliteFile() {
@@ -113,32 +114,39 @@ export function createMockD1Database() {
     }
   }
 
+  let txQueue = Promise.resolve();
+
   return {
     prepare(sql) {
       return new MockPreparedStatement(sql);
     },
-    async batch(statements) {
-      sqlite.exec('BEGIN IMMEDIATE');
-      try {
-        const out = [];
-        for (const s of statements) {
-          const upper = s.sql.trim().toUpperCase();
-          if (upper.startsWith('SELECT')) {
-            out.push(await s.all());
-          } else {
-            out.push(await s.run());
-          }
-        }
-        sqlite.exec('COMMIT');
-        return out;
-      } catch (err) {
+    batch(statements) {
+      const runBatch = async () => {
+        sqlite.exec('BEGIN IMMEDIATE');
         try {
-          sqlite.exec('ROLLBACK');
-        } catch {
-          // ignore
+          const out = [];
+          for (const s of statements) {
+            const upper = s.sql.trim().toUpperCase();
+            if (upper.startsWith('SELECT')) {
+              out.push(await s.all());
+            } else {
+              out.push(await s.run());
+            }
+          }
+          sqlite.exec('COMMIT');
+          return out;
+        } catch (err) {
+          try {
+            sqlite.exec('ROLLBACK');
+          } catch {
+            // ignore
+          }
+          throw err;
         }
-        throw err;
-      }
+      };
+      const next = txQueue.then(runBatch, runBatch);
+      txQueue = next.catch(() => {});
+      return next;
     },
     async exec(sql) {
       sqlite.exec(sql);

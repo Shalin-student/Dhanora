@@ -23,4 +23,9 @@ export function onRequest(context: {
   request: Request;
   env: Record<string, unknown>;
 }): Promise<Response>;
+export function pagesMiddleware(context: {
+  request: Request;
+  env: Record<string, unknown>;
+  next: () => Promise<Response>;
+}): Promise<Response>;
 export function computeHmacHexWeb(payload: string, secret: string): Promise<string>;

@@ -373,6 +373,12 @@ const MIGRATION5_STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS idx_lent_hh_rev ON ledger_entities (household_id, revision)`,
 ];
 
+const SYNC_CAS_GUARD_DDL = `CREATE TABLE IF NOT EXISTS sync_cas_guard (
+  ok INTEGER NOT NULL CHECK (ok = 1)
+)`;
+
+const MAX_ATOMIC_BATCH_STATEMENTS = 200;
+
 const initializedDbs = new WeakMap();
 
 export async function ensureD1Schema(db, options = {}) {
@@ -483,6 +489,9 @@ export async function ensureD1Schema(db, options = {}) {
             .bind(stamp),
         ]);
       }
+
+      // Ensure atomic CAS guard table exists on both fresh and already-migrated v5 databases
+      await db.prepare(SYNC_CAS_GUARD_DDL).run();
     })().catch((err) => {
       initializedDbs.delete(db);
       throw err;
@@ -1545,88 +1554,192 @@ export function createD1Store(db) {
       .bind(hhId, r.entityKind, r.id, r.sortIndex, r.ownerId, r.dataJson, revision, now, null);
   }
 
-  async function writeNormalizedRowsD1(hhId, normalized, revision, now, includeMetaUpsert = false, actor = null) {
-    const { meta, accounts, categories, budgets, goals, transactions, entities } = normalized;
+  function buildCasGuardStatements(hhId, hasExistingMeta, expectedRevision) {
+    const guardStmt = !hasExistingMeta
+      ? db
+          .prepare(
+            `INSERT INTO sync_cas_guard (ok)
+             SELECT CASE WHEN NOT EXISTS (
+               SELECT 1 FROM household_meta WHERE household_id = ?
+             ) THEN 1 ELSE 0 END`
+          )
+          .bind(hhId)
+      : db
+          .prepare(
+            `INSERT INTO sync_cas_guard (ok)
+             SELECT CASE WHEN EXISTS (
+               SELECT 1 FROM household_meta WHERE household_id = ? AND revision = ?
+             ) THEN 1 ELSE 0 END`
+          )
+          .bind(hhId, expectedRevision);
+    return [guardStmt, db.prepare('DELETE FROM sync_cas_guard')];
+  }
+
+  function isCasConstraintError(err) {
+    const msg = String(err?.message || '').toLowerCase();
+    return (
+      msg.includes('constraint') &&
+      (msg.includes('sync_cas_guard') || msg.includes('ok = 1') || msg.includes('check'))
+    );
+  }
+
+  async function buildDiffNormalizedStatementsD1(hhId, normalized, revision, now) {
+    const { accounts, categories, budgets, goals, transactions, entities } = normalized;
     const statements = [];
 
-    if (includeMetaUpsert) {
-      statements.push(
-        db
-          .prepare(
-            `INSERT INTO household_meta (
-               household_id, version, revision, settings_json, emergency_json, extra_json,
-               updated_at, updated_by_member_id, updated_by_name
-             )
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-             ON CONFLICT(household_id) DO UPDATE SET
-               version = excluded.version,
-               revision = excluded.revision,
-               settings_json = excluded.settings_json,
-               emergency_json = excluded.emergency_json,
-               extra_json = excluded.extra_json,
-               updated_at = excluded.updated_at,
-               updated_by_member_id = excluded.updated_by_member_id,
-               updated_by_name = excluded.updated_by_name`
-          )
-          .bind(
-            hhId,
-            meta.version,
-            revision,
-            meta.settingsJson,
-            meta.emergencyJson,
-            meta.extraJson,
-            now,
-            actor?.memberId ?? null,
-            actor?.memberName ?? null
-          )
-      );
-    }
-
-    const collectTombstones = async (table, idCol, keepIds, extraWhere = '', extraBinds = []) => {
-      const res = await db
+    // Fetch existing active rows in one single batch so unchanged rows are NEVER rewritten
+    const [accRes, catRes, budRes, goalRes, txRes, entRes] = await db.batch([
+      db
         .prepare(
-          `SELECT ${idCol} AS itemId FROM ${table} WHERE household_id = ? AND deleted_at IS NULL ${extraWhere}`
+          'SELECT id, sort_index AS sortIndex, data_json AS dataJson FROM ledger_accounts WHERE household_id = ? AND deleted_at IS NULL'
         )
-        .bind(hhId, ...extraBinds)
-        .all();
-      const keep = new Set(keepIds);
-      for (const r of res?.results ?? []) {
-        if (!keep.has(String(r.itemId))) {
+        .bind(hhId),
+      db
+        .prepare(
+          'SELECT id, sort_index AS sortIndex, data_json AS dataJson FROM ledger_categories WHERE household_id = ? AND deleted_at IS NULL'
+        )
+        .bind(hhId),
+      db
+        .prepare(
+          'SELECT category_id AS id, limit_minor AS limitMinor, rollover, data_json AS dataJson FROM ledger_budgets WHERE household_id = ? AND deleted_at IS NULL'
+        )
+        .bind(hhId),
+      db
+        .prepare(
+          'SELECT id, sort_index AS sortIndex, data_json AS dataJson FROM ledger_goals WHERE household_id = ? AND deleted_at IS NULL'
+        )
+        .bind(hhId),
+      db
+        .prepare(
+          'SELECT id, sort_index AS sortIndex, data_json AS dataJson FROM ledger_transactions WHERE household_id = ? AND deleted_at IS NULL'
+        )
+        .bind(hhId),
+      db
+        .prepare(
+          'SELECT entity_kind AS entityKind, id, sort_index AS sortIndex, data_json AS dataJson FROM ledger_entities WHERE household_id = ? AND deleted_at IS NULL'
+        )
+        .bind(hhId),
+    ]);
+
+    const diffSimpleTable = (existingRows, incomingRows, table, idCol, buildUpsert) => {
+      const existingById = new Map();
+      for (const r of existingRows ?? []) {
+        existingById.set(String(r.id), r);
+      }
+      const keepIds = new Set();
+      for (const r of incomingRows) {
+        const key = String(idCol === 'category_id' ? r.categoryId : r.id);
+        keepIds.add(key);
+        const prev = existingById.get(key);
+        const unchanged =
+          prev &&
+          prev.dataJson === r.dataJson &&
+          (idCol === 'category_id'
+            ? Number(prev.limitMinor ?? -1) === Number(r.limitMinor ?? -1) &&
+              Number(prev.rollover ?? 0) === Number(r.rollover ?? 0)
+            : Number(prev.sortIndex ?? -1) === Number(r.sortIndex ?? -1));
+        if (!unchanged) {
+          statements.push(buildUpsert(hhId, r, revision, now));
+        }
+      }
+      for (const prevId of existingById.keys()) {
+        if (!keepIds.has(prevId)) {
           statements.push(
             db
               .prepare(
-                `UPDATE ${table} SET deleted_at = ?, revision = ?, updated_at = ? WHERE household_id = ? AND ${idCol} = ? ${extraWhere}`
+                `UPDATE ${table} SET deleted_at = ?, revision = ?, updated_at = ? WHERE household_id = ? AND ${idCol} = ?`
               )
-              .bind(now, revision, now, hhId, r.itemId, ...extraBinds)
+              .bind(now, revision, now, hhId, prevId)
           );
         }
       }
     };
 
-    await collectTombstones('ledger_accounts', 'id', accounts.map((r) => r.id));
-    await collectTombstones('ledger_categories', 'id', categories.map((r) => r.id));
-    await collectTombstones('ledger_budgets', 'category_id', budgets.map((r) => r.categoryId));
-    await collectTombstones('ledger_goals', 'id', goals.map((r) => r.id));
-    await collectTombstones('ledger_transactions', 'id', transactions.map((r) => r.id));
-    for (const kind of ENTITY_KINDS) {
-      const subset = entities.filter((e) => e.entityKind === kind);
-      await collectTombstones(
-        'ledger_entities',
-        'id',
-        subset.map((e) => e.id),
-        'AND entity_kind = ?',
-        [kind]
-      );
+    diffSimpleTable(accRes?.results, accounts, 'ledger_accounts', 'id', buildAccountUpsertStmt);
+    diffSimpleTable(catRes?.results, categories, 'ledger_categories', 'id', buildCategoryUpsertStmt);
+    diffSimpleTable(budRes?.results, budgets, 'ledger_budgets', 'category_id', buildBudgetUpsertStmt);
+    diffSimpleTable(goalRes?.results, goals, 'ledger_goals', 'id', buildGoalUpsertStmt);
+    diffSimpleTable(txRes?.results, transactions, 'ledger_transactions', 'id', buildTxUpsertStmt);
+
+    // Diff ledger_entities keyed by (entity_kind, id)
+    const existingEntities = new Map();
+    for (const r of entRes?.results ?? []) {
+      existingEntities.set(`${r.entityKind}::${r.id}`, r);
+    }
+    const keepEntityKeys = new Set();
+    for (const r of entities) {
+      const key = `${r.entityKind}::${r.id}`;
+      keepEntityKeys.add(key);
+      const prev = existingEntities.get(key);
+      const unchanged =
+        prev &&
+        prev.dataJson === r.dataJson &&
+        Number(prev.sortIndex ?? -1) === Number(r.sortIndex ?? -1);
+      if (!unchanged) {
+        statements.push(buildEntityUpsertStmt(hhId, r, revision, now));
+      }
+    }
+    for (const [key, prev] of existingEntities.entries()) {
+      if (!keepEntityKeys.has(key)) {
+        statements.push(
+          db
+            .prepare(
+              'UPDATE ledger_entities SET deleted_at = ?, revision = ?, updated_at = ? WHERE household_id = ? AND entity_kind = ? AND id = ?'
+            )
+            .bind(now, revision, now, hhId, prev.entityKind, prev.id)
+        );
+      }
     }
 
-    for (const r of accounts) statements.push(buildAccountUpsertStmt(hhId, r, revision, now));
-    for (const r of categories) statements.push(buildCategoryUpsertStmt(hhId, r, revision, now));
-    for (const r of budgets) statements.push(buildBudgetUpsertStmt(hhId, r, revision, now));
-    for (const r of goals) statements.push(buildGoalUpsertStmt(hhId, r, revision, now));
-    for (const r of transactions) statements.push(buildTxUpsertStmt(hhId, r, revision, now));
-    for (const r of entities) statements.push(buildEntityUpsertStmt(hhId, r, revision, now));
+    return statements;
+  }
 
-    await runBatchChunked(db, statements, 200);
+  async function writeNormalizedRowsD1(hhId, normalized, revision, now, includeMetaUpsert = false, actor = null) {
+    const { meta } = normalized;
+    const rowStatements = await buildDiffNormalizedStatementsD1(hhId, normalized, revision, now);
+    const metaStatements = includeMetaUpsert
+      ? [
+          db
+            .prepare(
+              `INSERT INTO household_meta (
+                 household_id, version, revision, settings_json, emergency_json, extra_json,
+                 updated_at, updated_by_member_id, updated_by_name
+               )
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT(household_id) DO UPDATE SET
+                 version = excluded.version,
+                 revision = excluded.revision,
+                 settings_json = excluded.settings_json,
+                 emergency_json = excluded.emergency_json,
+                 extra_json = excluded.extra_json,
+                 updated_at = excluded.updated_at,
+                 updated_by_member_id = excluded.updated_by_member_id,
+                 updated_by_name = excluded.updated_by_name`
+            )
+            .bind(
+              hhId,
+              meta.version,
+              revision,
+              meta.settingsJson,
+              meta.emergencyJson,
+              meta.extraJson,
+              now,
+              actor?.memberId ?? null,
+              actor?.memberName ?? null
+            ),
+        ]
+      : [];
+
+    // Write rows FIRST, flip household_meta LAST (or together in one single atomic batch when <= 200 statements)
+    const combined = [...rowStatements, ...metaStatements];
+    if (combined.length <= MAX_ATOMIC_BATCH_STATEMENTS) {
+      if (combined.length > 0) await db.batch(combined);
+      return;
+    }
+    await runBatchChunked(db, rowStatements, MAX_ATOMIC_BATCH_STATEMENTS);
+    if (metaStatements.length > 0) {
+      await db.batch(metaStatements);
+    }
   }
 
   async function ensureHouseholdNormalized(hhId) {
@@ -1787,134 +1900,151 @@ export function createD1Store(db) {
     const normalized = normalizeStateToRows(cleanState, nextRevision, now);
     const { meta } = normalized;
 
-    if (force) {
-      await db
-        .prepare(
-          `INSERT INTO household_meta (
-             household_id, version, revision, settings_json, emergency_json, extra_json,
-             updated_at, updated_by_member_id, updated_by_name
-           )
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-           ON CONFLICT(household_id) DO UPDATE SET
-             version = excluded.version,
-             revision = excluded.revision,
-             settings_json = excluded.settings_json,
-             emergency_json = excluded.emergency_json,
-             extra_json = excluded.extra_json,
-             updated_at = excluded.updated_at,
-             updated_by_member_id = excluded.updated_by_member_id,
-             updated_by_name = excluded.updated_by_name`
-        )
-        .bind(
-          hhId,
-          meta.version,
-          nextRevision,
-          meta.settingsJson,
-          meta.emergencyJson,
-          meta.extraJson,
-          now,
-          actor?.memberId ?? null,
-          actor?.memberName ?? null
-        )
-        .run();
-    } else if (currentRevision === 0) {
-      const insRes = await db
-        .prepare(
-          `INSERT INTO household_meta (
-             household_id, version, revision, settings_json, emergency_json, extra_json,
-             updated_at, updated_by_member_id, updated_by_name
-           )
-           VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?)
-           ON CONFLICT(household_id) DO NOTHING`
-        )
-        .bind(
-          hhId,
-          meta.version,
-          meta.settingsJson,
-          meta.emergencyJson,
-          meta.extraJson,
-          now,
-          actor?.memberId ?? null,
-          actor?.memberName ?? null
-        )
-        .run();
-      if (!insRes?.meta?.changes) {
-        const latestSnap = await getSnapshot(hhId);
-        return {
-          conflict: true,
-          snapshot: {
-            revision: latestSnap.revision,
-            state: latestSnap.state,
-            updatedAt: latestSnap.updatedAt,
-            activity: latestSnap.activity,
-          },
-        };
-      }
-    } else {
-      const updRes = await db
-        .prepare(
-          `UPDATE household_meta
-           SET version = ?, revision = ?, settings_json = ?, emergency_json = ?, extra_json = ?,
-               updated_at = ?, updated_by_member_id = ?, updated_by_name = ?
-           WHERE household_id = ? AND revision = ?`
-        )
-        .bind(
-          meta.version,
-          nextRevision,
-          meta.settingsJson,
-          meta.emergencyJson,
-          meta.extraJson,
-          now,
-          actor?.memberId ?? null,
-          actor?.memberName ?? null,
-          hhId,
-          currentRevision
-        )
-        .run();
-      if (!updRes?.meta?.changes) {
-        const latestSnap = await getSnapshot(hhId);
-        return {
-          conflict: true,
-          snapshot: {
-            revision: latestSnap.revision,
-            state: latestSnap.state,
-            updatedAt: latestSnap.updatedAt,
-            activity: latestSnap.activity,
-          },
-        };
-      }
-    }
+    const rowStatements = await buildDiffNormalizedStatementsD1(hhId, normalized, nextRevision, now);
 
-    await writeNormalizedRowsD1(hhId, normalized, nextRevision, now, false, actor);
-
-    if (auditEntry && auditEntry.summary) {
-      const entryId = `act-${Date.now()}-${randomHex(3)}`;
-      await db.batch([
-        db
+    const metaStmt = force
+      ? db
           .prepare(
-            `INSERT INTO activity_log (id, household_id, member_id, member_name, member_avatar, action, summary, entity_type, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+            `INSERT INTO household_meta (
+               household_id, version, revision, settings_json, emergency_json, extra_json,
+               updated_at, updated_by_member_id, updated_by_name
+             )
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT(household_id) DO UPDATE SET
+               version = excluded.version,
+               revision = excluded.revision,
+               settings_json = excluded.settings_json,
+               emergency_json = excluded.emergency_json,
+               extra_json = excluded.extra_json,
+               updated_at = excluded.updated_at,
+               updated_by_member_id = excluded.updated_by_member_id,
+               updated_by_name = excluded.updated_by_name`
           )
           .bind(
-            entryId,
             hhId,
-            actor?.memberId ?? 'm-shared',
-            actor?.memberName ?? 'Household',
-            actor?.memberAvatar ?? '🏡',
-            auditEntry.action ?? 'update',
-            auditEntry.summary,
-            auditEntry.entityType ?? 'sync',
-            now
-          ),
-        db
-          .prepare(
-            `DELETE FROM activity_log
-             WHERE household_id = ? AND id NOT IN (
-               SELECT id FROM activity_log WHERE household_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 250
-             )`
+            meta.version,
+            nextRevision,
+            meta.settingsJson,
+            meta.emergencyJson,
+            meta.extraJson,
+            now,
+            actor?.memberId ?? null,
+            actor?.memberName ?? null
           )
-          .bind(hhId, hhId),
-      ]);
+      : !currentMeta
+        ? db
+            .prepare(
+              `INSERT INTO household_meta (
+                 household_id, version, revision, settings_json, emergency_json, extra_json,
+                 updated_at, updated_by_member_id, updated_by_name
+               )
+               VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?)`
+            )
+            .bind(
+              hhId,
+              meta.version,
+              meta.settingsJson,
+              meta.emergencyJson,
+              meta.extraJson,
+              now,
+              actor?.memberId ?? null,
+              actor?.memberName ?? null
+            )
+        : db
+            .prepare(
+              `UPDATE household_meta
+               SET version = ?, revision = ?, settings_json = ?, emergency_json = ?, extra_json = ?,
+                   updated_at = ?, updated_by_member_id = ?, updated_by_name = ?
+               WHERE household_id = ? AND revision = ?`
+            )
+            .bind(
+              meta.version,
+              nextRevision,
+              meta.settingsJson,
+              meta.emergencyJson,
+              meta.extraJson,
+              now,
+              actor?.memberId ?? null,
+              actor?.memberName ?? null,
+              hhId,
+              currentRevision
+            );
+
+    const auditStatements =
+      auditEntry && auditEntry.summary
+        ? [
+            db
+              .prepare(
+                `INSERT INTO activity_log (id, household_id, member_id, member_name, member_avatar, action, summary, entity_type, created_at)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+              )
+              .bind(
+                `act-${Date.now()}-${randomHex(3)}`,
+                hhId,
+                actor?.memberId ?? 'm-shared',
+                actor?.memberName ?? 'Household',
+                actor?.memberAvatar ?? '🏡',
+                auditEntry.action ?? 'update',
+                auditEntry.summary,
+                auditEntry.entityType ?? 'sync',
+                now
+              ),
+            db
+              .prepare(
+                `DELETE FROM activity_log
+                 WHERE household_id = ? AND id NOT IN (
+                   SELECT id FROM activity_log WHERE household_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 250
+                 )`
+              )
+              .bind(hhId, hhId),
+          ]
+        : [];
+
+    const casGuard = force ? [] : buildCasGuardStatements(hhId, Boolean(currentMeta), currentRevision);
+    const singleAtomicBatch = [...casGuard, ...rowStatements, metaStmt, ...auditStatements];
+
+    if (singleAtomicBatch.length <= MAX_ATOMIC_BATCH_STATEMENTS) {
+      try {
+        await db.batch(singleAtomicBatch);
+      } catch (err) {
+        if (!force && isCasConstraintError(err)) {
+          const latestSnap = await getSnapshot(hhId);
+          return {
+            conflict: true,
+            snapshot: {
+              revision: latestSnap.revision,
+              state: latestSnap.state,
+              updatedAt: latestSnap.updatedAt,
+              activity: latestSnap.activity,
+            },
+          };
+        }
+        throw err;
+      }
+    } else if (!force && currentRevision > 0) {
+      // Never split a concurrent non-initial snapshot across multiple transactions; reject with 413 so client uses chunked delta sync
+      throw Object.assign(new Error('SNAPSHOT_TOO_LARGE_FOR_ATOMIC_BATCH'), { statusCode: 413 });
+    } else {
+      // Initial seed or explicit force overwrite (>200 rows): stage rows FIRST and flip household_meta LAST with CAS guard
+      await runBatchChunked(db, rowStatements, MAX_ATOMIC_BATCH_STATEMENTS);
+      const finalCommitBatch = [...casGuard, metaStmt, ...auditStatements];
+      try {
+        await db.batch(finalCommitBatch);
+      } catch (err) {
+        if (!force && isCasConstraintError(err)) {
+          const latestSnap = await getSnapshot(hhId);
+          return {
+            conflict: true,
+            snapshot: {
+              revision: latestSnap.revision,
+              state: latestSnap.state,
+              updatedAt: latestSnap.updatedAt,
+              activity: latestSnap.activity,
+            },
+          };
+        }
+        throw err;
+      }
     }
 
     return {
@@ -2089,26 +2219,25 @@ export function createD1Store(db) {
       }
     }
 
-    for (let attempt = 0; attempt < 2; attempt += 1) {
-      const currentMeta = await ensureHouseholdNormalized(hhId);
-      const currentRevision = currentMeta ? Number(currentMeta.revision) : 0;
-      const nextRevision = currentRevision + 1;
-      const conflicts = [];
-      const writeStatements = [];
-      let appliedCount = 0;
+    const currentMeta = await ensureHouseholdNormalized(hhId);
+    const currentRevision = currentMeta ? Number(currentMeta.revision) : 0;
+    const nextRevision = currentRevision + 1;
+    const conflicts = [];
+    const writeStatements = [];
+    let appliedCount = 0;
 
-      const serverChanges =
-        baseRev > 0 && currentRevision > baseRev
-          ? await queryChangesBetweenD1(hhId, baseRev, currentRevision)
-          : {
-              sinceRevision: baseRev,
-              revision: currentRevision,
-              updatedAt: currentMeta?.updatedAt ?? null,
-              upserts: {},
-              deletes: {},
-            };
+    const serverChanges =
+      baseRev > 0 && currentRevision > baseRev
+        ? await queryChangesBetweenD1(hhId, baseRev, currentRevision)
+        : {
+            sinceRevision: baseRev,
+            revision: currentRevision,
+            updatedAt: currentMeta?.updatedAt ?? null,
+            upserts: {},
+            deletes: {},
+          };
 
-      const processCol = async (col, isEntityKind = false) => {
+    const processCol = async (col, isEntityKind = false) => {
         const colUpserts = Array.isArray(upserts[col]) ? upserts[col] : [];
         const colDeletes = Array.isArray(deletes[col]) ? deletes[col] : [];
         if (colUpserts.length === 0 && colDeletes.length === 0) return;
@@ -2277,94 +2406,104 @@ export function createD1Store(db) {
       }
 
       const effectiveRevision = appliedCount > 0 ? nextRevision : currentRevision;
-      if (appliedCount > 0 || !currentMeta) {
-        // Atomic Compare-And-Swap on household_meta.revision prevents concurrent D1 pushes from claiming the same revision
-        const claimRes = !currentMeta
-          ? await db
-              .prepare(
-                `INSERT INTO household_meta (
-                   household_id, version, revision, settings_json, emergency_json, extra_json,
-                   updated_at, updated_by_member_id, updated_by_name
-                 )
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                 ON CONFLICT(household_id) DO NOTHING`
-              )
-              .bind(
-                hhId,
-                3,
-                effectiveRevision,
-                nextSettingsJson,
-                nextEmergencyJson,
-                JSON.stringify({ aliasFlags: {}, passthrough: {} }),
-                now,
-                actor?.memberId ?? null,
-                actor?.memberName ?? null
-              )
-              .run()
-          : await db
-              .prepare(
-                `UPDATE household_meta SET
-                   version = ?,
-                   revision = ?,
-                   settings_json = ?,
-                   emergency_json = ?,
-                   extra_json = ?,
-                   updated_at = ?,
-                   updated_by_member_id = ?,
-                   updated_by_name = ?
-                 WHERE household_id = ? AND revision = ?`
-              )
-              .bind(
-                currentMeta.version ?? 3,
-                effectiveRevision,
-                nextSettingsJson,
-                nextEmergencyJson,
-                currentMeta.extraJson ?? JSON.stringify({ aliasFlags: {}, passthrough: {} }),
-                now,
-                actor?.memberId ?? currentMeta.updatedByMemberId ?? null,
-                actor?.memberName ?? currentMeta.updatedByName ?? null,
-                hhId,
-                currentRevision
-              )
-              .run();
+      const metaStatements =
+        appliedCount > 0 || !currentMeta
+          ? [
+              !currentMeta
+                ? db
+                    .prepare(
+                      `INSERT INTO household_meta (
+                         household_id, version, revision, settings_json, emergency_json, extra_json,
+                         updated_at, updated_by_member_id, updated_by_name
+                       )
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+                    )
+                    .bind(
+                      hhId,
+                      3,
+                      effectiveRevision,
+                      nextSettingsJson,
+                      nextEmergencyJson,
+                      JSON.stringify({ aliasFlags: {}, passthrough: {} }),
+                      now,
+                      actor?.memberId ?? null,
+                      actor?.memberName ?? null
+                    )
+                : db
+                    .prepare(
+                      `UPDATE household_meta SET
+                         version = ?,
+                         revision = ?,
+                         settings_json = ?,
+                         emergency_json = ?,
+                         extra_json = ?,
+                         updated_at = ?,
+                         updated_by_member_id = ?,
+                         updated_by_name = ?
+                       WHERE household_id = ? AND revision = ?`
+                    )
+                    .bind(
+                      currentMeta.version ?? 3,
+                      effectiveRevision,
+                      nextSettingsJson,
+                      nextEmergencyJson,
+                      currentMeta.extraJson ?? JSON.stringify({ aliasFlags: {}, passthrough: {} }),
+                      now,
+                      actor?.memberId ?? currentMeta.updatedByMemberId ?? null,
+                      actor?.memberName ?? currentMeta.updatedByName ?? null,
+                      hhId,
+                      currentRevision
+                    ),
+            ]
+          : [];
 
-        if (!claimRes?.meta?.changes) {
-          if (attempt === 0) continue;
-          throw Object.assign(new Error('DELTA_REVISION_RACE'), { statusCode: 409 });
+      const auditStatements =
+        appliedCount > 0 && auditEntry && auditEntry.summary
+          ? [
+              db
+                .prepare(
+                  `INSERT INTO activity_log (id, household_id, member_id, member_name, member_avatar, action, summary, entity_type, created_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+                )
+                .bind(
+                  `act-${Date.now()}-${randomHex(3)}`,
+                  hhId,
+                  actor?.memberId ?? 'm-shared',
+                  actor?.memberName ?? 'Household',
+                  actor?.memberAvatar ?? '🏡',
+                  auditEntry.action ?? 'delta_sync',
+                  auditEntry.summary,
+                  auditEntry.entityType ?? 'sync',
+                  now
+                ),
+              db
+                .prepare(
+                  `DELETE FROM activity_log
+                   WHERE household_id = ? AND id NOT IN (
+                     SELECT id FROM activity_log WHERE household_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 250
+                   )`
+                )
+                .bind(hhId, hhId),
+            ]
+          : [];
+
+      if (metaStatements.length > 0 || writeStatements.length > 0) {
+        const casGuard = buildCasGuardStatements(hhId, Boolean(currentMeta), currentRevision);
+        // Single-transaction atomic D1 batch: CAS guard + all row mutations + household_meta revision bump + audit
+        const atomicBatch = [...casGuard, ...writeStatements, ...metaStatements, ...auditStatements];
+        if (atomicBatch.length > MAX_ATOMIC_BATCH_STATEMENTS) {
+          throw Object.assign(new Error('DELTA_TOO_LARGE_FOR_ATOMIC_BATCH'), { statusCode: 413 });
+        }
+        try {
+          await db.batch(atomicBatch);
+        } catch (err) {
+          if (isCasConstraintError(err)) {
+            throw Object.assign(new Error('DELTA_REVISION_RACE'), { statusCode: 409 });
+          }
+          throw err;
         }
       }
 
-      if (appliedCount > 0 && auditEntry && auditEntry.summary) {
-        const entryId = `act-${Date.now()}-${randomHex(3)}`;
-        writeStatements.push(
-          db
-            .prepare(
-              `INSERT INTO activity_log (id, household_id, member_id, member_name, member_avatar, action, summary, entity_type, created_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-            )
-            .bind(
-              entryId,
-              hhId,
-              actor?.memberId ?? 'm-shared',
-              actor?.memberName ?? 'Household',
-              actor?.memberAvatar ?? '🏡',
-              auditEntry.action ?? 'delta_sync',
-              auditEntry.summary,
-              auditEntry.entityType ?? 'sync',
-              now
-            ),
-          db
-            .prepare(
-              `DELETE FROM activity_log
-               WHERE household_id = ? AND id NOT IN (
-                 SELECT id FROM activity_log WHERE household_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 250
-               )`
-            )
-            .bind(hhId, hhId)
-        );
-      }
-
-      await runBatchChunked(db, writeStatements, 200);
       serverChanges.revision = effectiveRevision;
       return {
         ok: true,
@@ -2375,9 +2514,6 @@ export function createD1Store(db) {
         serverChanges,
         activity: await listActivity(hhId),
       };
-    }
-
-    throw Object.assign(new Error('DELTA_REVISION_RACE'), { statusCode: 409 });
   }
 
   async function searchTransactions(

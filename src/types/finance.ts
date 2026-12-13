@@ -26,6 +26,7 @@ export interface InvestmentHolding {
   currency: CurrencyCode;
   expectedAnnualReturnPct?: number;
   ownerId: string;
+  updatedAt?: string;
 }
 
 export interface SipPlan {
@@ -40,6 +41,7 @@ export interface SipPlan {
   dayOfMonth: number;
   isActive: boolean;
   lastInvestedDate?: string;
+  updatedAt?: string;
 }
 
 export type MemberRole = 'admin' | 'partner' | 'dependent' | 'shared' | 'advisor';
@@ -95,6 +97,7 @@ export interface InsurancePolicy {
   nomineeName?: string;
   renewalDate: string; // YYYY-MM-DD
   isEmployerProvided?: boolean;
+  updatedAt?: string;
 }
 
 export interface EmergencyVaultMeta {
@@ -117,6 +120,7 @@ export interface FamilyMember {
   color: string;
   monthlyAllowance: number;
   monthlyIncomeTarget?: number;
+  updatedAt?: string;
 }
 
 export interface Account {
@@ -132,6 +136,7 @@ export interface Account {
   isArchived?: boolean;
   nomineeName?: string;
   lastVerifiedAt?: string;
+  updatedAt?: string;
 }
 
 export interface Category {
@@ -143,6 +148,7 @@ export interface Category {
   bucket?: BudgetBucket;
   budgetLimit?: number;
   rollover?: boolean;
+  updatedAt?: string;
 }
 
 export interface CategorySplit {
@@ -211,6 +217,7 @@ export interface RecurringRule {
   autoPost: boolean;
   isActive: boolean;
   lastPostedDate?: string;
+  updatedAt?: string;
 }
 
 export type GoalCategory = 'emergency' | 'travel' | 'education' | 'home' | 'vehicle' | 'other';
@@ -227,6 +234,7 @@ export interface SavingsGoal {
   priority: 'high' | 'medium' | 'low';
   color: string;
   icon: string;
+  updatedAt?: string;
 }
 
 export interface DebtItem {
@@ -240,6 +248,7 @@ export interface DebtItem {
   dueDay: number;
   ownerId: string;
   accountId?: string;
+  updatedAt?: string;
 }
 
 export type RuleMatchType = 'contains' | 'startsWith' | 'exact';
@@ -252,6 +261,7 @@ export interface MerchantRule {
   memberId?: string;
   tags?: string[];
   isActive: boolean;
+  updatedAt?: string;
 }
 
 export interface CsvPreset {

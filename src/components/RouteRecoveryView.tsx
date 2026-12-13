@@ -40,18 +40,20 @@ export const RouteRecoveryView: React.FC<RouteRecoveryViewProps> = ({
     const prevRobots = robotsMeta.content;
     robotsMeta.content = 'noindex, nofollow';
 
-    let canonicalLink = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
-    if (!canonicalLink) {
-      canonicalLink = document.createElement('link');
-      canonicalLink.rel = 'canonical';
-      document.head.appendChild(canonicalLink);
+    const canonicalLink = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+    const prevCanonicalHref = canonicalLink?.href ?? null;
+    if (canonicalLink) {
+      canonicalLink.remove();
     }
-    const prevCanonical = canonicalLink.href;
-    canonicalLink.href = `${window.location.origin}/`;
 
     return () => {
       if (robotsMeta && prevRobots) robotsMeta.content = prevRobots;
-      if (canonicalLink && prevCanonical) canonicalLink.href = prevCanonical;
+      if (prevCanonicalHref && !document.querySelector('link[rel="canonical"]')) {
+        const restored = document.createElement('link');
+        restored.rel = 'canonical';
+        restored.href = prevCanonicalHref;
+        document.head.appendChild(restored);
+      }
     };
   }, [mode, attemptedPath]);
 

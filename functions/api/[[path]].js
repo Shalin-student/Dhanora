@@ -67,6 +67,51 @@ function checkRateLimit(key, maxRequests = 60, windowMs = 60_000, disabled = fal
   return bucket.count <= maxRequests;
 }
 
+/**
+ * Distributed edge rate limiter:
+ * 1) Uses Cloudflare native Rate Limiting binding (`env.AUTH_RATE_LIMITER`) when attached
+ * 2) Otherwise uses Cloudflare KV namespace (`env.RATE_LIMIT_KV`) fixed-window counter
+ * 3) Falls back to local isolate Map for dev/tests
+ */
+async function checkDistributedRateLimit(env, key, maxRequests = 60, windowMs = 60_000, disabled = false) {
+  if (disabled) return true;
+  if (env?.AUTH_RATE_LIMITER && typeof env.AUTH_RATE_LIMITER.limit === 'function') {
+    try {
+      const outcome = await env.AUTH_RATE_LIMITER.limit({ key });
+      return Boolean(outcome?.success);
+    } catch {
+      // Fall through to KV / memory fallback if binding throws transiently
+    }
+  }
+  if (
+    env?.RATE_LIMIT_KV &&
+    typeof env.RATE_LIMIT_KV.get === 'function' &&
+    typeof env.RATE_LIMIT_KV.put === 'function'
+  ) {
+    try {
+      const windowBucket = Math.floor(Date.now() / windowMs);
+      const kvKey = `rl:${key}:${windowBucket}`;
+      const currentRaw = await env.RATE_LIMIT_KV.get(kvKey);
+      const nextCount = (Number(currentRaw) || 0) + 1;
+      const ttlSeconds = Math.max(60, Math.ceil((windowMs / 1000) * 2));
+      await env.RATE_LIMIT_KV.put(kvKey, String(nextCount), { expirationTtl: ttlSeconds });
+      return nextCount <= maxRequests;
+    } catch {
+      // Fall through to isolate Map fallback
+    }
+  }
+  return checkRateLimit(key, maxRequests, windowMs, false);
+}
+
+/**
+ * Strips raw session tokens from JSON API responses so browser JS never holds a copy;
+ * authentication travels exclusively via the HttpOnly `hl_session` cookie.
+ */
+function sanitizeSessionForJson(session) {
+  if (!session || typeof session !== 'object') return session;
+  return { ...session, token: '' };
+}
+
 function parseCookies(request) {
   const header = request.headers.get('cookie');
   if (!header) return {};
@@ -627,7 +672,7 @@ async function handleEdgeRequest(context, requestId) {
 
     // 4. Auth Routes
     if (method === 'POST' && pathname === '/api/auth/signup') {
-      if (!checkRateLimit(`signup:${clientIp}`, 25, 60_000, disableRateLimit)) {
+      if (!(await checkDistributedRateLimit(env, `signup:${clientIp}`, 25, 60_000, disableRateLimit))) {
         return jsonResponse(request, env, 429, { error: 'RATE_LIMITED' });
       }
       const body = await readJsonBody(request, 64 * 1024);
@@ -666,18 +711,21 @@ async function handleEdgeRequest(context, requestId) {
         request,
         env,
         200,
-        { ok: true, session: created.session },
+        { ok: true, session: sanitizeSessionForJson(created.session) },
         { 'Set-Cookie': formatSessionCookie(request, created.session.token) }
       );
     }
 
     if (method === 'POST' && pathname === '/api/auth/login') {
-      if (!checkRateLimit(`login:${clientIp}`, 35, 60_000, disableRateLimit)) {
+      if (!(await checkDistributedRateLimit(env, `login:${clientIp}`, 35, 60_000, disableRateLimit))) {
         return jsonResponse(request, env, 429, { error: 'RATE_LIMITED' });
       }
       const body = await readJsonBody(request, 64 * 1024);
       const email = String(body?.email ?? '').trim().toLowerCase();
-      if (email && !checkRateLimit(`login-email:${email}`, 15, 60_000, disableRateLimit)) {
+      if (
+        email &&
+        !(await checkDistributedRateLimit(env, `login-email:${email}`, 15, 60_000, disableRateLimit))
+      ) {
         return jsonResponse(request, env, 429, { error: 'RATE_LIMITED' });
       }
       const password = String(body?.password ?? '');
@@ -689,7 +737,7 @@ async function handleEdgeRequest(context, requestId) {
         request,
         env,
         200,
-        { ok: true, session: verified },
+        { ok: true, session: sanitizeSessionForJson(verified) },
         { 'Set-Cookie': formatSessionCookie(request, verified.token) }
       );
     }
@@ -708,7 +756,7 @@ async function handleEdgeRequest(context, requestId) {
         authenticated: true,
         googleOAuthConfigured,
         session: {
-          token: session.token,
+          token: '',
           userId: session.userId,
           householdId: session.householdId,
           householdName: session.householdName,
@@ -727,7 +775,7 @@ async function handleEdgeRequest(context, requestId) {
     }
 
     if (method === 'GET' && pathname === '/api/auth/google/start') {
-      if (!checkRateLimit(`oauth-start:${clientIp}`, 30, 60_000, disableRateLimit)) {
+      if (!(await checkDistributedRateLimit(env, `oauth-start:${clientIp}`, 30, 60_000, disableRateLimit))) {
         return jsonResponse(request, env, 429, { error: 'RATE_LIMITED' });
       }
       const origin = resolveRequestOrigin(request, env);
@@ -883,7 +931,7 @@ async function handleEdgeRequest(context, requestId) {
     }
 
     if (method === 'POST' && pathname === '/api/auth/forgot-password') {
-      if (!checkRateLimit(`forgot:${clientIp}`, 10, 60_000, disableRateLimit)) {
+      if (!(await checkDistributedRateLimit(env, `forgot:${clientIp}`, 10, 60_000, disableRateLimit))) {
         return jsonResponse(request, env, 429, { error: 'RATE_LIMITED' });
       }
       const body = await readJsonBody(request, 16 * 1024);
@@ -910,7 +958,7 @@ async function handleEdgeRequest(context, requestId) {
     }
 
     if (method === 'POST' && pathname === '/api/auth/reset-password') {
-      if (!checkRateLimit(`reset:${clientIp}`, 15, 60_000, disableRateLimit)) {
+      if (!(await checkDistributedRateLimit(env, `reset:${clientIp}`, 15, 60_000, disableRateLimit))) {
         return jsonResponse(request, env, 429, { error: 'RATE_LIMITED' });
       }
       const body = await readJsonBody(request, 16 * 1024);
@@ -1008,7 +1056,10 @@ async function handleEdgeRequest(context, requestId) {
       const extraHeaders = accepted.session?.token
         ? { 'Set-Cookie': formatSessionCookie(request, accepted.session.token) }
         : {};
-      return jsonResponse(request, env, 200, accepted, extraHeaders);
+      const safeAccepted = accepted.session
+        ? { ...accepted, session: sanitizeSessionForJson(accepted.session) }
+        : accepted;
+      return jsonResponse(request, env, 200, safeAccepted, extraHeaders);
     }
 
     // 5a. Advisor Multi-Client Switching & Household Grant Revocation
@@ -1034,7 +1085,10 @@ async function handleEdgeRequest(context, requestId) {
       if (!switched.ok) {
         return jsonResponse(request, env, 403, { error: switched.error || 'GRANT_REVOKED' });
       }
-      return jsonResponse(request, env, 200, { ok: true, session: switched.session });
+      return jsonResponse(request, env, 200, {
+        ok: true,
+        session: sanitizeSessionForJson(switched.session),
+      });
     }
 
     if (method === 'GET' && pathname === '/api/household/grants') {

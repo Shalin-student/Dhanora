@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
@@ -14,9 +14,12 @@ import {
 } from 'lucide-react';
 import { useFinance } from '../store/FinanceContext';
 import type { MemberRole, PlanTier, PublicLegalPage } from '../types/finance';
-import { CalculatorsFireView } from '../pages/CalculatorsFireView';
 import { PricingView } from '../pages/PricingView';
 import { LegalPagesView } from '../pages/LegalPagesView';
+
+const CalculatorsFireView = lazy(() =>
+  import('../pages/CalculatorsFireView').then((m) => ({ default: m.CalculatorsFireView }))
+);
 import { AuthPages, type AuthScreenMode } from './AuthPages';
 import { HeroProductPreview } from './HeroProductPreview';
 import { BrandLogoButton, BrandMark, BrandWordmark } from './BrandMark';
@@ -40,7 +43,7 @@ import { useModalA11y } from '../hooks/useModalA11y';
 import { computeCategorySpending, computeMonthlySummary, todayISO } from '../utils/calculations';
 import { formatMoney } from '../utils/currency';
 import { getRoleCapabilities } from '../utils/permissions';
-import { compareIndianTaxRegimes } from '../utils/planners';
+import { compareIndianTaxRegimes } from '../utils/taxRegime';
 import { parsePublicLocation } from '../utils/routes';
 
 function resolveInitialPublicRoute() {
@@ -917,7 +920,13 @@ export const PublicPortal: React.FC = () => {
             </h2>
             <p className="mt-1 text-[15px] text-[#404944] dark:text-[#bfc9c3]">{t('pub.calcsSub')}</p>
           </div>
-          <CalculatorsFireView initialTab="tax" embedded />
+          <Suspense
+            fallback={
+              <div className="h-64 animate-pulse rounded-2xl border border-[#e3dac9] bg-[#f7f4ee] dark:border-[#2a3b35] dark:bg-[#15211e]" />
+            }
+          >
+            <CalculatorsFireView initialTab="tax" embedded />
+          </Suspense>
         </section>
 
         {/* Commercial Pricing (unchanged ₹1/₹2 pricing structure) */}

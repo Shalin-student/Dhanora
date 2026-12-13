@@ -75,6 +75,45 @@ const PUBLIC_SITEMAP_PATHS = [
   '/contact',
 ];
 
+function sanitizeSessionForJson(session) {
+  if (!session || typeof session !== 'object') return session;
+  return { ...session, token: '' };
+}
+
+function resolveClientIp(req, env) {
+  if (String(env?.TRUST_PROXY || '').trim().toLowerCase() === 'true') {
+    const xff = req.headers['x-forwarded-for'];
+    if (typeof xff === 'string' && xff.trim()) {
+      const hops = xff
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (hops.length > 0) {
+        // Right-most hop added by trusted reverse proxy (cannot be spoofed by client header injection)
+        return hops[hops.length - 1];
+      }
+    }
+  }
+  return String(req.socket?.remoteAddress || 'local').trim();
+}
+
+const KNOWN_NODE_SPA_PATHS = new Set([
+  '/',
+  '/pricing',
+  '/calculators',
+  '/signin',
+  '/signup',
+  '/invite',
+  '/reset-password',
+  '/privacy',
+  '/terms',
+  '/refund-policy',
+  '/contact',
+  '/design-system',
+  '/storybook',
+  '/app',
+]);
+
 function sendJson(res, statusCode, payload, extraHeaders = {}) {
   const body = JSON.stringify(payload);
   res.writeHead(statusCode, {
@@ -378,9 +417,7 @@ export function createSyncServer(options = {}) {
 
     const url = new URL(req.url || '/', 'http://localhost');
     const pathname = url.pathname;
-    const clientIp = String(
-      req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'local'
-    ).split(',')[0].trim();
+    const clientIp = resolveClientIp(req, env);
 
     if (pathname.startsWith('/api/')) {
       res.on('finish', () => {
@@ -783,7 +820,7 @@ export function createSyncServer(options = {}) {
           sendJson(
             res,
             200,
-            { ok: true, session: created.session },
+            { ok: true, session: sanitizeSessionForJson(created.session) },
             { 'Set-Cookie': formatSessionCookie(req, created.session.token) }
           );
           return;
@@ -809,7 +846,7 @@ export function createSyncServer(options = {}) {
           sendJson(
             res,
             200,
-            { ok: true, session: verified },
+            { ok: true, session: sanitizeSessionForJson(verified) },
             { 'Set-Cookie': formatSessionCookie(req, verified.token) }
           );
           return;
@@ -830,7 +867,7 @@ export function createSyncServer(options = {}) {
             authenticated: true,
             googleOAuthConfigured,
             session: {
-              token: session.token,
+              token: '',
               userId: session.userId,
               householdId: session.householdId,
               householdName: session.householdName,
@@ -1131,7 +1168,10 @@ export function createSyncServer(options = {}) {
           const extraHeaders = accepted.session?.token
             ? { 'Set-Cookie': formatSessionCookie(req, accepted.session.token) }
             : {};
-          sendJson(res, 200, accepted, extraHeaders);
+          const safeAccepted = accepted.session
+            ? { ...accepted, session: sanitizeSessionForJson(accepted.session) }
+            : accepted;
+          sendJson(res, 200, safeAccepted, extraHeaders);
           return;
         }
 
@@ -1170,7 +1210,10 @@ export function createSyncServer(options = {}) {
             sendJson(res, 403, { error: switched.error || 'GRANT_REVOKED' });
             return;
           }
-          sendJson(res, 200, { ok: true, session: switched.session });
+          sendJson(res, 200, {
+            ok: true,
+            session: sanitizeSessionForJson(switched.session),
+          });
           return;
         }
 
@@ -1935,17 +1978,35 @@ export function createSyncServer(options = {}) {
           : 'no-cache';
 
         if (ext === '.html') {
+          const cleanPath = pathname.replace(/\/+$/, '') || '/';
+          const isKnownRoute =
+            KNOWN_NODE_SPA_PATHS.has(cleanPath) || cleanPath.startsWith('/app/');
           let html = fs.readFileSync(filePath, 'utf8');
           const origin = resolveRequestOrigin(req, configuredBaseUrl);
-          const canonicalTag = `<link rel="canonical" href="${escapeHtmlAttr(origin + pathname)}" />`;
           const verificationTag = googleSiteVerification
             ? `\n    <meta name="google-site-verification" content="${escapeHtmlAttr(googleSiteVerification)}" />`
             : '';
-          html = html.replace('</head>', `    ${canonicalTag}${verificationTag}\n  </head>`);
-          res.writeHead(200, {
-            'Content-Type': MIME_TYPES['.html'],
-            'Cache-Control': 'no-cache',
-          });
+          if (isKnownRoute) {
+            html = html.replace(/<link\s+rel=["']canonical["'][^>]*>\s*/gi, '');
+            const canonicalTag = `<link rel="canonical" href="${escapeHtmlAttr(origin + cleanPath)}" />`;
+            html = html.replace('</head>', `    ${canonicalTag}${verificationTag}\n  </head>`);
+            res.writeHead(200, {
+              'Content-Type': MIME_TYPES['.html'],
+              'Cache-Control': 'no-cache',
+            });
+          } else {
+            html = html
+              .replace(/<link\s+rel=["']canonical["'][^>]*>\s*/gi, '')
+              .replace(
+                /<meta\s+name=["']robots["'][^>]*>/i,
+                '<meta name="robots" content="noindex, nofollow" />'
+              );
+            res.writeHead(404, {
+              'Content-Type': MIME_TYPES['.html'],
+              'Cache-Control': 'no-store',
+              'X-Robots-Tag': 'noindex, nofollow',
+            });
+          }
           res.end(html);
           return;
         }

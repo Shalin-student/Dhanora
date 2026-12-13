@@ -89,7 +89,9 @@ describe('M2 Server Emails, Stripe Product Name & Public Assets', () => {
   it('ships compliant index.html, manifest.webmanifest, sw.js, and WDW raster/SVG assets', () => {
     const html = fs.readFileSync(workspaceUrl('index.html'), 'utf8') as string;
     expect(html).toContain('Dhanora (ધનોરા)');
-    expect(html).not.toMatch(/HearthLedger/i);
+    // Strip the Cloudflare Pages hosting origin URL before asserting zero legacy HearthLedger brand copy
+    const htmlWithoutOrigin = html.replace(/https:\/\/hearthledger-7ar\.pages\.dev/gi, '');
+    expect(htmlWithoutOrigin).not.toMatch(/HearthLedger/i);
     expect(html).toContain('/favicon.ico');
     expect(html).toContain('/icons/icon.svg');
     expect(html).toContain('/icons/icon-96.png');

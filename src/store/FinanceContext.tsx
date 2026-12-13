@@ -965,13 +965,16 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       robotsMeta.content = isNoIndexRoute ? 'noindex, nofollow' : 'index, follow';
 
       let canonicalLink = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
-      if (!canonicalLink) {
-        canonicalLink = document.createElement('link');
-        canonicalLink.rel = 'canonical';
-        document.head.appendChild(canonicalLink);
+      if (isNoIndexRoute) {
+        if (canonicalLink) canonicalLink.remove();
+      } else {
+        if (!canonicalLink) {
+          canonicalLink = document.createElement('link');
+          canonicalLink.rel = 'canonical';
+          document.head.appendChild(canonicalLink);
+        }
+        canonicalLink.href = `${window.location.origin}${pathname}`;
       }
-      const cleanPath = isNoIndexRoute ? '/' : pathname;
-      canonicalLink.href = `${window.location.origin}${cleanPath}`;
     }
 
     try {

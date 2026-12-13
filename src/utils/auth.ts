@@ -1,5 +1,5 @@
 import type { AccountRole, AuthSession, AuthUser, FamilyMember, PlanTier } from '../types/finance';
-import { generateSalt, hashPin } from './security';
+import { generateSalt, hashPasswordPbkdf2, verifyPasswordHash } from './security';
 
 const USERS_STORAGE_KEY = 'hearthledger_users_v1';
 const SESSION_STORAGE_KEY = 'hearthledger_auth_session_v1';
@@ -302,7 +302,7 @@ export async function signUpAccount(options: {
   }
 
   const salt = generateSalt();
-  const passwordHash = await hashPin(options.password, salt);
+  const passwordHash = await hashPasswordPbkdf2(options.password, salt);
   const user: AuthUser = {
     id: `usr-${Date.now()}`,
     householdId,
@@ -388,13 +388,22 @@ export async function signInAccount(options: {
     }
   }
 
-  // 3. Offline / client-only fallback check with salted SHA-256 hash verification
+  // 3. Offline / client-only fallback check with PBKDF2-SHA256 (210k iterations) verification
   const users = loadRegisteredUsers();
   const user = users.find((u) => u.email === cleanEmail);
   if (user && user.passwordHash && user.passwordSalt) {
-    const candidateHash = await hashPin(options.password, user.passwordSalt);
-    if (candidateHash !== user.passwordHash) {
+    const check = await verifyPasswordHash(options.password, user.passwordSalt, user.passwordHash);
+    if (!check.valid) {
       return { ok: false, errorKey: 'auth.errInvalidCreds' };
+    }
+    if (check.needsUpgrade) {
+      const upgradedSalt = generateSalt();
+      const upgradedHash = await hashPasswordPbkdf2(options.password, upgradedSalt);
+      saveRegisteredUsers(
+        users.map((u) =>
+          u.id === user.id ? { ...u, passwordHash: upgradedHash, passwordSalt: upgradedSalt } : u
+        )
+      );
     }
     const session: AuthSession = {
       token: `sess-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,

@@ -44,3 +44,8 @@ REQUIRE_AUTH_FOR_SYNC = "true"
 ALLOW_TEST_BILLING = "false"
 ALLOW_LIVE_CHARGES = "false"
 STRUCTURED_LOGS = "true"
+
+# Optional distributed auth rate-limiting KV namespace (attach in Pages -> Settings -> Bindings)
+# [[env.production.kv_namespaces]]
+# binding = "RATE_LIMIT_KV"
+# id = "REPLACE_WITH_PRODUCTION_KV_NAMESPACE_ID"
