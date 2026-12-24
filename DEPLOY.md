@@ -70,6 +70,12 @@ npm test        # All unit, UI, RBAC, D1, and migration tests must pass
 ## 3. Database Backup & Automated Restore Verification
 - **Nightly Automated Cloudflare D1 Backup (`.github/workflows/nightly-d1-backup.yml`):**
   Runs nightly at `02:00 UTC` (`wrangler d1 export`) and executes `node scripts/backup_and_verify.mjs` to cold-restore the SQL dump into a fresh SQLite instance, verify `PRAGMA integrity_check === 'ok'`, assert `schemaVersion === 5`, verify `paiseDrift === 0` across every household, and upload a 30-day retained SHA-256 manifest artifact.
+  Configure these repository **Settings → Secrets and variables → Actions** secrets for scheduled runs:
+  - `CLOUDFLARE_API_TOKEN` — Cloudflare API token authorized to export the production D1 database.
+  - `CLOUDFLARE_ACCOUNT_ID` — Cloudflare account ID containing that database.
+  - `BACKUP_ENCRYPTION_PASSPHRASE` — passphrase used to encrypt the exported dump before artifact upload.
+
+  Optionally set the Actions variable `D1_PRODUCTION_DB_NAME`; it defaults to `dhanora-production-db`. Scheduled runs intentionally fail if export credentials or the encryption passphrase are missing rather than reporting a successful backup without producing an encrypted production backup. Manual dispatch without export credentials runs only the restore self-test.
 - **Manual / Pre-Release Backup & Restore Verification:**
   ```sh
   wrangler d1 export dhanora-production-db --remote --output=./d1-backup.sql
